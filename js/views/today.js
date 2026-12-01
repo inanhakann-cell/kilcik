@@ -19,8 +19,9 @@ import { dipLine } from '../dip.js';
 import { face, greeting, seascape, nowLook } from '../maskot.js';
 import { simge, daire, satir, grup } from '../simge.js';
 import * as mera from '../mera.js';
+import * as firtina from '../firtina.js';
 import * as gidis from '../gidis.js';
-import { app, $, esc, chips, toast, locate, persist, uid, grade, pill, opened, fold, WARNINGS_URL, toned, windColor } from '../ui.js';
+import { app, $, esc, chips, toast, locate, persist, uid, grade, pill, opened, fold, WARNINGS_URL, toned } from '../ui.js';
 
 const REFRESH_MS = 30 * 60000;
 let area = null;        // { lat, lon, name }
@@ -278,15 +279,6 @@ function packRow() {
     return satir(`data-act="download" ${busy ? 'disabled' : ''}`, 'indir', 'İnternetsiz için indir', p ? (left > 0 ? `Hazır: ${esc(p.name)}, ${p.n} yer · ${Math.ceil(left)} saat geçerli` : `Son indirme (${esc(p.name)}) 24 saatten eski`) : 'Tahmin iner; harita görüntüsü inmez');
 }
 
-const when = t => `${new Date(`${t.slice(0, 10)}T12:00`).toLocaleDateString('tr-TR', { weekday: 'long' })} ${C.hhmm(t)}`;
-function stormBanner(s) {
-    if (!s) return '';
-    const parts = [`rüzgar ${toned(s.wind)}`, `hamle ${toned(s.gust)}`, s.wave ? `dalga ${s.wave} m` : '', s.thunder ? 'gök gürültülü sağanak' : ''].filter(Boolean);
-    // Cerceve en sert degerin Windy rengi; en az sari (11 m/s = 21.4 kt). Gok gurultusu her zaman kirmizi.
-    const frame = windColor(Math.max(21.4, s.wind || 0, s.gust || 0));
-    return `<p class="banner ${s.thunder ? 'bad' : ''}"${s.thunder ? '' : ` style="border:3px solid ${frame}"`}>⚠ Fırtına riski: ${esc(when(s.from))}${s.to === s.from ? '' : ` – ${esc(when(s.to))}`} · ${parts.join(', ')}. KILÇIK’ın tahminidir. <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılara bakın</a></p>`;
-}
-
 /** Kilcik'in tek cumlesi: yalniz hesaplanan sonuctan kurulur. */
 function saying(first) {
     if (!first) return busy || searching ? 'Denize bakıyorum, bir dakika…' : 'Sana yer bulamadım; bölgeyi değiştirip deneyelim.';
@@ -328,7 +320,8 @@ let watcher = null;
 /** Canli deniz ust bolumu; yalniz gorunumu degisince yenilenir. Icerik kutusunu dondurur. */
 function stage(root, first) {
     if (!$('#canli', root)) {
-        root.innerHTML = '<div id="canli"></div><div id="bugun-ic" class="ilk"></div>';
+        // Ust dugmeler yeniden cizilmez: hesap surerken dokunus kaybolmasin.
+        root.innerHTML = `<div id="canli"></div><div class="ust"><button type="button" class="yuvarlak only-phone" data-ust="menu" aria-label="Menü">${simge('menu')}</button><button type="button" class="area-btn" data-act="areas"><b></b><small></small></button><span class="hap"><button type="button" data-ust="ara" aria-label="Ara">${simge('ara')}</button><button type="button" class="zil" data-ust="zil" aria-label="Bildirimler">${simge('zil')}</button></span></div><div id="bugun-ic" class="ilk"></div>`;
         shown = '';
         setTimeout(() => $('#bugun-ic', root)?.classList.remove('ilk'), 1400);
         watcher?.disconnect();
@@ -346,6 +339,10 @@ function stage(root, first) {
         shown = key;
         box.innerHTML = `${seascape(w, h, look)}<button type="button" class="balon" data-nav="kilcik"><small></small><b></b></button>`;
     }
+    const put = (sel, text) => { const el = $(sel, root); if (el.textContent !== text) el.textContent = text; };
+    put('.ust .area-btn b', `${label()} ▾`);
+    put('.ust .area-btn small', `${busy ? progress : result ? `Güncellendi ${new Date(result.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}${searching ? ' · meralar aranıyor' : ''}`);
+    $('.ust .area-btn', root).setAttribute('aria-expanded', String(choosing));
     const say = saying(first), hi = greeting();
     const [a, b] = [$('.balon small', box), $('.balon b', box)];
     if (a.textContent !== hi) a.textContent = hi;
@@ -367,14 +364,12 @@ function draw(root) {
         ${closed.length ? `<p class="yasak bad">${simge('uyari', 20)}<span><b>Bugün av yasağında</b><small>${esc(closed.join(', '))}</small></span></p>` : ''}
         ${rest.length ? `<h3 class="grup-ad">Başka yerler</h3><div class="grup yerler">${rest.map(x => placeRow(x)).join('')}</div>` : ''}`;
     const inner = stage(root, first);
-    inner.innerHTML = `
-    <div class="ust"><button type="button" class="yuvarlak only-phone" data-ust="menu" aria-label="Menü">${simge('menu')}</button><button type="button" class="area-btn" data-act="areas" aria-expanded="${choosing}"><b>${esc(label())} ▾</b><small>${busy ? esc(progress) : result ? `Güncellendi ${new Date(result.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}${searching ? ' · meralar aranıyor' : ''}</small></button><span class="hap"><button type="button" data-ust="ara" aria-label="Ara">${simge('ara')}</button><button type="button" class="zil" data-ust="zil" aria-label="Bildirimler">${simge('zil')}</button></span></div>
-    ${choosing ? `<section class="card"><h2>Bölge değiştir</h2><form class="row search" data-form="area"><input name="q" placeholder="Ör. Bandırma" aria-label="Bölge ara" value="${esc(typed)}"><button class="btn">Ara</button></form><div id="areas" class="chips">${places}</div>
+    inner.innerHTML = `${choosing ? `<section class="card"><h2>Bölge değiştir</h2><form class="row search" data-form="area"><input name="q" placeholder="Ör. Bandırma" aria-label="Bölge ara" value="${esc(typed)}"><button class="btn">Ara</button></form><div id="areas" class="chips">${places}</div>
         <div class="row wrap"><button type="button" class="btn" data-act="here">Konumum</button></div></section>` : ''}
     ${donus.tripCard()}
     ${gidis.card(session.active())}
     ${session.active() ? session.card() : ''}
-    ${stormBanner(result?.storm)}
+    ${firtina.card(result?.storm)}
     <div class="secici yenili">${chips('day', [['0', 'Bugün'], ['1', 'Yarın'], ['hafta', 'Hafta']], tab)}<button type="button" class="yuvarlak" data-act="refresh" aria-label="Yenile" title="Yenile" ${busy ? 'disabled' : ''}>${simge('yenile', 20)}</button></div>
     ${(result?.notes || []).map(n => `<p class="banner warn">${esc(n)}</p>`).join('')}
     ${searchFailed ? '<p class="banner warn">Yer arama servisi şu an yanıt vermiyor; iskele ve mendirek adları eksik olabilir.</p>' : ''}
@@ -425,7 +420,7 @@ async function setArea(next) {
 
 export const actions = {
     ...session.actions(() => paint()),
-    areas: () => { choosing = !choosing; paint(); },
+    areas: () => { choosing = !choosing; paint(); if (choosing) window.scrollTo(0, 0); },
     download: () => offlineDownload(),
     explore: () => app.go('harita', { area }),
     weather: () => app.go('hava', { point: area }),

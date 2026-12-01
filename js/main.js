@@ -133,6 +133,7 @@ window.addEventListener('scroll', () => {
     const y = window.scrollY;
     if (Math.abs(y - lastY) < 8) return;
     document.body.classList.toggle('reading', y > lastY && y > 90);
+    document.body.classList.toggle('kaydi', y > 50);
     lastY = y;
 }, { passive: true });
 

@@ -5,6 +5,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 48, date: '01.12.2026', title: 'Menü düzeltildi, yeni fırtına uyarısı',
+        items: [
+            'Sol üstteki menü, yer adı, arama ve zil saatin altında kalmaz; ekran kaysa da üstte durur.',
+            'Veri yenilenirken üst düğmelere dokunuş kaybolmaz.',
+            'Fırtına uyarısı canlandı: rüzgar çizgileri hamleye, dalgalar dalga boyuna göre hareket eder; gök gürültüsünde şimşek görünür.',
+            'Rüzgar, hamle ve dalga büyük rakamlarla; iPhone’da başlıklar daha yumuşak yazıyla. “Hareketi azalt” açıksa canlandırma durur.'
+        ]
+    },
+    {
         v: 47, date: '01.12.2026', title: 'Yeni Kılçık ve canlı deniz',
         items: [
             'Kılçık baştan çizildi: gölgeli yüz, kır sakal, yağmurluk ve sandalı.',

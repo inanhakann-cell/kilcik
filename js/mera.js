@@ -2,6 +2,7 @@
 import * as C from './core.js';
 import * as api from './api.js';
 import * as katman from './katman.js';
+import * as firtina from './firtina.js';
 import * as gidis from './gidis.js';
 import * as takip from './takip.js';
 import * as push from './push.js';
@@ -12,7 +13,7 @@ import { nearLine, islandWarning, distanceKm } from './places.js';
 import { dipLine } from './dip.js';
 import { bucket, strip, conditions, factorBars, tip, fishRow } from './views/today.js';
 import { satir, simge } from './simge.js';
-import { app, esc, uid, persist, grade, mapsUrl, fold, opened, toast, WARNINGS_URL } from './ui.js';
+import { app, esc, uid, persist, grade, mapsUrl, fold, opened, toast } from './ui.js';
 
 const span = w => `${C.hhmm(w.from)}–${C.hhmm(w.to)}`;
 let box = null, p = null, pack = null, shore = null, date = '', plan = null, asking = false, run = 0;
@@ -40,7 +41,7 @@ function body() {
     const followed = takip.on(p.lat, p.lon);
     const saved = mine();
     return `<div class="gunler" role="group" aria-label="Gün">${dates.map(chip).join('')}</div>
-        ${storm ? `<p class="banner bad">⚠ Önümüzdeki 48 saatte fırtına riski: ${C.stormParts(storm).map(esc).join(', ')}. <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar</a></p>` : ''}
+        ${firtina.card(storm, pack.offset)}
         <section class="card"><div class="bas"><div><p class="etiket ${cls}">${word}</p><h2>${w ? `${span(w)}` : plan.allUnsafe ? 'Güvenli saat yok' : 'Uygun saat kalmadı'}</h2><p class="mute">${w ? `En iyi saat · şans <b class="${grade(plan.score)[1]}">${grade(plan.score)[0]}</b>` : 'Başka bir gün seçin.'}${plan.windows[1] ? `<br>İkinci saat ${span(plan.windows[1])}` : ''}</p></div>${bucket(plan.score)}</div>
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))}</p>` : ''}</section>
         ${plan.hours.length ? `<section class="card"><h2>Saat saat</h2>${strip(plan)}</section>` : ''}
