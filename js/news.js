@@ -5,6 +5,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 45, date: '01.12.2026', title: 'Daha tertipli ekran',
+        items: [
+            'Bugün ekranı toparlandı: yer, puan, saat ve balık tek kısa kartta; gerisi “Ayrıntı” içinde.',
+            '“Beni oraya götür” ve “Ava başladım” yan yana; “Av kaydet” ana ekranda tek dokunuş.',
+            'Kutular tek tip simgelerle düzenlendi; diğer her şey “Daha fazlası” listesinde.',
+            'Menü; Av, Bilgi ve Uygulama diye başlıklara ayrıldı.',
+            'Her ekranın üstünde adı, solda geri, sağda menü düğmesi var.'
+        ]
+    },
+    {
         v: 44, date: '01.12.2026', title: 'Kılçık sizi karşılıyor',
         items: [
             'Yepyeni görünüm: açılışta balıkçımız Kılçık karşılar, av puanı su dolan göstergede görünür.',

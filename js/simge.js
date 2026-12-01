@@ -1,0 +1,28 @@
+// Tek tip cizgi simgeler ve gruplu liste satirlari.
+const D = {
+    mera: 'M12 21s-6-5.4-6-11a6 6 0 0 1 12 0c0 5.6-6 11-6 11ZM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
+    hava: 'M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5',
+    plan: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM15.5 8.5l-2 5-5 2 2-5Z',
+    balik: 'M3 12c3-5 9-6.5 14-1l4-3v8l-4-3c-5 5.500-11 4-14-1ZM8 11h.01M12 9c1.200 2 1.200 4 0 6',
+    rozet: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM8.500 14 7 21l5-2.500L17 21l-1.500-7',
+    nokta: 'm12 3 2.700 5.600 6.100.900-4.400 4.300 1 6.100-5.400-2.900-5.400 2.900 1-6.100-4.400-4.300 6.100-.900Z',
+    kayit: 'M4 20l1-4L16 5l3 3L8 19ZM14 7l3 3M4 22h16',
+    arsiv: 'M4 4h16v5H4ZM6 9v11h12V9M10 13h4',
+    takvim: 'M4 6h16v14H4ZM4 10h16M8 3v4M16 3v4',
+    canta: 'M6 9h12v11H6ZM9 9V6a3 3 0 0 1 6 0v3M9 14h6',
+    dugum: 'M3 12c4-7 14 7 18 0M3 12c4 7 14-7 18 0',
+    indir: 'M12 3v12M7 10l5 5 5-5M4 20h16',
+    ayar: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+    soru: 'M4 5h16v11H11l-5 4v-4H4ZM8 9h8M8 12h5',
+    uyari: 'M12 4 2.500 20h19ZM12 10v4M12 17h.01',
+    yeni: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',
+    kitap: 'M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4ZM9 9h6M9 13h6',
+    qr: 'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h3v3M20 14v6h-6',
+    yenile: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6',
+    menu: 'M4 7h16M4 12h16M4 17h16'
+};
+export const simge = (name, n = 22) => `<svg class="simge" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${D[name]}"/></svg>`;
+export const daire = (name, tone = 'a') => `<i class="daire ${tone}">${simge(name)}</i>`;
+/** Liste satiri: simge, ad, kisa aciklama, ok. */
+export const satir = (attr, icon, title, note = '') => `<button type="button" class="satir" ${attr}>${simge(icon)}<span><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span><i class="ok-isareti" aria-hidden="true">›</i></button>`;
+export const grup = (title, rows) => `${title ? `<h3 class="grup-ad">${title}</h3>` : ''}<div class="grup">${rows}</div>`;

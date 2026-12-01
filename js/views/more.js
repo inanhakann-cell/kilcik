@@ -7,35 +7,26 @@ import * as push from '../push.js';
 import * as donus from '../donus.js';
 import * as ortak from '../ortak.js';
 import { face } from '../maskot.js';
+import { satir, grup } from '../simge.js';
 import { progress } from './rozet.js';
 import { app, chips, WARNINGS_URL } from '../ui.js';
 
-const ITEMS = [
-    ['kilcik', 'Kılçık’a sor', 'Yer, saat, yem, yasak; “bu balık alınır mı?”'],
-    ['rozet', 'Rozetlerim', 'Rütbe, rozetler ve balık albümü'],
-    ['plan', 'Av planla', 'Nokta, gün ve tekniğe göre saatler'],
-    ['arsiv', 'Av arşivi', 'Tür ve aya göre avlarım, paylaşılan avlar'],
-    ['noktalar', 'Noktalarım', 'Kayıtlı meralar ve fırsat taraması'],
-    ['planlar', 'Kayıtlı planlar', 'Planlar ve takvime ekleme'],
-    ['takim', 'Takım çantam', 'Kamış, makine, yem'],
-    ['turler', 'Tür rehberi', 'Mevsim, yem ve yasal sınırlar'],
-    ['rehber', 'Takım ve düğüm rehberi', 'Hangi balığa nasıl takım, internetsiz'],
-    ['ayarlar', 'Ayarlar ve yedek', 'Güvenlik sınırları, yedek indir ve yükle']
+// [baslik, [ekran, simge, ad, aciklama]]
+const GROUPS = [
+    ['Av', [['plan', 'plan', 'Av planla', 'Nokta, gün ve tekniğe göre saatler'], ['noktalar', 'nokta', 'Noktalarım', 'Kayıtlı meralar ve fırsat taraması'], ['planlar', 'takvim', 'Kayıtlı planlar', 'Planlar ve takvime ekleme'], ['arsiv', 'arsiv', 'Av arşivi', 'Avlarım ve paylaşılan avlar'], ['rozet', 'rozet', 'Rozetlerim', 'Rütbe, rozetler ve balık albümü'], ['takim', 'canta', 'Takım çantam', 'Kamış, makine, yem']]],
+    ['Bilgi', [['kilcik', 'soru', 'Kılçık’a sor', 'Yer, saat, yem; “bu balık alınır mı?”'], ['turler', 'balik', 'Tür rehberi', 'Mevsim, yem ve yasal sınırlar'], ['rehber', 'dugum', 'Takım ve düğüm rehberi', 'Hangi balığa nasıl takım, internetsiz']]]
 ];
-
-const ICONS = { kilcik: '💬', rozet: '🏅', plan: '🎯', arsiv: '📚', noktalar: '📍', planlar: '📅', takim: '🎒', turler: '🐟', rehber: '🪢', ayarlar: '⚙️' };
+const link = (href, icon, title, note, extra = '') => satir('', icon, title, note).replace('<button type="button"', `<a href="${href}" ${extra}`).replace('</button>', '</a>');
 
 export function render(root) {
     const look = extras.look();
     const rank = progress(app.state.catches);
-    root.innerHTML = `<button type="button" class="selamla" data-nav="rozet">${face(52)}<span><small>Rütben</small><b>${rank.rank} · ${rank.days} av günü</b></span></button><div class="menu">${ITEMS.map(([v, title, text]) => `<button type="button" class="card" data-nav="${v}"><i class="ikon" aria-hidden="true">${ICONS[v]}</i><b>${title}</b><small>${text}</small></button>`).join('')}
-        <button type="button" class="card" data-act="welcome"><b>Başlangıç tercihleri</b><small>Konum, takım ve hedef balık</small></button>
-        <a class="card" href="${WARNINGS_URL}" target="_blank" rel="noopener"><b>Meteoroloji uyarıları</b><small>Resmi fırtına ve yağış uyarıları (MGM)</small></a>
-        <button type="button" class="card" data-act="news"><b>Yenilikler</b><small>Son güncellemede neler değişti</small></button>
-        <a class="card" href="kilavuz.html"><b>Kullanım kılavuzu</b><small>Her ekran ve düğme ne işe yarar</small></a></div>
-        ${push.card()}${donus.followCard()}<section class="card"><h2>QR ile kur</h2><p class="mute">Arkadaşınız kamerasıyla okutup uygulamayı telefonuna eklesin.</p><a class="btn primary big" href="qr.html">QR kodunu göster</a></section>
-        <section class="card"><h2>Görünüm</h2>${chips('theme', [['koyu', 'Koyu'], ['acik', 'Gündüz (açık)']], look.theme)}<div class="row">${chips('text', [['normal', 'Normal yazı'], ['buyuk', 'Büyük yazı']], look.text)}</div></section>
-        ${ortak.shareCard()}${ortak.feedbackCard()}
+    root.innerHTML = `<button type="button" class="selamla" data-nav="rozet">${face(52)}<span><small>Rütben</small><b>${rank.rank} · ${rank.days} av günü</b></span></button>
+        <div class="menu">${GROUPS.map(([title, rows]) => grup(title, rows.map(([v, icon, name, text]) => satir(`data-nav="${v}"`, icon, name, text)).join(''))).join('')}
+        ${grup('Uygulama', satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek', 'Güvenlik sınırları, yedek indir ve yükle') + satir('data-act="welcome"', 'mera', 'Başlangıç tercihleri', 'Konum, takım ve hedef balık') + link(WARNINGS_URL, 'uyari', 'Meteoroloji uyarıları', 'Resmi fırtına ve yağış uyarıları (MGM)', 'target="_blank" rel="noopener"') + satir('data-act="news"', 'yeni', 'Yenilikler', 'Son güncellemede neler değişti') + link('kilavuz.html', 'kitap', 'Kullanım kılavuzu', 'Her ekran ve düğme ne işe yarar') + link('qr.html', 'qr', 'QR ile kur', 'Arkadaşın okutup telefonuna eklesin'))}</div>
+        <h3 class="grup-ad">Görünüm</h3><section class="card"><div class="secici">${chips('theme', [['koyu', 'Koyu'], ['acik', 'Gündüz']], look.theme)}</div><div class="secici">${chips('text', [['normal', 'Normal yazı'], ['buyuk', 'Büyük yazı']], look.text)}</div></section>
+        <h3 class="grup-ad">Bildirim ve güvenlik</h3>${push.card()}${donus.followCard()}
+        <h3 class="grup-ad">Katkı</h3>${ortak.shareCard()}${ortak.feedbackCard()}
         ${install.card()}`;
     push.paint(root);
 }

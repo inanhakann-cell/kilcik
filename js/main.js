@@ -36,6 +36,7 @@ if (window.top !== window.self) {
 }
 
 const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet };
+const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Menü', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim' };
 // Telefonda menu altinda duran ekranlar
 const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet'];
 // Alt cubukta Meralar secili gorunen ekranlar
@@ -61,6 +62,8 @@ app.go = (name, params = {}, fromHistory = false) => {
     document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== `view-${current}`; });
     document.querySelectorAll('[data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === current || (b.dataset.nav === 'daha' && IN_MORE.includes(current)) || (b.matches('nav [data-nav="kesif"]') && IN_SPOTS.includes(current) && PHONE.matches) ? 'page' : 'false'));
     $('#back').hidden = depth === 0;
+    $('#baslik').textContent = TITLES[current] || '';
+    $('#bar').hidden = current === 'bugun';
     $('#menu').hidden = current === 'bugun' || current === 'daha';
     VIEWS[current].render(root(), params);
     window.scrollTo(0, fromHistory ? positions[depth] || 0 : 0);
