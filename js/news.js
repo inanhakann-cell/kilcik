@@ -5,6 +5,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 47, date: '01.12.2026', title: 'Yeni Kılçık ve canlı deniz',
+        items: [
+            'Kılçık baştan çizildi: gölgeli yüz, kır sakal, yağmurluk ve sandalı.',
+            'Açılışta Kılçık sandalıyla gelir; gökyüzü günün saatine göre değişir.',
+            'Bugün ekranının üstünde canlı deniz: güneş ve ay gerçek konuma, dalga, bulut ve yağmur o saatin tahminine göre.',
+            'Kılçık’ın balonuna dokununca sohbet açılır. Telefonda “hareketi azalt” açıksa canlandırma durur.'
+        ]
+    },
+    {
         v: 46, date: '01.12.2026', title: 'Mera sayfası ve yan menü',
         items: [
             'Mera sayfası: bir meranın 7 günü, saatleri, havası, balıkları ve düğmeleri tek yerde. Mera adına veya haritadaki simgeye dokunun.',

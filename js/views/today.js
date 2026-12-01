@@ -16,7 +16,7 @@ import * as push from '../push.js';
 import * as ortak from '../ortak.js';
 import { FACTOR_NAMES } from '../core.js';
 import { dipLine } from '../dip.js';
-import { face, greeting } from '../maskot.js';
+import { face, greeting, seascape, nowLook } from '../maskot.js';
 import { simge, daire, satir, grup } from '../simge.js';
 import * as mera from '../mera.js';
 import * as gidis from '../gidis.js';
@@ -323,6 +323,36 @@ document.addEventListener('click', e => {
     if (line?.classList.contains('saat-bilgi')) line.textContent = `${time} · puan ${score}${text ? ` · ${text}` : ''}${level === 'nogo' ? ' · güvenli değil' : level === 'caution' ? ' · dikkat' : ''}`;
 });
 
+let shown = '';
+let watcher = null;
+/** Canli deniz ust bolumu; yalniz gorunumu degisince yenilenir. Icerik kutusunu dondurur. */
+function stage(root, first) {
+    if (!$('#canli', root)) {
+        root.innerHTML = '<div id="canli"></div><div id="bugun-ic" class="ilk"></div>';
+        shown = '';
+        setTimeout(() => $('#bugun-ic', root)?.classList.remove('ilk'), 1400);
+        watcher?.disconnect();
+        // Ekranda degilken canlandirma durur (pil).
+        watcher = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('dur', !e.isIntersecting)));
+        watcher.observe($('#canli', root));
+    }
+    const box = $('#canli', root);
+    const row = first && !first.old ? first.now : null;
+    const look = nowLook(area, row);
+    look.wave = Math.round(look.wave * 5) / 5;
+    const w = Math.round(Math.max(340, Math.min(1400, root.clientWidth || innerWidth))), h = w > 700 ? 260 : 240;
+    const key = JSON.stringify([look, w]);
+    if (key !== shown) {
+        shown = key;
+        box.innerHTML = `${seascape(w, h, look)}<button type="button" class="balon" data-nav="kilcik"><small></small><b></b></button>`;
+    }
+    const say = saying(first), hi = greeting();
+    const [a, b] = [$('.balon small', box), $('.balon b', box)];
+    if (a.textContent !== hi) a.textContent = hi;
+    if (b.textContent !== say) b.textContent = say;
+    return $('#bugun-ic', root);
+}
+
 function draw(root) {
     const today = new Date().toLocaleDateString('sv-SE');
     const fresh = app.state.spots.some(s => s.water === 'tatli');
@@ -336,7 +366,8 @@ function draw(root) {
         ${first ? '' : `<section class="card">${busy || searching ? 'Hesaplanıyor…' : ready ? 'Bu bölgede kıyı yeri bulunamadı. Biraz sonra yenileyin veya üstteki yer adından kıyıya yakın bir bölge seçin.' : 'Henüz veri yok. İnternet bağlantısını kontrol edip yenileyin.'}</section>${session.active() ? '' : session.card()}`}
         ${closed.length ? `<p class="yasak bad">${simge('uyari', 20)}<span><b>Bugün av yasağında</b><small>${esc(closed.join(', '))}</small></span></p>` : ''}
         ${rest.length ? `<h3 class="grup-ad">Başka yerler</h3><div class="grup yerler">${rest.map(x => placeRow(x)).join('')}</div>` : ''}`;
-    root.innerHTML = `
+    const inner = stage(root, first);
+    inner.innerHTML = `
     <div class="ust"><button type="button" class="yuvarlak only-phone" data-ust="menu" aria-label="Menü">${simge('menu')}</button><button type="button" class="area-btn" data-act="areas" aria-expanded="${choosing}"><b>${esc(label())} ▾</b><small>${busy ? esc(progress) : result ? `Güncellendi ${new Date(result.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}${searching ? ' · meralar aranıyor' : ''}</small></button><span class="hap"><button type="button" data-ust="ara" aria-label="Ara">${simge('ara')}</button><button type="button" class="zil" data-ust="zil" aria-label="Bildirimler">${simge('zil')}</button></span></div>
     ${choosing ? `<section class="card"><h2>Bölge değiştir</h2><form class="row search" data-form="area"><input name="q" placeholder="Ör. Bandırma" aria-label="Bölge ara" value="${esc(typed)}"><button class="btn">Ara</button></form><div id="areas" class="chips">${places}</div>
         <div class="row wrap"><button type="button" class="btn" data-act="here">Konumum</button></div></section>` : ''}
@@ -348,7 +379,6 @@ function draw(root) {
     ${(result?.notes || []).map(n => `<p class="banner warn">${esc(n)}</p>`).join('')}
     ${searchFailed ? '<p class="banner warn">Yer arama servisi şu an yanıt vermiyor; iskele ve mendirek adları eksik olabilir.</p>' : ''}
     <div class="cols"><div>${first && tab !== 'hafta' ? hero(first, open) : body}
-    <button type="button" class="selamla" data-nav="kilcik">${face(44)}<span><small>${esc(greeting())}</small><b>${esc(saying(first))}</b></span></button>
     ${tab === 'hafta' ? '' : bestThree()}</div><div>${tiles()}</div></div>
     ${first && tab !== 'hafta' ? body : ''}
     ${memoryCard()}
