@@ -1,4 +1,5 @@
 // Av gunlugu: o andaki gercek kosullar, fotograf, istatistik.
+import { simge } from '../simge.js';
 import * as ortak from '../ortak.js';
 import * as C from '../core.js';
 import * as api from '../api.js';
@@ -90,8 +91,8 @@ export function render(root, params = {}) {
     root.innerHTML = `
     ${donus.tripCard()}
     ${session.active() ? session.card() : ''}
-    ${mode ? '' : `<button type="button" class="btn big" data-nav="arsiv">🗺 Av arşivi ve paylaşılanlar</button>${memoryCard()}`}
-    ${mode ? form : `<button type="button" class="btn primary huge" data-act="new" data-v="fish">🎣 Balık tuttum</button><button type="button" class="btn huge" data-act="new" data-v="blank">Boş döndüm</button>
+    ${mode ? '' : `<button type="button" class="btn big" data-nav="arsiv">${simge('arsiv', 20)} Av arşivi ve paylaşılanlar</button>${memoryCard()}`}
+    ${mode ? form : `<button type="button" class="btn primary huge" data-act="new" data-v="fish">${simge('balik', 24)} Balık tuttum</button><button type="button" class="btn huge" data-act="new" data-v="blank">${simge('kayit', 22)} Boş döndüm</button>
     <p class="mute">Saat, konum ve hava kendiliğinden eklenir.</p>`}
     <section class="card"><h2>Tahmin sizden öğreniyor</h2><p>Av çıkan: <b>${learn.good}/${learn.min}</b> · çıkmayan: <b>${learn.blank}/${learn.min}</b></p>
         ${learn.ready ? '<p class="ok">Puan ağırlıkları kayıtlarınıza göre ayarlanıyor.</p>' : '<p class="mute">İki sayı da dolunca tahmin size göre ayarlanır. Boş döndüğünüz günler de en az av kadar önemli.</p>'}</section>

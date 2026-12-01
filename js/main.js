@@ -16,6 +16,7 @@ import * as archive from './views/archive.js';
 import * as kaptan from './views/kaptan.js';
 import * as rozet from './views/rozet.js';
 import { face, intro } from './maskot.js';
+import { daire } from './simge.js';
 import * as paylasim from './paylasim.js';
 import * as guide from './guide.js';
 import * as katman from './katman.js';
@@ -41,6 +42,8 @@ if (window.top !== window.self) {
 
 const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet };
 const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Menü', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim' };
+// Her ekranin basligi: simge, ad, tek cumle
+const PAGES = { hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Takım ve düğüm', 'Hangi balığa hangi takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Menü', 'Tüm ekranlar ve tercihler'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'] };
 // Telefonda menu altinda duran ekranlar
 const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet'];
 // Alt cubukta Meralar secili gorunen ekranlar
@@ -68,6 +71,10 @@ app.go = (name, params = {}, fromHistory = false) => {
     $('#back').hidden = depth === 0;
     $('#baslik').textContent = TITLES[current] || '';
     $('#bar').hidden = current === 'bugun';
+    document.body.classList.toggle('harita-acik', current === 'harita');
+    const page = PAGES[current];
+    $('#sayfa').hidden = !page;
+    if (page) $('#sayfa').innerHTML = `${daire(page[0])}<div><h1>${page[1]}</h1><p>${page[2]}</p></div>`;
     $('#menu').hidden = current === 'bugun' || current === 'daha';
     VIEWS[current].render(root(), params);
     window.scrollTo(0, fromHistory ? positions[depth] || 0 : 0);
@@ -125,8 +132,10 @@ document.addEventListener('submit', e => {
 
 // Klavye acikken alt cubuk yazi alanini kapatmasin.
 const TEXT = 'textarea,input:not([type=checkbox]):not([type=radio]):not([type=file])';
-document.addEventListener('focusin', e => document.body.classList.toggle('typing', e.target.matches(TEXT)));
-document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+let typingEnd = 0;
+document.addEventListener('focusin', e => { clearTimeout(typingEnd); document.body.classList.toggle('typing', e.target.matches(TEXT)); });
+// Alt cubuk hemen donerse dokunulan dugmenin ustune gelir; kisa sure beklenir.
+document.addEventListener('focusout', () => { clearTimeout(typingEnd); typingEnd = setTimeout(() => document.body.classList.remove('typing'), 350); });
 
 let lastY = 0;
 window.addEventListener('scroll', () => {

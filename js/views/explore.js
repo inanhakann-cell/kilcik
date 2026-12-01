@@ -178,7 +178,7 @@ function card(s, n, open) {
             <p class="mono">Balık noktası <b>${s.lat}, ${s.lon}</b>${s.stand ? `<br>Durma noktası (kıyı) ${s.stand.lat}, ${s.stand.lon} · atış ~${s.stand.cast} m` : ''}</p>
             <p class="mute">Verimli aylar: ${s.fish.map(f => `${esc(f.name)} (${(PEAK[f.name] || []).map(m => MONTHS[m - 1]).join(', ')})`).join('; ') || '--'}</p>
             <div class="row wrap"><a class="btn" href="${mapsUrl(go.lat, go.lon)}" target="_blank" rel="noopener">Yol tarifi</a><button class="btn" data-act="copy" data-v="${n}">Koordinatı kopyala</button><button class="btn" data-act="weather" data-v="${n}">Hava</button><button class="btn" data-act="log" data-v="${n}">Av ekle</button></div>
-            <div class="row wrap"><span class="mute">Gittiniz mi?</span>${[['iyi', '👍 İyi'], ['kotu', '👎 Kötü'], ['ulasilmaz', '⛔ Ulaşılamıyor']].map(([v, t]) => `<button class="chip${s.mark === v ? ' on' : ''}" data-act="mark" data-v="${n}|${v}">${t}</button>`).join('')}</div>`, open, 'sub')}</section>`;
+            <div class="row wrap"><span class="mute">Gittiniz mi?</span>${[['iyi', 'İyi'], ['kotu', 'Kötü'], ['ulasilmaz', 'Ulaşılamıyor']].map(([v, t]) => `<button class="chip${s.mark === v ? ' on' : ''}" data-act="mark" data-v="${n}|${v}">${t}</button>`).join('')}</div>`, open, 'sub')}</section>`;
 }
 
 // Tum kiyi tek sayfada okunabilsin: her nokta kapali satir, dokununca ayrinti.
@@ -220,7 +220,7 @@ function draw(root) {
     const busy = status.endsWith('…');
     root.innerHTML = `${mapTabs('kesif')}
     <section class="card hero"><p><b>${esc(area?.name || '…')}</b></p>
-        <button class="btn primary big" data-act="near" ${busy ? 'disabled' : ''}>⌖ Bulunduğum yer: çevre kıyılar</button>
+        <button class="btn primary big" data-act="near" ${busy ? 'disabled' : ''}>Bulunduğum yer: çevre kıyılar</button>
         ${fold('ayar', 'Başka bölge ve ayarlar', `<div class="row wrap">${chips('day', [['0', 'Bugün'], ['1', 'Yarın']], String(opts.day))}${chips('mode', [['kiyi', 'Kıyıdan'], ['tekne', 'Tekneden']], opts.mode)}</div>
         <form class="row search" data-form="explore"><input name="q" placeholder="Başka bölge ara" aria-label="Bölge ara" value="${esc(typed)}"><button class="btn">Ara</button></form><div class="chips">${places}</div>
         <p class="mute">Arama yarıçapı</p>${chips('radius', [['5', '5 km'], ['15', '15 km'], ['25', '25 km'], ['35', '35 km'], ['45', '45 km']], String(opts.radius))}

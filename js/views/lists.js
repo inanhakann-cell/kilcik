@@ -1,4 +1,5 @@
 // Noktalarim, Planlarim, Takim cantasi, Ayarlar.
+import { daire } from '../simge.js';
 import * as C from '../core.js';
 import { TECHNIQUES, SAMPLE_SPOTS, LEGAL_URL } from '../species.js';
 import * as guide from '../guide.js';
@@ -11,7 +12,7 @@ import { askPermission, check } from '../alerts.js';
 import { cachedPlaces, islandWarning, nearLine } from '../places.js';
 import { cacheGet, cacheSet } from '../store.js';
 
-const empty = text => `<section class="card"><p class="mute">${text}</p></section>`;
+const empty = text => `<section class="card bos-kart">${daire('mera', 'c')}<p class="mute">${text}</p></section>`;
 const confirmDelete = async (listName, id, redraw) => {
     const item = app.state[listName].find(x => x.id === id);
     if (!item || !window.confirm(`"${item.name}" silinsin mi?`)) return;

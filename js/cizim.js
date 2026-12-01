@@ -1,0 +1,249 @@
+// Gercekci deniz ve su alti cizimi (canvas). Gorunmeyince durur; "hareketi azalt" aciksa tek kare cizer.
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+const TAU = Math.PI * 2;
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+const noise = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+/** Canvaslari ekran yogunlugunda cizer. draw(baglamlar, en, boy, saniye). */
+export function loop(list, draw, fps = 30) {
+    const host = list[0];
+    let seen = true, raf = 0, last = 0, w = 0, h = 0;
+    const ctx = list.map(c => c.getContext('2d'));
+    const size = () => {
+        const d = Math.min(2, devicePixelRatio || 1), nw = host.clientWidth, nh = host.clientHeight;
+        if (!nw || !nh) return false;
+        if (nw !== w || nh !== h) { w = nw; h = nh; list.forEach((c, i) => { c.width = Math.round(w * d); c.height = Math.round(h * d); ctx[i].setTransform(d, 0, 0, d, 0, 0); }); }
+        return true;
+    };
+    const frame = now => {
+        raf = 0;
+        if (!host.isConnected) return io.disconnect();
+        if (now - last >= 1000 / fps - 4 && size()) { last = now; draw(ctx, w, h, now / 1000); }
+        go();
+    };
+    const go = () => { if (!raf && seen && !document.hidden && !still.matches) raf = requestAnimationFrame(frame); };
+    const once = () => { if (size()) draw(ctx, w, h, 12.4); };
+    const io = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; if (seen && still.matches) once(); go(); });
+    io.observe(host);
+    const wake = () => { if (host.isConnected) go(); else document.removeEventListener('visibilitychange', wake); };
+    document.addEventListener('visibilitychange', wake);
+    if (size()) once();
+    go();
+    return () => { if (still.matches) once(); };
+}
+
+// ---- Deniz yuzeyi ----
+const SKY = { gunduz: ['#2d7fbd', '#86c1e2', '#dcecf0'], altin: ['#1d2c52', '#a5566a', '#f3a763'], gece: ['#03070f', '#0a1730', '#1b3357'], kapali: ['#3d4b5b', '#70808e', '#a9b5bc'], firtina: ['#141b25', '#2c3946', '#556472'] };
+const SEA = { gunduz: ['#7fb9cf', '#1b6f95', '#06324f'], altin: ['#c98a72', '#4b4663', '#131c36'], gece: ['#1c3658', '#0b1c36', '#030a16'], kapali: ['#8b9ca4', '#4a6472', '#172a37'], firtina: ['#4e606c', '#26394a', '#0a151f'] };
+
+function body(c, w, hz, look, t, big) {
+    const x = w * (big ? 0.8 : 0.6), night = look.mood === 'gece', r = big ? 26 : 13;
+    const y = look.mood === 'altin' ? hz - r * 0.7 : hz * (big ? 0.24 : 0.5);
+    if (look.mood === 'kapali' || look.mood === 'firtina') return null;
+    const glow = c.createRadialGradient(x, y, 0, x, y, r * (night ? 5 : 8));
+    glow.addColorStop(0, night ? 'rgba(200,220,255,.42)' : 'rgba(255,236,190,.95)');
+    glow.addColorStop(0.3, night ? 'rgba(160,190,245,.14)' : 'rgba(255,205,130,.34)');
+    glow.addColorStop(1, 'rgba(255,220,160,0)');
+    c.fillStyle = glow; c.fillRect(x - r * 8, y - r * 8, r * 16, r * 16);
+    if (!night) { c.fillStyle = look.mood === 'altin' ? '#ffe6b0' : '#fffdf0'; c.beginPath(); c.arc(x, y, r * 0.95, 0, TAU); c.fill(); return x; }
+    // Ay: gercek evre, yumusak golge ve lekeler
+    const p = ((look.phase % 1) + 1) % 1, k = Math.cos(TAU * p) * r, right = p <= 0.5;
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip();
+    c.fillStyle = '#131f38'; c.fillRect(x - r, y - r, r * 2, r * 2);
+    c.fillStyle = '#f2efe2'; c.beginPath();
+    c.arc(x, y, r, right ? -Math.PI / 2 : Math.PI / 2, right ? Math.PI / 2 : Math.PI * 1.5);
+    c.ellipse(x, y, Math.abs(k), r, 0, right ? Math.PI / 2 : Math.PI * 1.5, right ? -Math.PI / 2 : Math.PI / 2, (k > 0) === right ? right : !right);
+    c.fill();
+    c.fillStyle = 'rgba(120,125,140,.22)';
+    for (const [a, b, q] of [[-0.3, -0.3, 0.26], [0.25, 0.1, 0.32], [-0.1, 0.45, 0.2], [0.4, -0.42, 0.16]]) { c.beginPath(); c.arc(x + a * r, y + b * r, q * r, 0, TAU); c.fill(); }
+    c.restore();
+    return x;
+}
+const puffs = (c, w, hz, look, t, big) => {
+    const dim = look.mood === 'kapali' || look.mood === 'firtina', n = dim ? 11 : 5;
+    const tone = { gece: [70, 92, 130], altin: [255, 196, 160], firtina: [58, 70, 84], kapali: [205, 214, 220] }[look.mood] || [255, 255, 255];
+    for (let i = 0; i < n; i++) {
+        const span = w + 260, cx = ((noise(i + 3) * span + t * (2 + noise(i) * 3)) % span) - 130, cy = hz * (0.06 + noise(i + 9) * 0.5), s = (big ? 1.5 : 0.9) * (0.7 + noise(i + 5) * 0.8);
+        for (let j = 0; j < 5; j++) {
+            const x = cx + (j - 2) * 24 * s, y = cy + Math.abs(j - 2) * 4 * s, r = (34 - Math.abs(j - 2) * 6) * s;
+            const g = c.createRadialGradient(x, y - r * 0.2, 0, x, y, r);
+            g.addColorStop(0, rgb(tone, dim ? 0.4 : look.mood === 'gece' ? 0.2 : 0.5)); g.addColorStop(1, rgb(tone, 0));
+            c.save(); c.translate(0, y); c.scale(1, 0.42); c.translate(0, -y); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore();
+        }
+    }
+};
+const hills = (c, w, hz, look) => {
+    const far = hex(SKY[look.mood][2]), ink = look.mood === 'gece' ? [5, 12, 26] : [28, 54, 74];
+    for (let k = 0; k < 2; k++) {
+        c.fillStyle = rgb(mix(far, ink, 0.45 + k * 0.4)); c.beginPath(); c.moveTo(0, hz + 1);
+        const end = w * (k ? 0.36 : 0.62);
+        for (let x = 0; x <= end; x += 4) c.lineTo(x, hz - Math.max(0, (1 - (x / end) ** 2)) * (k ? 24 : 17) * (0.75 + 0.18 * Math.sin(x * 0.045 + k * 2) + 0.07 * Math.sin(x * 0.17)));
+        c.lineTo(end, hz + 1); c.fill();
+    }
+};
+/** look: { mood, wave, rain, phase }; hz: ufuk; cut: sandalin su cizgisi (ondeki dalgalar ikinci katmana cizilir). */
+export function sea([back, front], w, h, t, look, hz, cut, big) {
+    const sky = SKY[look.mood], tones = SEA[look.mood].map(hex), night = look.mood === 'gece';
+    front.clearRect(0, 0, w, h);
+    const g = back.createLinearGradient(0, 0, 0, hz);
+    sky.forEach((s, i) => g.addColorStop(i / 2, s));
+    back.fillStyle = g; back.fillRect(0, 0, w, hz + 1);
+    if (night) for (let i = 0; i < 90; i++) {
+        back.fillStyle = `rgba(255,255,255,${(0.25 + 0.5 * noise(i + 40)) * (0.75 + 0.25 * Math.sin(t * (0.6 + noise(i)) + i))})`;
+        const s = noise(i + 7) > 0.9 ? 1.5 : 0.8; back.fillRect(noise(i + 1) * w, noise(i + 2) ** 1.4 * hz * 0.94, s, s);
+    }
+    const lx = body(back, w, hz, look, t, big);
+    puffs(back, w, hz, look, t, big);
+    hills(back, w, hz, look);
+    const rows = big ? 46 : 32, deep = h - hz, power = Math.min(1, 0.22 + look.wave * 0.36);
+    for (let i = 0; i < rows; i++) {
+        const k = i / (rows - 1), y0 = hz + deep * k ** 1.7, c = y0 > cut ? front : back;
+        const amp = (0.4 + k ** 1.25 * (big ? 17 : 12)) * power, f = 0.075 / (0.35 + k * 1.9), sp = 0.7 + k * 0.5;
+        const crest = x => Math.sin(x * f + t * sp + i * 1.9) * 0.5 + Math.sin(x * f * 2.3 - t * sp * 1.3 + i * 4.1) * 0.27 + Math.sin(x * f * 5.1 + t * 1.9 + i) * 0.1 - Math.abs(Math.sin(x * f * 0.55 - t * 0.35 + i * 2.7)) * 0.3;
+        const tone = k < 0.4 ? mix(tones[0], tones[1], k / 0.4) : mix(tones[1], tones[2], (k - 0.4) / 0.6);
+        const next = hz + deep * Math.min(1, (i + 3) / (rows - 1)) ** 1.7 + amp;
+        const pts = [];
+        for (let x = -8; x <= w + 8; x += 8) pts.push([x, y0 + crest(x) * amp]);
+        const trace = () => { c.beginPath(); pts.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); };
+        trace(); c.lineTo(w + 8, next + 8); c.lineTo(-8, next + 8); c.closePath();
+        const shade = c.createLinearGradient(0, y0 - amp, 0, next);
+        shade.addColorStop(0, rgb(mix(tone, tones[0], 0.2 * (1 - k * 0.5)))); shade.addColorStop(0.5, rgb(tone)); shade.addColorStop(1, rgb(mix(tone, tones[2], 0.35)));
+        c.fillStyle = shade; c.fill();
+        // Tepe isigi yalniz dalganin yukselen kisimlarinda
+        c.strokeStyle = rgb(mix(tones[0], [255, 255, 255], 0.5), (night ? 0.1 : 0.2) + k * 0.08); c.lineWidth = 0.6 + k * 0.7; c.beginPath();
+        let on = false;
+        for (const [x, y] of pts) { const up = y < y0 - amp * 0.2; if (up && on) c.lineTo(x, y); else if (up) c.moveTo(x, y); on = up; }
+        c.stroke();
+        if (look.wave >= 0.9 && k > 0.15) for (let j = 0; j < pts.length; j += 3) { const [x, y] = pts[j]; if (y < y0 - amp * 0.48) { c.fillStyle = `rgba(240,248,255,${0.1 + 0.2 * noise(j + i)})`; c.beginPath(); c.ellipse(x, y + 1, 5 + k * 8, 0.7 + k, 0, 0, TAU); c.fill(); } }
+        // Gunes ve ay yolu: kirik parlak cizgiler
+        if (lx !== null) for (let j = 0; j < 5; j++) {
+            const v = noise(i * 13 + j), x = lx + (v - 0.5) * (14 + k * (big ? 120 : 84)), a = Math.max(0, Math.sin(t * (1.1 + v * 2) + v * 40)) * (night ? 0.5 : 0.75) * (1 - k * 0.65);
+            if (a < 0.06) continue;
+            c.strokeStyle = night ? `rgba(220,232,255,${a})` : look.mood === 'altin' ? `rgba(255,206,140,${a})` : `rgba(255,252,232,${a})`;
+            c.lineWidth = 0.7 + k * 1.1; c.beginPath(); c.moveTo(x, y0 + crest(x) * amp); c.lineTo(x + 4 + k * 14 * v, y0 + crest(x + 4) * amp); c.stroke();
+        }
+    }
+    const haze = back.createLinearGradient(0, hz - 9, 0, hz + 10), air = hex(sky[2]);
+    haze.addColorStop(0, rgb(air, 0)); haze.addColorStop(0.5, rgb(air, 0.4)); haze.addColorStop(1, rgb(air, 0));
+    back.fillStyle = haze; back.fillRect(0, hz - 9, w, 19);
+    if (look.rain) { front.strokeStyle = 'rgba(215,228,240,.34)'; front.lineWidth = 1; front.beginPath(); for (let i = 0; i < 90; i++) { const v = noise(i), x = noise(i + 50) * (w + 60) - 10 - v * 10, y = ((noise(i + 90) + t * (1.1 + v * 0.7)) % 1) * (h + 30) - 20; front.moveTo(x, y); front.lineTo(x - 3 - v * 2, y + 10 + v * 9); } front.stroke(); }
+}
+
+// ---- Su alti ----
+// [sirt, karin, govde yuksekligi, cizgi, kuyruk]
+const KIND = { levrek: ['#4c5f66', '#e3ebec', 0.125, '', '#55656a'], istavrit: ['#2f6672', '#f0f4ef', 0.1, '#c9b24a', '#b9a84e'], cipura: ['#5b6870', '#eef0ea', 0.215, '', '#59656c'], luferr: ['#36566b', '#e9f0f3', 0.13, '', '#3e5664'], kefal: ['#4d5a66', '#dfe6e8', 0.115, '#6b7884', '#56636e'] };
+const kindOf = name => (/kalamar|s.bye/i.test(name) ? 'kalamar' : /istavrit|zargana|izmarit/i.test(name) ? 'istavrit' : /.ipura|karag.z|m.rm.r|sazan/i.test(name) ? 'cipura' : /l.fer|palamut/i.test(name) ? 'luferr' : /kefal/i.test(name) ? 'kefal' : 'levrek');
+
+function squid(c, L, t, dark) {
+    const g = c.createLinearGradient(0, -L * 0.14, 0, L * 0.14);
+    g.addColorStop(0, rgb(mix([150, 92, 84], dark, 0.25))); g.addColorStop(0.5, rgb(mix([232, 196, 186], dark, 0.15))); g.addColorStop(1, rgb(mix([166, 122, 116], dark, 0.3)));
+    c.fillStyle = g; c.beginPath(); c.moveTo(L * 0.5, 0); c.bezierCurveTo(L * 0.34, -L * 0.14, 0, -L * 0.15, -L * 0.14, -L * 0.08); c.lineTo(-L * 0.14, L * 0.08); c.bezierCurveTo(0, L * 0.15, L * 0.34, L * 0.14, L * 0.5, 0); c.fill();
+    c.globalAlpha *= 0.75; c.beginPath(); c.moveTo(L * 0.5, 0); c.lineTo(L * 0.3, -L * 0.2); c.lineTo(L * 0.1, -L * 0.1); c.lineTo(L * 0.1, L * 0.1); c.lineTo(L * 0.3, L * 0.2); c.fill(); c.globalAlpha /= 0.75;
+    c.beginPath(); c.ellipse(-L * 0.2, 0, L * 0.09, L * 0.075, 0, 0, TAU); c.fill();
+    c.strokeStyle = g; c.lineCap = 'round'; c.lineWidth = Math.max(1, L * 0.028);
+    for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(-L * 0.26, i * L * 0.026); c.quadraticCurveTo(-L * 0.4, i * L * 0.06 + Math.sin(t * 3 + i) * L * 0.03, -L * 0.56, i * L * 0.04 + Math.sin(t * 3 + i + 1) * L * 0.05); c.stroke(); }
+    c.fillStyle = '#0c1016'; c.beginPath(); c.arc(-L * 0.2, -L * 0.03, L * 0.024, 0, TAU); c.fill();
+}
+/** Govdesi dalgalanan balik; bas +x yonunde. */
+function fish(c, kind, L, t, dark, haze) {
+    if (kind === 'kalamar') return squid(c, L, t, dark);
+    const [back, belly, fat, line, tail] = KIND[kind], N = 16;
+    const sway = s => Math.sin(t * 5.2 - s * 3.4) * L * 0.052 * s ** 1.7;
+    const half = s => fat * L * (Math.sin(Math.PI * Math.min(1, s * 0.94 + 0.045) ** 0.66) * 0.96 + 0.06);
+    const X = s => L * (0.5 - s * 0.82);
+    const top = [], bot = [];
+    for (let i = 0; i <= N; i++) { const s = i / N; top.push([X(s), sway(s) - half(s)]); bot.push([X(s), sway(s) + half(s) * 0.94]); }
+    const B = mix(hex(back), dark, haze), W = mix(hex(belly), dark, haze), T = mix(hex(tail), dark, haze);
+    // Kuyruk ve yuzgecler
+    const ty = sway(1), tip = sway(1.25), x1 = X(1);
+    c.fillStyle = rgb(T, 0.92); c.beginPath(); c.moveTo(x1 + L * 0.03, ty - half(1) * 0.9); c.quadraticCurveTo(x1 - L * 0.05, tip - L * 0.05, x1 - L * 0.17, tip - L * 0.135); c.quadraticCurveTo(x1 - L * 0.085, tip, x1 - L * 0.17, tip + L * 0.135); c.quadraticCurveTo(x1 - L * 0.05, tip + L * 0.05, x1 + L * 0.03, ty + half(1) * 0.9); c.fill();
+    c.fillStyle = rgb(mix(B, W, 0.18), 0.85);
+    const fin = (a, b, high, side) => { c.beginPath(); c.moveTo(X(a), sway(a) + side * half(a) * 0.85); c.quadraticCurveTo(X(a + (b - a) * 0.2), sway(a) + side * (half(a) + L * high * 1.25), X(a + (b - a) * 0.55), sway(b) + side * (half(b) + L * high * 0.6)); c.lineTo(X(b), sway(b) + side * half(b) * 0.85); c.fill(); };
+    fin(0.3, 0.58, 0.065, -1); fin(0.6, 0.82, 0.05, -1); fin(0.62, 0.8, 0.05, 1); fin(0.36, 0.48, 0.05, 1);
+    const trace = () => { c.beginPath(); top.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); for (let i = N; i >= 0; i--) c.lineTo(bot[i][0], bot[i][1]); c.closePath(); };
+    const g = c.createLinearGradient(0, -fat * L, 0, fat * L);
+    g.addColorStop(0, rgb(mix(B, [0, 0, 0], 0.28))); g.addColorStop(0.28, rgb(B)); g.addColorStop(0.5, rgb(mix(B, W, 0.72))); g.addColorStop(0.64, rgb(mix(W, [255, 255, 255], 0.22 * (1 - haze)))); g.addColorStop(1, rgb(mix(W, dark, 0.34)));
+    trace(); c.fillStyle = g; c.fill();
+    if (L > 30) {
+        c.save(); trace(); c.clip();
+        // Pul dokusu, yan cizgi, solungac
+        c.strokeStyle = rgb(mix(B, [0, 0, 0], 0.2), 0.16); c.lineWidth = 0.6;
+        for (let s = 0.26; s < 0.94; s += 0.048) for (let k = -2; k <= 1; k++) { c.beginPath(); c.arc(X(s + (k & 1) * 0.024) + L * 0.02, sway(s) + k * fat * L * 0.34, L * 0.024, -1.2, 1.2); c.stroke(); }
+        c.strokeStyle = line ? rgb(mix(hex(line), dark, haze), 0.8) : rgb(mix(B, [0, 0, 0], 0.15), 0.4); c.lineWidth = line ? L * 0.016 : 0.8;
+        c.beginPath(); for (let i = 3; i <= N; i++) { const s = i / N, y = sway(s) - half(s) * 0.12; if (i > 3) c.lineTo(X(s), y); else c.moveTo(X(s), y); } c.stroke();
+        c.strokeStyle = rgb(mix(B, [0, 0, 0], 0.35), 0.5); c.lineWidth = L * 0.011; c.beginPath(); c.arc(X(0.12), 0, half(0.22) * 0.82, 1.9, 4.3); c.stroke();
+        const shine = c.createLinearGradient(X(0), 0, X(1), 0), m = (Math.sin(t * 0.9) + 1) / 2;
+        shine.addColorStop(0, 'rgba(255,255,255,0)'); shine.addColorStop(0.2 + m * 0.5, `rgba(255,255,255,${0.26 * (1 - haze)})`); shine.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = shine; c.fillRect(-L, -fat * L * 0.1, L * 2, fat * L * 0.5);
+        c.restore();
+    }
+    c.fillStyle = rgb(mix(B, W, 0.4), 0.85); c.save(); c.translate(X(0.25), half(0.25) * 0.3); c.rotate(0.35 + Math.sin(t * 4) * 0.25); c.beginPath(); c.ellipse(-L * 0.055, 0, L * 0.062, L * 0.022, 0, 0, TAU); c.fill(); c.restore();
+    const ex = X(0.095), ey = -half(0.1) * 0.22, er = Math.max(0.9, L * 0.023);
+    c.fillStyle = rgb(mix([226, 214, 160], dark, haze * 0.8)); c.beginPath(); c.arc(ex, ey, er, 0, TAU); c.fill();
+    c.fillStyle = '#05080d'; c.beginPath(); c.arc(ex, ey, er * 0.62, 0, TAU); c.fill();
+    if (L > 24) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(ex + er * 0.2, ey - er * 0.25, er * 0.2, 0, TAU); c.fill(); }
+    c.strokeStyle = rgb(mix(B, [0, 0, 0], 0.4), 0.7); c.lineWidth = Math.max(0.5, L * 0.008); c.beginPath(); c.moveTo(L * 0.5, half(0) * 0.3); c.lineTo(X(0.06), half(0.06) * 0.42); c.stroke();
+}
+const WATER = { gunduz: ['#4fb4d3', '#126a99', '#05304f'], safak: ['#a9b6b4', '#2f6c93', '#083256'], aksam: ['#b88a72', '#235a82', '#072a49'], gece: ['#17395c', '#0a1f3a', '#020812'] };
+/**
+ * state(): { count, part, names }. Balik sayisi yumusakca degisir.
+ * En fazla 12 balik; boyut ve derinlik sirali cizilir.
+ */
+export function underwater(canvas, state) {
+    const pool = Array.from({ length: 12 }, (_, i) => ({ z: 0.15 + 0.85 * noise(i + 1), x: noise(i + 11), y: 0.16 + 0.6 * noise(i + 21), v: 0.6 + 0.6 * noise(i + 31), d: noise(i + 41) > 0.42 ? 1 : -1, a: 0, n: i })).sort((p, q) => p.z - q.z);
+    let before = 0;
+    return loop([canvas], ([c], w, h, t) => {
+        const s = state(), tones = WATER[s.part] || WATER.gunduz, night = s.part === 'gece', dark = hex(tones[1]);
+        const dt = Math.min(0.1, Math.max(0, t - before)); before = t;
+        const g = c.createLinearGradient(0, 0, 0, h); tones.forEach((x, i) => g.addColorStop(i / 2, x)); c.fillStyle = g; c.fillRect(0, 0, w, h);
+        // Isik huzmeleri
+        c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 7; i++) {
+            const x = w * (i / 6) + Math.sin(t * 0.23 + i * 2) * 16, b = 10 + noise(i) * 24, a = (night ? 0.025 : 0.1) * (0.55 + 0.45 * Math.sin(t * 0.6 + i * 1.7)), ray = c.createLinearGradient(0, 0, 0, h);
+            ray.addColorStop(0, `rgba(210,240,255,${a})`); ray.addColorStop(1, 'rgba(210,240,255,0)'); c.fillStyle = ray;
+            c.beginPath(); c.moveTo(x, 0); c.lineTo(x + b, 0); c.lineTo(x + b * 2.4 - 36, h); c.lineTo(x - b * 1.1 - 36, h); c.fill();
+        }
+        c.globalCompositeOperation = 'source-over';
+        // Dip: uzaktan yakina kayalik ve kum
+        for (let k = 0; k < 3; k++) {
+            c.fillStyle = rgb(mix(dark, hex(tones[2]), 0.35 + k * 0.32)); c.beginPath(); c.moveTo(0, h);
+            for (let x = 0; x <= w; x += 6) c.lineTo(x, h - h * (0.2 - k * 0.065) * (0.62 + 0.28 * Math.sin(x * (0.016 + k * 0.006) + k * 2.1) + 0.1 * Math.sin(x * 0.07 + k * 5)));
+            c.lineTo(w, h); c.fill();
+        }
+        const weeds = front => { for (let i = front ? 0 : 5; i < (front ? 5 : 12); i++) { const x = front ? (i < 3 ? 4 + i * 9 : w - 22 + (i - 3) * 11) : w * noise(i + 70), tall = h * (front ? 0.32 + noise(i) * 0.22 : 0.16 + noise(i) * 0.12); c.strokeStyle = rgb(mix(front ? [30, 92, 66] : [34, 84, 84], hex(tones[2]), night ? 0.72 : front ? 0.25 : 0.5)); c.lineWidth = front ? 3 : 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, h + 2); for (let q = 1; q <= 6; q++) c.lineTo(x + Math.sin(t * 0.9 + i + q * 0.6) * q * (front ? 1.3 : 0.7), h - (tall * q) / 6); c.stroke(); } };
+        weeds(false);
+        c.fillStyle = 'rgba(225,240,250,.35)';
+        for (let i = 0; i < 34; i++) { const q = 0.4 + noise(i) * 0.9; c.globalAlpha = 0.15 + noise(i + 4) * 0.4; c.fillRect(((noise(i + 2) + t * 0.006 * q) % 1) * w, (noise(i + 6) * h + Math.sin(t * 0.5 + i) * 5), q, q); }
+        c.globalAlpha = 1;
+        for (const p of pool) {
+            const want = p.n < s.count ? 1 : 0;
+            p.a = still.matches ? want : p.a + Math.max(-dt * 1.6, Math.min(dt * 1.6, want - p.a));
+            const L = h * (0.28 + p.z * 0.5), road = w + L * 2;
+            p.x = (p.x + (dt * p.v * (10 + p.z * 22)) / road) % 1;
+            if (p.a < 0.02) continue;
+            const kind = kindOf(s.names.length ? s.names[p.n % s.names.length] : ''), squidish = kind === 'kalamar';
+            c.save(); c.globalAlpha = p.a;
+            c.translate(p.d > 0 ? p.x * road - L : w + L - p.x * road, h * p.y + Math.sin(t * 0.7 * p.v + p.n * 2) * h * 0.035);
+            c.scale(p.d * (squidish ? 1 : 1), 1); c.rotate(Math.cos(t * 0.7 * p.v + p.n * 2) * 0.05);
+            fish(c, kind, L, t * p.v + p.n, dark, (1 - p.z) * 0.5 + (night ? 0.14 : 0));
+            c.restore();
+        }
+        weeds(true);
+        for (let i = 0; i < 6; i++) { const q = (noise(i + 60) + t * (0.07 + noise(i) * 0.06)) % 1, x = w * noise(i + 33) + Math.sin(t * 2 + i) * 3, y = h * (1 - q), r = 1 + noise(i + 5) * 1.8; c.strokeStyle = `rgba(230,245,255,${0.5 * (1 - q)})`; c.lineWidth = 0.7; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); }
+        const v = c.createRadialGradient(w / 2, h * 0.42, h * 0.35, w / 2, h / 2, w * 0.66); v.addColorStop(0, 'rgba(0,8,18,0)'); v.addColorStop(1, 'rgba(0,8,18,.34)'); c.fillStyle = v; c.fillRect(0, 0, w, h);
+    });
+}
+
+// Sayfaya eklenen deniz sahneleri kendiliginden canlanir (.deniz[data-deniz]).
+function wake(box) {
+    box.classList.add('uyandi');
+    const o = JSON.parse(box.dataset.deniz), list = [...box.querySelectorAll('canvas')];
+    loop(list, (ctx, w, h, t) => {
+        const k = Math.max(w / o.w, h / o.h), y = v => h - (o.h - v) * k;
+        sea(ctx, w, h, t, o.look, y(o.hz), y(o.cut), o.big);
+    });
+}
+const scan = node => { if (node.nodeType !== 1) return; if (node.matches('.deniz[data-deniz]:not(.uyandi)')) wake(node); node.querySelectorAll?.('.deniz[data-deniz]:not(.uyandi)').forEach(wake); };
+new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true });

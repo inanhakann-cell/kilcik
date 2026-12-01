@@ -29,7 +29,7 @@ export function render(root, params = {}) {
     const open = opened(root);
     const rigs = RIGS.filter(r => !fish || r.t.some(t => fish.t.includes(t)));
     if (fish && rigs[0]) open.add(`rig-${rigs[0].id}`);
-    root.innerHTML = `<section class="card"><h1>Takım ve düğüm rehberi</h1>
+    root.innerHTML = `<section class="card">
         <label>Hangi balık için?<select data-field="fish"><option value="">Hepsi</option>${SPECIES.filter(s => s.ortam === 'tuzlu').map(s => `<option${s.ad === wanted ? ' selected' : ''}>${esc(s.ad)}</option>`).join('')}</select></label>
         ${fish ? `<p><b>Yem:</b> ${esc(fish.yem)}</p><p><b>Saat:</b> ${esc(fish.saat)}</p>` : ''}</section>
     <h3>Takımlar</h3>${rigs.length ? rigs.map(r => fold(`rig-${r.id}`, r.ad, `<ol>${r.chain.map(c => `<li>${esc(c)}</li>`).join('')}</ol><p class="mute">Sırayla, kamıştan yeme doğru.</p><p>${esc(r.tip)}</p><p class="mute">Düğümler: ${r.knots.map(k => esc(KNOTS[k][0])).join(', ')}</p>`, open)).join('') : '<section class="card">Bu tür için hazır takım anlatımı yok.</section>'}

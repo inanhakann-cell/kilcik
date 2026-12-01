@@ -5,7 +5,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' data: blob: https://*.open-meteo.com https://api.inaturalist.org https://api.rainviewer.com https://drive.emodnet-geology.eu https://ows.emodnet-bathymetry.eu https://ows.emodnet-seabedhabitats.eu https://generativelanguage.googleapis.com https://maps.mail.ru https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://kilcik-bildirim.kilcik-araclar.workers.dev; frame-src https://embed.windy.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0b1a33">
+    <meta name="theme-color" content="#070d18">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="KILÇIK">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,7 +33,8 @@
         <button data-nav="daha" class="phone wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Daha</button>
     </nav>
     <main>
-        <div id="bar"><button id="back" type="button" class="yuvarlak" aria-label="Geri" hidden><svg class="simge" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="baslik"></b><button id="menu" type="button" class="yuvarlak" data-nav="daha" aria-label="Menü" hidden><svg class="simge" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+        <div id="bar"><button id="back" type="button" class="yuvarlak" aria-label="Geri" hidden><svg class="simge" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="baslik"></b><span class="hap"><button type="button" data-ust="ara" aria-label="Ara"><svg class="simge" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l5 5"/></svg></button><button id="menu" type="button" data-nav="daha" aria-label="Menü" hidden><svg class="simge" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></div>
+        <div id="sayfa" hidden></div>
         <div class="view" id="view-hava" hidden></div>
         <div class="view" id="view-kesif" hidden></div>
         <div class="view" id="view-bugun"></div>

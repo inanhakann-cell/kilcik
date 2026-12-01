@@ -27,6 +27,12 @@ const D = {
     hedef: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 2v5M12 17v5M2 12h5M17 12h5',
     iskele: 'M3 8h18M6 8v11M12 8v11M18 8v11M3 13h18',
     tas: 'M3 18l4-7 4 3 4-8 6 12Z',
+    ay: 'M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10Z',
+    bugun: 'M12 4V2M4 12H2M22 12h-2M6 6 4.600 4.600M18 6l1.400-1.400M7 17a5 5 0 1 1 10 0M2 17h20M6 21h12',
+    cetvel: 'M3 15 15 3l6 6L9 21ZM7 11l2 2M10 8l3 3M13 5l2 2',
+    kalp: 'M12 20S3 14.500 3 8.700A4.700 4.700 0 0 1 12 7a4.700 4.700 0 0 1 9 1.700C21 14.500 12 20 12 20Z',
+    kar: 'M12 2v20M3.500 7l17 10M20.500 7l-17 10M9 4l3 3 3-3M9 20l3-3 3 3',
+    ampul: 'M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.700.700-1 1.500-1 2H9c0-.500-.300-1.300-1-2Z',
     menu: 'M4 7h16M4 12h16M4 17h16'
 };
 export const simge = (name, n = 22) => `<svg class="simge" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${D[name]}"/></svg>`;

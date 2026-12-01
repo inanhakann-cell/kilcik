@@ -99,7 +99,7 @@ function draw(root, fit = true) {
     const species = [...new Set([...all.map(r => r.species), filter.species].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
     shown = C.filterCatches(all, filter, r => r.date).sort((a, b) => b.date.localeCompare(a.date));
     const fish = shown.reduce((a, r) => a + r.count, 0);
-    root.innerHTML = `<h2>Av arşivi</h2>
+    root.innerHTML = `
         ${offered() ? chips('arsivtab', [['benim', 'Benim avlarım'], ['paylasilan', 'Paylaşılanlar']], tab) : ''}
         <div class="grid3"><label>Tür<select data-field="species">${options([['', 'Hepsi'], ...species.map(s => [s, s])], filter.species)}</select></label>
         <label>Ay<select data-field="month">${options([['', 'Hepsi'], ...MONTHS.map((m, i) => [String(i + 1).padStart(2, '0'), m])], filter.month)}</select></label>

@@ -12,7 +12,7 @@ export function render(root) {
     const today = new Date().toLocaleDateString('sv-SE');
     const month = Number(today.slice(5, 7));
     const list = SPECIES.filter(s => s.ortam === water).sort((a, b) => b.aylar.includes(month) - a.aylar.includes(month));
-    root.innerHTML = `<section class="card"><h1>Tür rehberi</h1>${chips('water', [['tuzlu', 'Deniz'], ['tatli', 'Tatlı su']], water)}
+    root.innerHTML = `<section class="card">${chips('water', [['tuzlu', 'Deniz'], ['tatli', 'Tatlı su']], water)}
         <p class="mute">Yasal sınırlar: 6/2 tebliğ metni, ${LEGAL_DATE} tarihinde okundu. <a href="${LEGAL_URL}" target="_blank" rel="noopener">Resmi metin</a>. Mevsim ve yöntem bilgisi genel balıkçılık bilgisidir.</p></section>
     <div class="cols">${list.map(s => {
         const r = ruleFor(s.ad);

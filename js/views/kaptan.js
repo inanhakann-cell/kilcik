@@ -1,5 +1,6 @@
 // Kilcik'a sor: yanitlar telefondaki gercek sonuctan kurulur (ucretsiz, sinirsiz). Bilinmeyen soru,
 // kullanici kendi anahtarini girdiyse yapay zekaya sorulabilir.
+import { daire } from '../simge.js';
 import * as C from '../core.js';
 import * as today from './today.js';
 import { SPECIES, TECHNIQUES, LEGAL_URL } from '../species.js';
@@ -189,7 +190,7 @@ function draw(root) {
         <form class="card" data-form="olcu"><h2>Bu balık alınır mı?</h2><p class="mute">Türü seç, boyunu ölç; yasal sınıra bakayım. İnternetsiz çalışır.</p>
             <div class="grid2"><label>Tür<select name="species">${options(SPECIES.map(s => [s.ad, s.ad]), old[0])}</select></label><label>Boy (cm)<input name="boy" type="number" inputmode="decimal" min="1" max="300" step="0.5" required></label></div>
             <button class="btn big" style="margin:12px 0 0">Bak bakalım</button><div id="olcu" aria-live="polite">${old[2]}</div></form>
-        <div class="kutular"><button type="button" class="kutu" data-nav="rozet"><i>🏅</i><b>Rozetlerim</b><small>Rütbe ve balık albümü</small></button><button type="button" class="kutu" data-nav="rehber"><i>🪢</i><b>Düğüm rehberi</b><small>Takım ve bağlama</small></button></div>`;
+        <div class="kutular"><button type="button" class="kutu" data-nav="rozet">${daire('rozet', 'd')}<b>Rozetlerim</b><small>Rütbe ve balık albümü</small></button><button type="button" class="kutu" data-nav="rehber">${daire('dugum', 'c')}<b>Düğüm rehberi</b><small>Takım ve bağlama</small></button></div>`;
     root.querySelector('[data-form="soru"] input').value = typed;
     root.querySelector('[data-form="olcu"]').elements.boy.value = old[1];
 }

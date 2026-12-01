@@ -94,10 +94,10 @@ export function card() {
     const learn = C.calibrate(app.state.catches);
     const progress = learn.ready ? 'Tahmin ağırlıkları kayıtlarınıza göre ayarlanıyor.' : `Tahminin öğrenmesi için: avlı ${Math.min(learn.good, learn.min)}/${learn.min}, boş ${Math.min(learn.blank, learn.min)}/${learn.min}.`;
     if (!current) {
-        return `<section class="card session"><button class="btn primary big" data-act="sesstart">● Ava başladım</button><p class="mute">Konum ve saat otomatik kaydedilir. ${progress}</p>${returnBox()}</section>`;
+        return `<section class="card session"><button class="btn primary big" data-act="sesstart">Ava başladım</button><p class="mute">Konum ve saat otomatik kaydedilir. ${progress}</p>${returnBox()}</section>`;
     }
     const minutes = Math.max(0, Math.round((Date.now() - current.start) / 60000));
-    return `<section class="card session on"><h2>● Av sürüyor · ${Math.floor(minutes / 60)} sa ${minutes % 60} dk</h2>
+    return `<section class="card session on"><h2>Av sürüyor · ${Math.floor(minutes / 60)} sa ${minutes % 60} dk</h2>
         <p class="mute">${esc(current.spot || `${current.lat.toFixed(4)}, ${current.lon.toFixed(4)}`)} · ${current.fish} balık kaydı</p>
         <form data-form="session"><div class="grid2"><label>Tür<input name="species" list="ses-species" required maxlength="80"></label><label>Boy (cm)<input type="number" name="size" min="0" step="0.5"></label></div>
         <label>Yem / sahte<input name="lure" maxlength="120"></label><label class="check"><input type="checkbox" name="released"> Geri bıraktım</label><button class="btn primary big">Balık tuttum</button></form>

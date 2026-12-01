@@ -5,6 +5,18 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 49, date: '01.12.2026', title: 'Yeni tasarım ve balık hareketliliği',
+        items: [
+            'Arayüz baştan düzenlendi: her ekranda aynı başlık, kart, düğme, liste ve form; daha net yazı.',
+            'Kılçık reis yenilendi: genç ve güler yüzlü. Uygulama simgesi de değişti.',
+            'Harita tam ekran: açılışta bütün kıyılardan bölgenize iner, uzaktan bakınca mera kümeleri görünür.',
+            'Deniz ve su altı yeniden çizildi: gerçekçi dalga, ay ışığı, türüne göre yüzen balıklar.',
+            'Haritada balıklı iğneler: yeşil yüksek, sarı orta, turuncu düşük, kırmızı gitme. Lacivert olan henüz hesaplanmadı.',
+            'Grafikte parmağınızı kaydırın: önümüzdeki 24 saat saat saat değişir.',
+            'Hava, deniz, saat ve mevsimden tahmindir; balık taraması (sonar) değildir.'
+        ]
+    },
+    {
         v: 48, date: '01.12.2026', title: 'Menü düzeltildi, yeni fırtına uyarısı',
         items: [
             'Sol üstteki menü, yer adı, arama ve zil saatin altında kalmaz; ekran kaysa da üstte durur.',
