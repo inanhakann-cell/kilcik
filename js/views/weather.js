@@ -1,5 +1,6 @@
 // Hava ekrani: secilen noktanin anlik, saatlik, gelgit ve ay verileri; Windy katman haritasi.
 import { simge } from '../simge.js';
+import * as sicaklik from '../sicaklik.js';
 import * as C from '../core.js';
 import * as api from '../api.js';
 import { contextFor, solunarFor, moonFor, datesOf } from '../planner.js';
@@ -166,8 +167,11 @@ function draw() {
     const open = opened(root);
     if (typed) open.add('yer');
     const parts = ready ? nowCards() : null;
+    const isi = sicaklik.badge(sicaklik.current(point));
+    sicaklik.refresh(point).then(changed => { if (changed) draw(); });
     root.innerHTML = `
     <div class="row between top"><h1>${esc(point?.name || 'Hava')}</h1><button class="btn icon" data-act="refresh" aria-label="Yenile" title="Yenile">${simge('yenile', 20)}</button></div>
+    ${isi ? `<div class="isi genis">${isi}</div>` : ''}
     <p class="mute">${ready ? `${data.pack.source} veri ${new Date(data.pack.updatedAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
     ${fold('yer', 'Yer değiştir', `<form class="row search" data-form="wx"><input name="q" placeholder="Yer ara" aria-label="Yer ara" value="${esc(typed)}"><button class="btn">Ara</button></form><div id="wx-results" class="chips">${found_}</div>
         <div class="row wrap"><button class="btn" data-act="here">Konumum</button><button class="btn" data-act="pick">Haritadan seç</button></div>

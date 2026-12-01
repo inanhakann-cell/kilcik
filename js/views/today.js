@@ -19,6 +19,7 @@ import { dipLine } from '../dip.js';
 import { face, greeting, seascape, nowLook } from '../maskot.js';
 import { simge, daire, satir, grup } from '../simge.js';
 import * as mera from '../mera.js';
+import * as sicaklik from '../sicaklik.js';
 import * as firtina from '../firtina.js';
 import * as gidis from '../gidis.js';
 import { app, $, esc, chips, toast, locate, persist, uid, grade, pill, opened, fold, WARNINGS_URL, toned } from '../ui.js';
@@ -183,6 +184,7 @@ async function compute() {
                 items.push({ p, date, plan, fish, rank: rank < 0 ? rank : rank + exposure, now, shoreWind, old });
             } catch { stale++; }
         }
+        if (api.limited()) notes.push(api.LIMIT_TEXT);
         if (stale) notes.push(`${stale} yer için güncel veri alınamadı.`);
         // Hesap sirasinda bolge degistiyse eski sonuc gosterilmez.
         if (area !== here) { queued = true; return; }
@@ -338,16 +340,20 @@ function stage(root, first) {
     const row = first && !first.old ? first.now : null;
     const look = nowLook(area, row);
     look.wave = Math.round(look.wave * 5) / 5;
-    const w = Math.round(Math.max(340, Math.min(1400, root.clientWidth || innerWidth))), h = w > 700 ? 260 : 240;
+    const w = Math.round(Math.max(340, Math.min(1400, root.clientWidth || innerWidth))), h = Math.round(box.clientHeight || 300);
     const key = JSON.stringify([look, w]);
     if (key !== shown) {
         shown = key;
-        box.innerHTML = `${seascape(w, h, look)}<button type="button" class="balon" data-nav="kilcik"><small></small><b></b></button>`;
+        box.innerHTML = `${seascape(w, h, look)}<button type="button" class="balon" data-nav="kilcik"><small></small><b></b></button><button type="button" class="isi" data-act="weather" aria-label="Hava durumunu aç" hidden></button>`;
     }
     const put = (sel, text) => { const el = $(sel, root); if (el.textContent !== text) el.textContent = text; };
     put('.ust .area-btn b', `${label()} ▾`);
-    put('.ust .area-btn small', `${busy ? progress : result ? `Güncellendi ${new Date(result.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}${searching ? ' · meralar aranıyor' : ''}`);
+    put('.ust .area-btn small', `${sicaklik.short(sicaklik.current(area))}${sicaklik.current(area) && (busy || result) ? ' · ' : ''}${busy ? progress : result ? `Güncellendi ${new Date(result.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}${searching ? ' · meralar aranıyor' : ''}`);
     $('.ust .area-btn', root).setAttribute('aria-expanded', String(choosing));
+    const heat = sicaklik.badge(sicaklik.current(area)), spot = $('.isi', box);
+    if (spot.hidden !== !heat) spot.hidden = !heat;
+    if (spot.dataset.d !== heat) { spot.dataset.d = heat; spot.innerHTML = heat; }
+    sicaklik.refresh(area).then(changed => { if (changed) paint(); });
     const say = saying(first), hi = greeting();
     const [a, b] = [$('.balon small', box), $('.balon b', box)];
     if (a.textContent !== hi) a.textContent = hi;
@@ -401,6 +407,10 @@ export function autoRefresh() {
         else if (left && Date.now() - left > 15 * 60000) followLocation().then(moved => { if (moved) compute(); });
     });
     const tick = () => { if (!document.hidden && navigator.onLine && visible() && !busy && (!result || Date.now() - result.at > REFRESH_MS)) compute(); };
+    // Sicaklik 15 dakikada bir, uygulama ekrandayken yenilenir.
+    const warm = () => { if (!document.hidden && navigator.onLine && visible()) sicaklik.refresh(area).then(changed => { if (changed) paint(); }); };
+    setInterval(warm, 60000);
+    document.addEventListener('visibilitychange', warm);
     setInterval(tick, 60000);
     window.addEventListener('online', tick);
     document.addEventListener('visibilitychange', tick);

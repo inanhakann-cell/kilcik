@@ -5,6 +5,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 51, date: '02.12.2026', title: 'Hava sıcaklığı ve yeni tayfa',
+        items: [
+            'Kılçık artık 3,60 şişme botta. Yanında yeni tayfa: yeşil tulumuyla çapayı çekmeye çalışıyor, denizden serpinti yiyor.',
+            'Bulunduğunuz yerin sıcaklığı, hissedilen ve günün en yüksek/en düşüğü ana ekranda doğrudan görünür; konum değişince güncellenir.',
+            'Aşağı kaydırınca da üstte yer adının altında yazar. Hava ekranında büyük gösterge vardır.',
+            'Hava verisi daha az istekle alınır; günlük sınır dolarsa ekranda açıkça yazar.',
+            'Tahmin modelinin değeridir, 15 dakikada bir yenilenir; yerinde ölçüm değildir.'
+        ]
+    },
+    {
         v: 50, date: '02.12.2026', title: 'Yeni uygulama simgesi',
         items: [
             'Simge artık kancalı K harfi: sapı olta kancası, kolları balık kuyruğu.',

@@ -2,13 +2,24 @@
 import { num, toMs, seaBearing } from './core.js';
 import { cacheGet, cacheSet } from './store.js';
 
+// Ucretsiz hava servisinin gunluk siniri dolduysa on dakika bosuna istek gonderilmez.
+let dailyLimit = 0;
+export const LIMIT_TEXT = 'Ücretsiz hava servisinin günlük sınırı bu internet bağlantısında doldu; gece 03.00’te sıfırlanır. Mobil veriyle (veya başka bir ağla) deneyin.';
+export const limited = () => Date.now() - dailyLimit < 600000;
+
 export async function getJson(url, ms = 15000, retry = true) {
+    const meteo = url.includes('open-meteo.com');
+    if (meteo && limited()) throw new Error(LIMIT_TEXT);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), ms);
     try {
         const res = await fetch(url, { signal: ctrl.signal });
         // Open-Meteo art arda istekte kisa sure "cok istek" der; bir kez bekleyip yeniden denenir.
-        if (res.status === 429 && retry && url.includes('open-meteo.com')) {
+        if (res.status === 429 && meteo && /daily/i.test(await res.clone().text().catch(() => ''))) {
+            dailyLimit = Date.now();
+            throw new Error(LIMIT_TEXT);
+        }
+        if (res.status === 429 && retry && meteo) {
             await new Promise(done => setTimeout(done, 4000));
             return await getJson(url, ms, false);
         }
@@ -77,8 +88,21 @@ export function blendWind(w, spread) {
 }
 
 /** salt=false ise deniz verisi istenmez ve dalga tahmin edilmez. */
-export async function loadPack(lat, lon, salt) {
+const REUSE_MS = 10 * 60000;
+const loading = new Map();
+/** Ayni noktanin verisi 10 dakika icinde yeniden istenmez; es zamanli istekler birlesir. */
+export function loadPack(lat, lon, salt) {
     const key = `wx:${lat.toFixed(3)},${lon.toFixed(3)},${salt ? 1 : 0}`;
+    // Sunucuda istekler arasi soz paylasilmaz.
+    if (typeof window === 'undefined') return fetchPack(lat, lon, salt);
+    if (!loading.has(key)) loading.set(key, fetchPack(lat, lon, salt).finally(() => loading.delete(key)));
+    return loading.get(key);
+}
+async function fetchPack(lat, lon, salt) {
+    const key = `wx:${lat.toFixed(3)},${lon.toFixed(3)},${salt ? 1 : 0}`;
+    const recent = await cacheGet(key).catch(() => null);
+    const age = recent?.full ? Date.now() - Date.parse(recent.updatedAt) : -1;
+    if (age >= 0 && age < REUSE_MS) return { ...recent, source: 'canlı' };
     try {
         const base = `${at(lat, lon)}&timezone=auto&forecast_days=14&past_days=2`;
         const [w, m, spread] = await Promise.all([
@@ -87,12 +111,14 @@ export async function loadPack(lat, lon, salt) {
             getJson(`https://api.open-meteo.com/v1/forecast?${base}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=${WIND_MODELS}&wind_speed_unit=kn`).catch(() => null)
         ]);
         const pack = build(blendWind(w, spread), m);
+        // Deniz verisi eksik gelen kayit kisa yoldan kullanilmaz, hemen yeniden denenir.
+        pack.full = !salt || Boolean(m);
         await cacheSet(key, pack);
         return { ...pack, source: 'canlı' };
     } catch (err) {
         const cached = await cacheGet(key);
         if (cached) return { ...cached, source: 'önbellek' };
-        throw new Error('Hava verisi alınamadı ve bu nokta için kayıt yok.');
+        throw new Error(limited() ? LIMIT_TEXT : 'Hava verisi alınamadı ve bu nokta için kayıt yok.');
     }
 }
 

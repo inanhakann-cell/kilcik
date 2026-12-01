@@ -12,7 +12,7 @@ export function loop(list, draw, fps = 30) {
     let seen = true, raf = 0, last = 0, w = 0, h = 0;
     const ctx = list.map(c => c.getContext('2d'));
     const size = () => {
-        const d = Math.min(2, devicePixelRatio || 1), nw = host.clientWidth, nh = host.clientHeight;
+        const d = Math.max(1, Math.min(2, devicePixelRatio || 1, Math.sqrt(620000 / (host.clientWidth * host.clientHeight || 1)))), nw = host.clientWidth, nh = host.clientHeight;
         if (!nw || !nh) return false;
         if (nw !== w || nh !== h) { w = nw; h = nh; list.forEach((c, i) => { c.width = Math.round(w * d); c.height = Math.round(h * d); ctx[i].setTransform(d, 0, 0, d, 0, 0); }); }
         return true;
@@ -97,7 +97,7 @@ export function sea([back, front], w, h, t, look, hz, cut, big) {
     const lx = body(back, w, hz, look, t, big);
     puffs(back, w, hz, look, t, big);
     hills(back, w, hz, look);
-    const rows = big ? 46 : 32, deep = h - hz, power = Math.min(1, 0.22 + look.wave * 0.36);
+    const rows = big ? 36 : 30, deep = h - hz, power = Math.min(1, 0.22 + look.wave * 0.36);
     for (let i = 0; i < rows; i++) {
         const k = i / (rows - 1), y0 = hz + deep * k ** 1.7, c = y0 > cut ? front : back;
         const amp = (0.4 + k ** 1.25 * (big ? 17 : 12)) * power, f = 0.075 / (0.35 + k * 1.9), sp = 0.7 + k * 0.5;
