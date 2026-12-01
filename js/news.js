@@ -5,6 +5,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 52, date: '02.12.2026', title: 'Pil tasarrufu ve yeni kılavuz',
+        items: [
+            'Ekrana dokunmazsanız deniz 15 saniye sonra yavaşlar, bir dakika sonra durur; dokununca canlanır.',
+            'Haritadaki balıklı iğnelerin renkli gövdesi geri geldi (v51 hatası).',
+            'Kılavuzdaki resimler yeni tasarımla yenilendi.'
+        ]
+    },
+    {
         v: 51, date: '02.12.2026', title: 'Hava sıcaklığı ve yeni tayfa',
         items: [
             'Kılçık artık 3,60 şişme botta. Yanında yeni tayfa: yeşil tulumuyla çapayı çekmeye çalışıyor, denizden serpinti yiyor.',

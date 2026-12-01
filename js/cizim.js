@@ -6,10 +6,29 @@ const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
 const noise = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 
+// Pil: dokunulmazsa 15 saniye sonra yavaslar, 60 saniye sonra durur; dokununca, kaydirinca veya geri donunce canlanir.
+const SLOW = 15000, REST = 60000;
+const loops = new Set();
+let touched = performance.now(), slowTimer = 0;
+const rate = fps => { const idle = performance.now() - touched; return idle < SLOW ? fps : idle < REST ? Math.min(fps, 10) : 0; };
+function stir() {
+    const resting = document.body.classList.contains('dinlen');
+    touched = performance.now();
+    clearTimeout(slowTimer);
+    slowTimer = setTimeout(() => document.body.classList.add('dinlen'), REST);
+    if (resting) document.body.classList.remove('dinlen');
+    loops.forEach(wake => wake());
+}
+let lastStir = 0;
+const stirSoon = () => { if (performance.now() - lastStir > 400) { lastStir = performance.now(); stir(); } };
+for (const type of ['pointerdown', 'scroll', 'keydown', 'pointermove']) addEventListener(type, stirSoon, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) stir(); });
+stir();
+
 /** Canvaslari ekran yogunlugunda cizer. draw(baglamlar, en, boy, saniye). */
 export function loop(list, draw, fps = 30) {
     const host = list[0];
-    let seen = true, raf = 0, last = 0, w = 0, h = 0;
+    let seen = true, raf = 0, wait = 0, last = 0, w = 0, h = 0;
     const ctx = list.map(c => c.getContext('2d'));
     const size = () => {
         const d = Math.max(1, Math.min(2, devicePixelRatio || 1, Math.sqrt(620000 / (host.clientWidth * host.clientHeight || 1)))), nw = host.clientWidth, nh = host.clientHeight;
@@ -19,11 +38,21 @@ export function loop(list, draw, fps = 30) {
     };
     const frame = now => {
         raf = 0;
-        if (!host.isConnected) return io.disconnect();
-        if (now - last >= 1000 / fps - 4 && size()) { last = now; draw(ctx, w, h, now / 1000); }
+        if (!host.isConnected) { loops.delete(stirred); return io.disconnect(); }
+        const r = rate(fps);
+        if (r && now - last >= 1000 / r - 4 && size()) { last = now; draw(ctx, w, h, now / 1000); }
         go();
     };
-    const go = () => { if (!raf && seen && !document.hidden && !still.matches) raf = requestAnimationFrame(frame); };
+    const go = () => {
+        if (raf || wait || !seen || document.hidden || still.matches) return;
+        const r = rate(fps);
+        if (!r) return;
+        // Yavas donemde her ekran karesinde uyanmamak icin zamanlayici kullanilir.
+        if (r < fps) wait = setTimeout(() => { wait = 0; if (!raf) raf = requestAnimationFrame(frame); }, 1000 / r - 8);
+        else raf = requestAnimationFrame(frame);
+    };
+    const stirred = () => { if (!host.isConnected) return loops.delete(stirred); if (wait) { clearTimeout(wait); wait = 0; } go(); };
+    loops.add(stirred);
     const once = () => { if (size()) draw(ctx, w, h, 12.4); };
     const io = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; if (seen && still.matches) once(); go(); });
     io.observe(host);
