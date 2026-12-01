@@ -24,6 +24,16 @@ export function render(root) {
     }).join('')}</div>`;
 }
 
+/** Aramadan gelen tur: dogru sekme acilir ve karta kaydirilir. */
+export function showSpecies(name) {
+    const s = SPECIES.find(x => x.ad === name);
+    if (!s) return;
+    water = s.ortam;
+    const root = document.getElementById('view-turler');
+    render(root);
+    [...root.querySelectorAll('h2')].find(h => h.textContent === name)?.closest('.card').scrollIntoView({ block: 'center' });
+}
+
 export const actions = {
     rig: v => app.go('rehber', { species: v }),
     water: (v, root) => { water = v; render(root); },

@@ -353,3 +353,6 @@ export async function seenNearby(lat, lon, month) {
     await cacheSet(key, { at: Date.now(), seen });
     return seen;
 }
+
+/** Haritada gosterilecek iskele, mendirek, burun ve olta yerleri (yasak alandakiler haric). */
+export const structuresIn = (south, west, north, east) => detailed.flatMap(d => d.structures || []).filter(x => !x.x && x.a >= south && x.a <= north && x.o >= west && x.o <= east);

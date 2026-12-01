@@ -1,6 +1,6 @@
 // URETILEN DOSYA (tools/derle.mjs). Elle duzenlemeyin.
-const CACHE = 'kilcik-a43604086d6e';
-const FILES = ["./","app.css","data/biga-dip.json","data/biga-kiyi.json","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","index.html","js/activity.js","js/ai.js","js/alerts.js","js/api.js","js/core.js","js/dip.js","js/donus.js","js/extras.js","js/geo.js","js/guide.js","js/install.js","js/islands.js","js/kur.js","js/legal.js","js/main.js","js/maskot.js","js/news.js","js/nobet.js","js/ortak.js","js/paylasim.js","js/places.js","js/planner.js","js/push.js","js/qr.js","js/region.js","js/seabed.js","js/ses.js","js/session.js","js/share.js","js/simge.js","js/species.js","js/store.js","js/ui.js","js/views/archive.js","js/views/explore.js","js/views/kaptan.js","js/views/lists.js","js/views/log.js","js/views/map.js","js/views/more.js","js/views/plan.js","js/views/rehber.js","js/views/rozet.js","js/views/species.js","js/views/today.js","js/views/weather.js","js/welcome.js","kilavuz.html","kilavuz/bugun.jpg","kilavuz/daha.jpg","kilavuz/gotur.jpg","kilavuz/gunluk.jpg","kilavuz/harita.jpg","kilavuz/hava.jpg","kilavuz/liste.jpg","kilavuz/mera.jpg","kilavuz/plan.jpg","kilavuz/seans.jpg","kur.html","manifest.webmanifest","qr.html","qr.svg","ses/bildirim.mp3","vendor/chart.umd.min.js","vendor/leaflet/images/layers-2x.png","vendor/leaflet/images/layers.png","vendor/leaflet/images/marker-icon-2x.png","vendor/leaflet/images/marker-icon.png","vendor/leaflet/images/marker-shadow.png","vendor/leaflet/leaflet.css","vendor/leaflet/leaflet.js","vendor/suncalc.js"];
+const CACHE = 'kilcik-5b1a4513e4e4';
+const FILES = ["./","app.css","data/biga-dip.json","data/biga-kiyi.json","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","index.html","js/activity.js","js/ai.js","js/alerts.js","js/api.js","js/core.js","js/dip.js","js/donus.js","js/extras.js","js/geo.js","js/gidis.js","js/guide.js","js/install.js","js/islands.js","js/katman.js","js/kur.js","js/legal.js","js/main.js","js/maskot.js","js/mera.js","js/news.js","js/nobet.js","js/ortak.js","js/paylasim.js","js/places.js","js/planner.js","js/push.js","js/qr.js","js/region.js","js/seabed.js","js/ses.js","js/session.js","js/share.js","js/simge.js","js/species.js","js/store.js","js/takip.js","js/ui.js","js/ust.js","js/views/archive.js","js/views/explore.js","js/views/kaptan.js","js/views/lists.js","js/views/log.js","js/views/map.js","js/views/more.js","js/views/plan.js","js/views/rehber.js","js/views/rozet.js","js/views/species.js","js/views/today.js","js/views/weather.js","js/welcome.js","kilavuz.html","kilavuz/bugun.jpg","kilavuz/daha.jpg","kilavuz/gotur.jpg","kilavuz/gunluk.jpg","kilavuz/harita.jpg","kilavuz/hava.jpg","kilavuz/liste.jpg","kilavuz/mera.jpg","kilavuz/plan.jpg","kilavuz/seans.jpg","kur.html","manifest.webmanifest","qr.html","qr.svg","ses/bildirim.mp3","vendor/chart.umd.min.js","vendor/leaflet/images/layers-2x.png","vendor/leaflet/images/layers.png","vendor/leaflet/images/marker-icon-2x.png","vendor/leaflet/images/marker-icon.png","vendor/leaflet/images/marker-shadow.png","vendor/leaflet/leaflet.css","vendor/leaflet/leaflet.js","vendor/suncalc.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
     .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
@@ -16,13 +16,19 @@ self.addEventListener('push', e => {
     try { m = e.data.json(); } catch { /* iletisiz de bildirim gosterilmek zorunda */ }
     // Firtina ve donus bildirimleri kalama sesi calmaz.
     const storm = m.tag === 'firtina' || String(m.tag).startsWith('donus-');
+    const spot = String(m.tag).startsWith('mera-');
+    // Uygulamadaki zil icin son 30 bildirim yalniz bu cihazda tutulur; konum baglantisi yazilmaz.
+    const keep = caches.open('ses-isareti').then(async c => {
+        const old = await c.match('bildirim-gecmis').then(r => (r ? r.json() : [])).catch(() => []);
+        await c.put('bildirim-gecmis', new Response(JSON.stringify([{ t: Date.now(), title: m.title || 'KILÇIK', body: m.body || '' }, ...old].slice(0, 30))));
+    }).catch(() => {});
     // Kalama sesine onay verildiyse etiket degisir; Android uygulamasi sesi bu etiketten anlar.
     const consent = caches.open('ses-isareti').then(c => c.match('kalama-onayi')).then(Boolean).catch(() => false);
     e.waitUntil(Promise.all([
         consent.then(yes => self.registration.showNotification(m.title || 'KILÇIK',
-            { body: m.body || '', icon: 'icons/icon-192.png', tag: storm ? m.tag : yes ? 'av-kalama' : 'av', renotify: storm,
+            { body: m.body || '', icon: 'icons/icon-192.png', tag: storm || spot ? m.tag : yes ? 'av-kalama' : 'av', renotify: storm,
                 requireInteraction: m.tag === 'donus-haberyok', data: { url: m.url || '' } })),
-        storm ? null : tell('bildirim-geldi')
+        keep.then(() => tell(storm ? 'bildirim-kaydi' : 'bildirim-geldi'))
     ]));
 });
 const windows = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });

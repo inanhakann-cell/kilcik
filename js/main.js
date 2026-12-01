@@ -18,6 +18,10 @@ import * as rozet from './views/rozet.js';
 import { face, intro } from './maskot.js';
 import * as paylasim from './paylasim.js';
 import * as guide from './guide.js';
+import * as katman from './katman.js';
+import * as mera from './mera.js';
+import * as ust from './ust.js';
+import * as gidis from './gidis.js';
 import * as install from './install.js';
 import * as extras from './extras.js';
 import * as welcome from './welcome.js';
@@ -71,7 +75,7 @@ app.go = (name, params = {}, fromHistory = false) => {
 
 history.replaceState({ view: 'bugun', depth: 0 }, '');
 window.addEventListener('popstate', e => {
-    if (guide.close()) return;
+    if (guide.close() || katman.popped()) return;
     depth = e.state?.depth || 0;
     app.go(e.state?.view || 'bugun', {}, true);
 });
@@ -90,7 +94,19 @@ document.addEventListener('click', e => {
     const floor = e.target.closest('[data-floor]');
     if (floor) return extras.toggleFloor(floor);
     if (e.target.closest('[data-backup]')) return extras.backup(e.target.closest('[data-backup]')).then(() => app.go(current));
+    const page = e.target.closest('[data-mera]');
+    if (page) return katman.isOpen() ? katman.close(() => mera.fromButton(page)) : mera.fromButton(page);
+    const top = e.target.closest('[data-ust]');
+    if (top) return ust.actions[top.dataset.ust]();
+    const went = e.target.closest('[data-gidis]')?.dataset.gidis;
+    if (went) {
+        const params = went === 'sil' ? null : gidis.logParams(went);
+        if (!params) { gidis.clear(); return app.go(current); }
+        return app.go('gunluk', params);
+    }
     const nav = e.target.closest('[data-nav]');
+    if (nav && nav.closest('.katman')) return katman.close(() => app.go(nav.dataset.nav));
+    if (nav?.id === 'menu') return ust.drawer();
     // Meralar sekmesi harita ile acilir.
     if (nav) return app.go(nav.dataset.nav === 'kesif' && nav.closest('body > nav') && PHONE.matches ? 'harita' : nav.dataset.nav);
     const el = e.target.closest('[data-act]');
@@ -102,6 +118,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('submit', e => {
     e.preventDefault();
+    if (e.target.closest('.katman')) return;
     if (e.target.dataset.form === 'session') return session.submit(e.target, () => app.go(current));
     VIEWS[current].submit?.(e.target, root());
 });
@@ -159,6 +176,8 @@ try {
     // Paylasim durumu degisince acik form yoksa gunluk yenilenir.
     window.addEventListener('kilcik:shared', () => { if (current === 'gunluk' && !document.querySelector('[data-form="catch"]')) log.render(root()); });
     today.autoRefresh();
+    ust.start();
+    window.addEventListener('kilcik:gidis', () => { if (current === 'bugun') today.render(root()); });
     ortak.start();
     navigator.storage?.persist?.().catch(() => {});
     setTimeout(check, 5000);

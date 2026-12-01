@@ -1,0 +1,32 @@
+// Meraya ozel bildirim: secilen mera icin yarin puani 80 ve ustuyse aksam haber gelir.
+import * as push from './push.js';
+import { toast } from './ui.js';
+
+const KEY = 'mera-takip';
+export const MAX = 2;
+const KEEP = 60 * 86400000;
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY)).filter(x => Date.now() - x.t < KEEP); } catch { return []; } };
+const write = list => localStorage.setItem(KEY, JSON.stringify(list));
+const key = (lat, lon) => `${lat.toFixed(2)},${lon.toFixed(2)}`;
+export const on = (lat, lon) => read().some(x => x.k === key(lat, lon));
+export const list = read;
+export const forget = () => localStorage.removeItem(KEY);
+
+export async function follow({ lat, lon, name, bearing = null, technique }) {
+    if (!on(lat, lon) && read().length >= MAX) return toast(`En fazla ${MAX} mera izlenebilir. Önce birini kapatın.`, 'bad');
+    try {
+        // iPhone izni dokunustan hemen sonra sorulabildigi icin once abonelik alinir.
+        const sub = await push.subscription();
+        await push.post('/mera', { sub: sub.toJSON(), area: { lat: Number(lat.toFixed(2)), lon: Number(lon.toFixed(2)), name, bearing }, technique });
+        write([...read().filter(x => x.k !== key(lat, lon)), { k: key(lat, lon), name, lat, lon, t: Date.now() }]);
+        toast('Puanı 80 ve üstü olursa akşamdan haber vereceğim.', 'ok');
+    } catch (err) { toast(`Açılamadı: ${err.message}`, 'bad'); }
+}
+export async function unfollow(lat, lon) {
+    try {
+        const sub = await push.current();
+        if (sub) await push.post('/mera-sil', { endpoint: sub.endpoint, lat: Number(lat.toFixed(2)), lon: Number(lon.toFixed(2)) });
+        write(read().filter(x => x.k !== key(lat, lon)));
+        toast('Bu mera için bildirim kapatıldı.', 'ok');
+    } catch (err) { toast(`Kapatılamadı: ${err.message}`, 'bad'); }
+}

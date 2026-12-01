@@ -56,7 +56,7 @@ export async function paint(root) {
         ${on ? '<button type="button" class="btn" data-act="pushtest">Deneme bildirimi gönder</button>' : ''}</div>`}
         ${on && !hint ? `<label class="check"><input type="checkbox" data-field="pushfollow" ${on.follow ? 'checked' : ''}> Bildirim bölgesi bulunduğum yeri izlesin</label>
         <p class="mute">Açıksa, uygulamayı başka bir yerde açtığınızda yeni bölgenin yaklaşık konumu sunucuya gönderilir.</p>` : ''}
-        <p class="mute">Sunucuya yalnızca bildirim adresi, bölgenin yaklaşık konumu, hedef balık ve bu ayar gider. “İzin verme (kapat)” fırtına nöbetini ve yakın uyarısı kodunuzu da kapatır.</p>
+        <p class="mute">Sunucuya yalnızca bildirim adresi, bölgenin yaklaşık konumu, hedef balık ve bu ayar gider. “İzin verme (kapat)” fırtına nöbetini, mera bildirimlerini ve yakın uyarısı kodunuzu da kapatır.</p>
         ${soundPart()}`;
 }
 
@@ -169,6 +169,7 @@ export const actions = {
             localStorage.removeItem('firtina-nobeti');
             // Yakin kodu da bu abonelige baglidir.
             localStorage.removeItem('yakin-kodum');
+            localStorage.removeItem('mera-takip');
             toast('Bildirim gönderilmeyecek.', 'ok');
         } catch (err) { toast(`Kapatılamadı: ${err.message}`, 'bad'); }
         paint(root);

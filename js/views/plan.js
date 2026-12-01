@@ -40,10 +40,10 @@ export function render(root) {
     <section class="card"><h2>Nerede?</h2>
         <p class="pick">${d.lat === null ? 'Henüz nokta seçilmedi.' : `<strong>${esc(d.name || 'Seçilen nokta')}</strong><br><span class="mono">${d.lat.toFixed(5)}, ${d.lon.toFixed(5)}</span>`}</p>
         <div class="row"><button class="btn" data-act="here">Konumum</button><button class="btn" data-act="pickmap">Haritadan seç</button></div>
-        ${app.state.spots.length ? `<label>Kayıtlı noktalarım<select data-field="spot">${options([['', 'Seçin…'], ...app.state.spots.map(s => [s.id, s.name])], '')}</select></label>` : ''}</section>
+        ${app.state.spots.length ? `<h3>Kayıtlı meralarım</h3><div class="kayar">${app.state.spots.map(s => `<button type="button" class="chip${s.lat === d.lat && s.lon === d.lon ? ' on' : ''}" data-act="kayitli" data-v="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>` : ''}</section>
     <section class="card"><h2>Ne zaman?</h2>
-        <div class="grid2"><label>Gün<select data-field="date">${options(Array.from({ length: 14 }, (_, i) => [todayIso(i), i === 0 ? `Bugün, ${dayLabel(i)}` : i === 1 ? `Yarın, ${dayLabel(i)}` : dayLabel(i)]), d.date)}</select></label>
-        <label>Hedef tür<select data-field="species">${options([['', 'Fark etmez'], ...targets.map(s => [s.ad, s.ad])], d.species)}</select></label></div></section>
+        <div class="gunler" role="group" aria-label="Gün">${Array.from({ length: 14 }, (_, i) => { const t = todayIso(i); return `<button type="button" class="gun${t === d.date ? ' on' : ''}" data-act="gun" data-v="${t}" aria-pressed="${t === d.date}" aria-label="${dayLabel(i)}"><small>${i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : new Date(`${t}T12:00`).toLocaleDateString('tr-TR', { weekday: 'short' })}</small><b>${Number(t.slice(8))}</b></button>`; }).join('')}</div>
+        <div><label>Hedef tür<select data-field="species">${options([['', 'Fark etmez'], ...targets.map(s => [s.ad, s.ad])], d.species)}</select></label></div></section>
     ${fold('takim', `Su ve teknik: ${d.water === 'tatli' ? 'tatlı su' : 'deniz kıyısı'}, ${esc(TECHNIQUES.find(t => t.id === d.technique)?.ad || '')}`, `${chips('water', [['tuzlu', 'Deniz kıyısı'], ['tatli', 'Tatlı su']], d.water)}<p class="mute">Teknik</p>${chips('technique', TECHNIQUES.map(t => [t.id, t.ad]), d.technique)}
         ${setups.length ? `<label>Kayıtlı takım<select data-field="setup">${options([['', '—'], ...setups.map(s => [s.id, s.name])], d.setup)}</select></label>` : ''}`, open)}
     <button class="btn primary big" data-act="analyse" ${d.lat === null ? 'disabled' : ''}>Planı oluştur</button>`;
@@ -285,6 +285,8 @@ export const actions = {
         catch (err) { toast(err.message, 'bad'); }
     },
     pickmap: () => app.go('harita', { pick: true }),
+    gun: (v, root) => { const x = root.querySelector('.gunler')?.scrollLeft || 0; app.draft.date = v; render(root); const g = root.querySelector('.gunler'); if (g) g.scrollLeft = x; },
+    kayitli: (v, root) => change('spot', v, root),
     analyse: (v, root) => analyse(root),
     back: (v, root) => { run++; result = null; render(root); },
     hour: (v, root) => { result.sel = v; renderResult(root); },

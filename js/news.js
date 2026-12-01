@@ -5,6 +5,17 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 46, date: '01.12.2026', title: 'Mera sayfası ve yan menü',
+        items: [
+            'Mera sayfası: bir meranın 7 günü, saatleri, havası, balıkları ve düğmeleri tek yerde. Mera adına veya haritadaki simgeye dokunun.',
+            'Haritada iskele, mendirek ve burun simgeleri, günün puanı ve yüzen düğmeler.',
+            '“Buraya gidiyorum” deyin; av saati geçince nasıl geçtiğini sorayım, tek dokunuşla günlüğe yazın.',
+            '“Puan yükselince haber ver”: seçtiğiniz meranın yarınki puanı 80 ve üstüyse akşam bildirim (en fazla 2 mera, izninizle).',
+            'Üstte arama ve bildirim zili; ☰ artık yandan açılır.',
+            'Av planında gün kutucukları ve kayıtlı meralar; ana ekranda “Balığı tanı”.'
+        ]
+    },
+    {
         v: 45, date: '01.12.2026', title: 'Daha tertipli ekran',
         items: [
             'Bugün ekranı toparlandı: yer, puan, saat ve balık tek kısa kartta; gerisi “Ayrıntı” içinde.',

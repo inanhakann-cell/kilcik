@@ -12,6 +12,7 @@ import { shareCard } from '../share.js';
 import { contextFor, solunarFor } from '../planner.js';
 import * as session from '../session.js';
 import * as donus from '../donus.js';
+import * as gidis from '../gidis.js';
 import { hourFactors } from '../session.js';
 import * as paylasim from '../paylasim.js';
 import { memoryCard } from './archive.js';
@@ -20,6 +21,7 @@ let place = { lat: null, lon: null, spot: '' };
 let editing = null;
 let mode = '';          // '' kapali, 'fish' av, 'blank' bos donus
 let locating = false;
+let tripAt = '';        // "Buraya gidiyorum" sorusundan gelen av saati
 
 /** Bu ayin one cikan turleri ve daha once yazilanlar: tek dokunusla secilir. */
 function quickSpecies() {
@@ -47,7 +49,7 @@ const top = (list, key) => {
 const bars = (title, rows) => (rows.length ? `<div><h3>${title}</h3>${rows.map(([k, v]) => `<div class="factor"><span>${esc(k)} (${v})</span><meter min="0" max="${rows[0][1]}" value="${v}"></meter></div>`).join('')}</div>` : '');
 
 export function render(root, params = {}) {
-    if (params.lat !== undefined) { place = { lat: params.lat, lon: params.lon, spot: params.spot || '' }; mode ||= 'fish'; }
+    if (params.lat !== undefined) { place = { lat: params.lat, lon: params.lon, spot: params.spot || '' }; if (params.mode) { mode = params.mode; editing = null; tripAt = params.at || ''; } else mode ||= 'fish'; }
     const all = [...app.state.catches].sort((a, b) => b.at.localeCompare(a.at));
     const cs = all.filter(c => !c.blank);
     const learn = C.calibrate(all);
@@ -71,7 +73,7 @@ export function render(root, params = {}) {
         <p class="mute">Paylaşırsanız herkes tür, tarih, günün bölümü, boy ve seçtiğiniz yeri görür (400 gün). Fotoğraf, yem ve notunuz gitmez. Tam yer seçerseniz meranız belli olur. Seçimi kaldırınca veya avı silince haritadan kalkar.</p>`, open, 'sub')}
         <div class="row wrap"><button class="btn primary">Kaydet</button><button type="button" class="btn" data-act="cancel">Vazgeç</button></div>
         ${fold('detay', blank ? 'Saat, yer ve not' : 'Boy, yem, saat, yer ve not', `<div class="grid2">
-        <label>Tarih ve saat<input type="datetime-local" name="at" required value="${nowLocal()}" max="${nowLocal()}"></label>
+        <label>Tarih ve saat<input type="datetime-local" name="at" required value="${tripAt || nowLocal()}" max="${nowLocal()}"></label>
         ${blank ? '' : `<label>Boy (cm)<input type="number" name="length" min="0" step="0.5"></label>
         <label>Ağırlık (kg)<input type="number" name="weight" min="0" step="0.01"></label>
         <label>Adet<input type="number" name="count" min="1" step="1" value="1"></label>
@@ -119,7 +121,7 @@ export function render(root, params = {}) {
     }
 }
 
-async function shrink(file) {
+export async function shrink(file) {
     if (!/^image\//.test(file.type) || file.size > 30e6) throw new Error('Yalnızca 30 MB’tan küçük fotoğraf seçin.');
     const img = await createImageBitmap(file);
     const k = Math.min(1, 1000 / Math.max(img.width, img.height));
@@ -169,6 +171,7 @@ export async function submit(form, root) {
     app.state.catches = [...app.state.catches.filter(c => c.id !== entry.id), entry];
     editing = null;
     mode = '';
+    if (tripAt) { gidis.clear(); tripAt = ''; }
     place = { lat: null, lon: null, spot: '' };
     await persist();
     render(root);
@@ -205,10 +208,11 @@ export const actions = {
         const avg = Math.round(ranks.reduce((a, b) => a + b, 0) / ranks.length * 100);
         box.textContent = `${ranks.length} av sınandı: ${good} tanesi (%${Math.round(good / ranks.length * 100)}) modelin günün üst yarısı dediği saatlerde. Ortalama sıra: %${avg} (rastgele tahmin yaklaşık %50).\n${ranks.length < 20 ? 'Sonuç çıkarmak için henüz az kayıt var (en az 20-30 av gerekir).' : 'Not: hep aynı saatlerde ava gidiyorsanız sonuç yanlı çıkar.'}`;
     },
-    cancel: (v, root) => { editing = null; mode = ''; place = { lat: null, lon: null, spot: '' }; render(root); },
+    cancel: (v, root) => { editing = null; tripAt = ''; mode = ''; place = { lat: null, lon: null, spot: '' }; render(root); },
     new: async (v, root) => {
         mode = v;
         editing = null;
+        tripAt = '';
         locating = place.lat === null;
         render(root);
         window.scrollTo(0, 0);
@@ -226,6 +230,7 @@ export const actions = {
     edit: (v, root) => {
         const c = app.state.catches.find(x => x.id === v);
         editing = v;
+        tripAt = '';
         mode = c.blank ? 'blank' : 'fish';
         place = { lat: c.lat, lon: c.lon, spot: c.spot };
         render(root);

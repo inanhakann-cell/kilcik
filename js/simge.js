@@ -19,6 +19,14 @@ const D = {
     kitap: 'M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4ZM9 9h6M9 13h6',
     qr: 'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h3v3M20 14v6h-6',
     yenile: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6',
+    ara: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l5 5',
+    zil: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4ZM10 21h4',
+    kamera: 'M4 8h4l2-3h4l2 3h4v11H4ZM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z',
+    katman: 'M12 3 3 8l9 5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5',
+    arti: 'M12 5v14M5 12h14',
+    hedef: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 2v5M12 17v5M2 12h5M17 12h5',
+    iskele: 'M3 8h18M6 8v11M12 8v11M18 8v11M3 13h18',
+    tas: 'M3 18l4-7 4 3 4-8 6 12Z',
     menu: 'M4 7h16M4 12h16M4 17h16'
 };
 export const simge = (name, n = 22) => `<svg class="simge" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${D[name]}"/></svg>`;

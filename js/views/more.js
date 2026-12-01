@@ -12,7 +12,7 @@ import { progress } from './rozet.js';
 import { app, chips, WARNINGS_URL } from '../ui.js';
 
 // [baslik, [ekran, simge, ad, aciklama]]
-const GROUPS = [
+export const GROUPS = [
     ['Av', [['plan', 'plan', 'Av planla', 'Nokta, gün ve tekniğe göre saatler'], ['noktalar', 'nokta', 'Noktalarım', 'Kayıtlı meralar ve fırsat taraması'], ['planlar', 'takvim', 'Kayıtlı planlar', 'Planlar ve takvime ekleme'], ['arsiv', 'arsiv', 'Av arşivi', 'Avlarım ve paylaşılan avlar'], ['rozet', 'rozet', 'Rozetlerim', 'Rütbe, rozetler ve balık albümü'], ['takim', 'canta', 'Takım çantam', 'Kamış, makine, yem']]],
     ['Bilgi', [['kilcik', 'soru', 'Kılçık’a sor', 'Yer, saat, yem; “bu balık alınır mı?”'], ['turler', 'balik', 'Tür rehberi', 'Mevsim, yem ve yasal sınırlar'], ['rehber', 'dugum', 'Takım ve düğüm rehberi', 'Hangi balığa nasıl takım, internetsiz']]]
 ];
