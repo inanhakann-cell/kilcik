@@ -5,6 +5,13 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 50, date: '02.12.2026', title: 'Yeni uygulama simgesi',
+        items: [
+            'Simge artık kancalı K harfi: sapı olta kancası, kolları balık kuyruğu.',
+            'Ana ekrandaki simge eski kalabilir; bunun için uygulamayı silmeyin, av günlüğünüz silinebilir.'
+        ]
+    },
+    {
         v: 49, date: '01.12.2026', title: 'Yeni tasarım ve balık hareketliliği',
         items: [
             'Arayüz baştan düzenlendi: her ekranda aynı başlık, kart, düğme, liste ve form; daha net yazı.',
