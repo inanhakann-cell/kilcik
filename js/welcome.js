@@ -1,5 +1,6 @@
 // Ilk acilis: konum, takim ve hedef balik. Menuden yeniden acilabilir.
 import { TECHNIQUES, SPECIES } from './species.js';
+import { face } from './maskot.js';
 import { cacheGet, cacheSet } from './store.js';
 import { app, esc, chips, options, toast, locate } from './ui.js';
 
@@ -10,7 +11,7 @@ let box = null;
 let choice = null;
 
 function draw() {
-    box.innerHTML = `<div class="sheet"><h1>KILÇIK’a hoş geldiniz</h1><p class="mute">Üç kısa soru. Sonradan menüden değiştirebilirsiniz.</p>
+    box.innerHTML = `<div class="sheet">${face(84)}<h1>Merhaba, ben Kılçık!</h1><p class="mute">Üç kısa soru. Sonradan menüden değiştirebilirsiniz.</p>
         <section class="card"><h2>1. Nerede avlanıyorsunuz?</h2>
             <button type="button" class="btn big${choice.place ? ' primary' : ''}" data-w="here">${choice.place ? 'Konum alındı ✓' : 'Konumumu kullan'}</button>
             <p class="mute">Konum vermezseniz ${esc(choice.fallback)} ile başlanır.</p></section>

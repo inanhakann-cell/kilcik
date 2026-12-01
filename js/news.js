@@ -1,8 +1,20 @@
 // Guncelleme notu: her yeni surumde bir kez gosterilir, menuden yeniden acilabilir.
 // Her yayindan once listenin BASINA yeni surum eklenir (sade dil, en fazla 6 madde).
+import { face } from './maskot.js';
 import { esc } from './ui.js';
 
 export const NOTES = [
+    {
+        v: 44, date: '01.12.2026', title: 'Kılçık sizi karşılıyor',
+        items: [
+            'Yepyeni görünüm: açılışta balıkçımız Kılçık karşılar, av puanı su dolan göstergede görünür.',
+            'Alt menünün ortasındaki Kılçık’a dokunun: yer, saat, yem, güvenlik, hafta sonu ve yasak sorun. Hazır yanıtlar sınırsız.',
+            'Kılçık Zekâ: aklınıza geleni yazın, ücretsiz yapay zekâ yanıtlasın (günde 20 soru; herkes için ortak günlük kota vardır). İlk soruda izniniz istenir.',
+            '“Bu balık alınır mı?”: tür ve boyu yazın, yasal sınırı internetsiz görün.',
+            'Rozetlerim: rütbe, rozetler ve balık albümü. Yalnız telefonunuzdaki günlükten hesaplanır.',
+            'Bugün ekranında haftanın en iyi 3 zamanı; Ayrıntı’da “Neden bu puan?” ve dokununca bilgi veren saat çubukları.'
+        ]
+    },
     {
         v: 43, date: '27.11.2026', title: 'Av arşivi ve paylaşım',
         items: [
@@ -128,7 +140,7 @@ export function open() {
     box.id = 'news';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Güncelleme notu');
-    box.innerHTML = `<div class="sheet"><h1>Uygulama güncellendi</h1><p class="mute">Sürüm ${latest.v} · ${latest.date}</p>
+    box.innerHTML = `<div class="sheet">${face(72)}<h1>Uygulama güncellendi</h1><p class="mute">Sürüm ${latest.v} · ${latest.date}</p>
         <section class="card"><h2>${esc(latest.title)}</h2><ul>${latest.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>
         <p class="mute">Kayıtlarınız olduğu gibi duruyor.</p>
         <button type="button" class="btn primary big">Tamam</button><a class="btn big" href="kilavuz.html">Kullanım kılavuzu</a></div>`;

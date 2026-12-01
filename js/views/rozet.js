@@ -1,0 +1,40 @@
+// Rutbe, rozet ve balik albumu. Yalniz telefondaki gunlukten hesaplanir; hicbir yere gonderilmez.
+import { SPECIES } from '../species.js';
+import { ruleFor } from '../legal.js';
+import { app, esc } from '../ui.js';
+import { face } from '../maskot.js';
+
+// Rutbe balik sayisina degil kayitli av gunune bakar: bos donmek de sayilir, fazla balik almaya ozendirmez.
+const RANKS = [[0, 'Miço'], [3, 'Tayfa'], [10, 'Reis'], [25, 'Kaptan'], [60, 'Deniz Kurdu']];
+
+export function progress(catches) {
+    const days = new Set(catches.map(c => c.at.slice(0, 10)).filter(Boolean)).size;
+    const i = RANKS.findLastIndex(r => days >= r[0]);
+    const fish = catches.filter(c => !c.blank);
+    const kinds = new Map();
+    fish.forEach(c => { const n = ruleFor(c.species)?.name; if (n) kinds.set(n, (kinds.get(n) || 0) + 1); });
+    const places = new Set(catches.filter(c => c.lat !== null && c.lat !== undefined).map(c => `${c.lat.toFixed(2)},${c.lon.toFixed(2)}`)).size;
+    const hour = c => Number(c.at.slice(11, 13));
+    const B = (icon, title, text, have, need) => ({ icon, title, text, have: Math.min(have, need), need });
+    return { days, rank: RANKS[i][1], next: RANKS[i + 1] || null, from: RANKS[i][0], kinds, badges: [
+        B('🎣', 'Siftah', 'İlk balığını kaydet', fish.length, 1),
+        B('🐟', 'Renkli sepet', '5 farklı tür', kinds.size, 5),
+        B('🌙', 'Gece avcısı', '3 gece kaydı', catches.filter(c => c.at && (hour(c) >= 21 || hour(c) < 5)).length, 3),
+        B('🌅', 'Erkenci', '3 sabah kaydı (05–08)', catches.filter(c => c.at && hour(c) >= 5 && hour(c) < 8).length, 3),
+        B('🧭', 'Gezgin', '5 farklı mera', places, 5),
+        B('📓', 'Dürüst balıkçı', '3 boş dönüş yaz', catches.filter(c => c.blank).length, 3),
+        B('📏', 'Ölçen kazanır', '5 balığın boyunu yaz', fish.filter(c => c.length).length, 5),
+        B('💙', 'Denize saygı', '3 balığı geri bırak', fish.filter(c => c.released).length, 3),
+        B('❄️', 'Kış reisi', '3 kış kaydı', catches.filter(c => ['12', '01', '02'].includes(c.at.slice(5, 7))).length, 3)
+    ] };
+}
+
+export function render(root) {
+    const g = progress(app.state.catches);
+    const part = g.next ? (g.days - g.from) / (g.next[0] - g.from) * 100 : 100;
+    root.innerHTML = `<section class="card hero rutbe">${face(76)}<div><small class="mute">Rütben</small><h1>${g.rank}</h1><meter min="0" max="100" value="${part}"></meter><p class="mute">${g.days} av günü${g.next ? ` · ${g.next[1]} için ${g.next[0] - g.days} gün daha` : ' · en üst rütbe'}</p></div></section>
+        <h2>Rozetler</h2><div class="rozetler">${g.badges.map(b => `<div class="rozet${b.have >= b.need ? ' var' : ''}"><i aria-hidden="true">${b.icon}</i><b>${b.title}</b><small>${b.text}</small><small>${b.have >= b.need ? '✓ kazanıldı' : `${b.have}/${b.need}`}</small></div>`).join('')}</div>
+        <h2>Balık albümü</h2><p class="mute">${g.kinds.size}/${SPECIES.length} tür. Günlüğe yazdıkça açılır.</p>
+        <div class="album">${SPECIES.map(s => `<span class="${g.kinds.has(s.ad) ? 'var' : ''}">${g.kinds.has(s.ad) ? '🐟' : '·'} ${esc(s.ad)}${g.kinds.has(s.ad) ? ` ×${g.kinds.get(s.ad)}` : ''}</span>`).join('')}</div>
+        <button type="button" class="btn primary big" data-nav="gunluk">Günlüğe git</button><p class="mute">Yalnız telefonunuzdaki günlükten hesaplanır, kimseyle paylaşılmaz.</p>`;
+}

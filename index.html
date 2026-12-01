@@ -5,7 +5,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' data: blob: https://*.open-meteo.com https://api.inaturalist.org https://api.rainviewer.com https://drive.emodnet-geology.eu https://ows.emodnet-bathymetry.eu https://ows.emodnet-seabedhabitats.eu https://generativelanguage.googleapis.com https://maps.mail.ru https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://kilcik-bildirim.kilcik-araclar.workers.dev; frame-src https://embed.windy.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#06131a">
+    <meta name="theme-color" content="#0b1a33">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="KILÇIK">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,6 +24,7 @@
     <nav aria-label="Bölümler">
         <button data-nav="bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M6 6 4.6 4.6M19.4 19.4 18 18M6 18l-1.4 1.4M19.4 4.6 18 6M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>Bugün</button>
         <button data-nav="kesif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.4-6-11a6 6 0 0 1 12 0c0 5.6-6 11-6 11Zm0-13a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>Meralar</button>
+        <button data-nav="kilcik" class="reis"><span id="reis"></span>Kılçık</button>
         <button data-nav="hava"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5"/></svg>Hava</button>
         <button data-nav="plan" class="wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.5 5.5-2 5-5 2 2-5Z"/></svg>Planla</button>
         <button data-nav="harita" class="wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Zm0 0v14M15 6v14"/></svg>Harita</button>
@@ -47,6 +48,8 @@
         <div class="view" id="view-ayarlar" hidden></div>
         <div class="view" id="view-daha" hidden></div>
         <div class="view" id="view-arsiv" hidden></div>
+        <div class="view" id="view-kilcik" hidden></div>
+        <div class="view" id="view-rozet" hidden></div>
     </main>
     <div id="toasts" role="status"></div>
     <script src="vendor/leaflet/leaflet.js"></script>

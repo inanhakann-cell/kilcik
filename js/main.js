@@ -13,6 +13,9 @@ import * as session from './session.js';
 import * as donus from './donus.js';
 import * as more from './views/more.js';
 import * as archive from './views/archive.js';
+import * as kaptan from './views/kaptan.js';
+import * as rozet from './views/rozet.js';
+import { face, intro } from './maskot.js';
 import * as paylasim from './paylasim.js';
 import * as guide from './guide.js';
 import * as install from './install.js';
@@ -32,14 +35,16 @@ if (window.top !== window.self) {
     throw new Error('cerceve icinde');
 }
 
-const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive };
+const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet };
 // Telefonda menu altinda duran ekranlar
-const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar'];
+const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet'];
 // Alt cubukta Meralar secili gorunen ekranlar
 const IN_SPOTS = ['kesif', 'harita', 'noktalar'];
 const PHONE = matchMedia('(max-width:899px),(max-height:500px)');
 let current = 'bugun';
 const root = () => $(`#view-${current}`);
+$('#reis').innerHTML = face(46);
+intro();
 
 let depth = 0;   // geri donulebilecek ekran sayisi
 const positions = [];

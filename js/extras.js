@@ -84,7 +84,7 @@ export function applyLook() {
     const { theme, text } = look();
     document.documentElement.dataset.theme = theme === 'acik' ? 'light' : 'dark';
     document.documentElement.dataset.text = text === 'buyuk' ? 'big' : 'normal';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'acik' ? '#eef4f6' : '#06131a');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'acik' ? '#f7f1e3' : '#0b1a33');
 }
 export function setLook(key, value) {
     localStorage.setItem(key, value);
