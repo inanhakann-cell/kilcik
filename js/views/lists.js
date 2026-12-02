@@ -153,12 +153,13 @@ export const settings = {
             <p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Anahtar alma sayfası</a></p>
             <div class="grid2"><label>API anahtarı<input type="password" name="key" autocomplete="off" placeholder="Kayıtlı değil"></label><label>Model<input name="model" maxlength="60"></label></div>
             <div class="row"><button class="btn primary">Kaydet</button><button type="button" class="btn danger" data-act="clearai">Anahtarı sil</button></div></form>
-            <section class="card"><h2>Yedek</h2><p>Kayıtlar yalnızca bu cihazda durur. Telefon ile bilgisayar arasında taşımak için yedek alıp diğerinde yükleyin.</p>
+            <section class="card"><h2>Yedek</h2><p>Kayıtlar yalnızca bu cihazda durur. Telefon ile bilgisayar arasında taşımak için yedek alıp diğerinde yükleyin.</p><p class="mute" id="veri-durum"></p>
             <div class="row wrap"><button class="btn" data-act="export">Yedek indir</button><label class="btn">Yedek yükle<input type="file" accept=".json,application/json" data-field="import" hidden></label></div></section>
             <section class="card"><h2>Bilgi</h2><p><a href="${LEGAL_URL}" target="_blank" rel="noopener">Amatör avcılık tebliği (boy limitleri ve yasaklar)</a></p>
             <p>Acil durum: <a href="tel:112">112</a> · Sahil Güvenlik <a href="tel:158">158</a></p>
             <button class="btn danger" data-act="sos">Konumumu yakınlarıma gönder</button>
-            <p class="mute">Veri: Open-Meteo, iNaturalist, RainViewer, Esri, OpenStreetMap, OpenSeaMap. Tahminler hatalı olabilir; denize ve kayalığa çıkmadan kendi gözlemini yap.</p></section>`;
+            <p class="mute">Veri: Open-Meteo, MET Norway (yedek hava, CC BY 4.0), iNaturalist, RainViewer, Esri, OpenStreetMap, OpenSeaMap. Tahminler hatalı olabilir; denize ve kayalığa çıkmadan kendi gözlemini yap.</p></section>`;
+        extras.keepData().then(extras.dataState).then(t => { const e = root.querySelector('#veri-durum'); if (e) e.textContent = t; });
         getAi().then(ai => {
             const f = root.querySelector('[data-form="ai"]');
             if (!f) return;
@@ -176,7 +177,7 @@ export const settings = {
                 else await copy(text, 'Konum metni kopyalandı; mesajla gönderin.');
             } catch (err) { toast(err.message, 'bad'); }
         },
-        export: () => extras.downloadBackup()
+        export: async (v, root) => { extras.downloadBackup(); const e = root.querySelector('#veri-durum'); if (e) e.textContent = await extras.dataState(); }
     },
     async submit(form, root) {
         const f = form.elements;

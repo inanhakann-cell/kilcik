@@ -74,6 +74,7 @@ export function shoreSafety(row, { limits = DEFAULT_LIMITS, bearing = null, salt
         if (onshore === 'karşıdan' && row.wind >= 15) care.push('Sert rüzgar denizden karaya esiyor.');
         if (row.waveEstimated) care.push('Dalga ölçümü yok, tahmin edildi.');
     }
+    if (row.gustEstimated) care.push('Yedek hava kaynağı: hamle ve dalga tahmin edildi.');
     if (isNum(row.visibility) && row.visibility < 1000) care.push('Yoğun sis.');
     if (isNum(row.air) && row.air <= 1) care.push('Don/buzlanma riski.');
     if (dark) care.push('Karanlık: ışık ve kaymaz ayakkabı.');
@@ -263,6 +264,19 @@ export function calibrate(catches, min = 8) {
     out.effects.sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff));
     return out;
 }
+/** Iki grubun farki tesadufen bu kadar (veya daha buyuk) olabilir mi: iki yonlu Fisher olasiligi. */
+export function fisher(a, b) {
+    const n = a.trips + b.trips, hits = a.fish + b.fish;
+    if (!a.trips || !b.trips) return 1;
+    const lf = [0];
+    for (let i = 1; i <= n; i++) lf.push(lf[i - 1] + Math.log(i));
+    const c = (x, k) => lf[x] - lf[k] - lf[x - k];
+    const p = k => Math.exp(c(a.trips, k) + c(b.trips, hits - k) - c(n, hits));
+    const own = p(a.fish);
+    let sum = 0;
+    for (let k = Math.max(0, hits - b.trips); k <= Math.min(hits, a.trips); k++) if (p(k) <= own * 1.0000001) sum += p(k);
+    return Math.min(1, sum);
+}
 /**
  * Isabet karnesi: ayni gun ve yerdeki kayitlar tek av sayilir; tahmin puani yuksek ve dusuk
  * avlarda balik cikma orani karsilastirilir. Her grupta `min` av olmadan yorum yapilmaz.
@@ -279,13 +293,14 @@ export function scorecard(catches, min = 5, line = 65) {
     }
     const group = () => ({ trips: 0, fish: 0 });
     const high = group(), low = group();
+    const bands = [[0, 45], [45, 65], [65, 80], [80, 101]].map(([from, to]) => ({ from, to: Math.min(100, to - (to === 101 ? 0 : 1)), ...group() }));
     for (const t of trips.values()) {
-        const g = t.scores.reduce((a, b) => a + b, 0) / t.scores.length >= line ? high : low;
-        g.trips++;
-        if (t.fish) g.fish++;
+        const mean = t.scores.reduce((a, b) => a + b, 0) / t.scores.length;
+        const band = bands[mean < 45 ? 0 : mean < 65 ? 1 : mean < 80 ? 2 : 3];
+        for (const g of [mean >= line ? high : low, band]) { g.trips++; if (t.fish) g.fish++; }
     }
-    for (const g of [high, low]) g.rate = g.trips ? Math.round((g.fish / g.trips) * 100) : null;
-    return { high, low, total: trips.size, min, line, ready: high.trips >= min && low.trips >= min };
+    for (const g of [high, low, ...bands]) g.rate = g.trips ? Math.round((g.fish / g.trips) * 100) : null;
+    return { high, low, bands, chance: fisher(high, low), total: trips.size, min, line, ready: high.trips >= min && low.trips >= min };
 }
 
 /** Onumuzdeki `hours` saatte firtina duzeyinde ruzgar, dalga veya oraj: { from, to, wind, gust, wave, thunder } | null. */

@@ -88,13 +88,15 @@ export function blendWind(w, spread) {
 }
 
 /** salt=false ise deniz verisi istenmez ve dalga tahmin edilmez. */
+// Sunucuda pencere.js 'window' tanimlar; ayirt etmek icin belge aranir. Sunucu yalniz yakin gunleri ister.
+const SERVER = typeof document === 'undefined';
 const REUSE_MS = 10 * 60000;
 const loading = new Map();
 /** Ayni noktanin verisi 10 dakika icinde yeniden istenmez; es zamanli istekler birlesir. */
 export function loadPack(lat, lon, salt) {
     const key = `wx:${lat.toFixed(3)},${lon.toFixed(3)},${salt ? 1 : 0}`;
     // Sunucuda istekler arasi soz paylasilmaz.
-    if (typeof window === 'undefined') return fetchPack(lat, lon, salt);
+    if (SERVER) return fetchPack(lat, lon, salt);
     if (!loading.has(key)) loading.set(key, fetchPack(lat, lon, salt).finally(() => loading.delete(key)));
     return loading.get(key);
 }
@@ -104,7 +106,7 @@ async function fetchPack(lat, lon, salt) {
     const age = recent?.full ? Date.now() - Date.parse(recent.updatedAt) : -1;
     if (age >= 0 && age < REUSE_MS) return { ...recent, source: 'canlı' };
     try {
-        const base = `${at(lat, lon)}&timezone=auto&forecast_days=14&past_days=2`;
+        const base = `${at(lat, lon)}&timezone=auto&forecast_days=${SERVER ? 5 : 14}&past_days=2`;
         const [w, m, spread] = await Promise.all([
             getJson(`https://api.open-meteo.com/v1/forecast?${base}&hourly=${WX}&daily=sunrise,sunset&wind_speed_unit=kn`),
             salt ? getJson(`https://marine-api.open-meteo.com/v1/marine?${base}&hourly=${SEA}`).catch(() => null) : undefined,
@@ -117,9 +119,57 @@ async function fetchPack(lat, lon, salt) {
         return { ...pack, source: 'canlı' };
     } catch (err) {
         const cached = await cacheGet(key);
+        const fresh = cached && Date.now() - Date.parse(cached.updatedAt) < 3 * 3600000;
+        if (!fresh && !SERVER) {
+            const spare = await sparePack(lat, lon, salt, cached).catch(() => null);
+            if (spare) return { ...spare, source: 'yedek kaynak (MET Norway)' };
+        }
         if (cached) return { ...cached, source: 'önbellek' };
         throw new Error(limited() ? LIMIT_TEXT : 'Hava verisi alınamadı ve bu nokta için kayıt yok.');
     }
+}
+
+// ---- Yedek hava: Open-Meteo gelmezse MET Norway (ucretsiz, CC BY 4.0). Hamle ve dalga vermez: ikisi tahmin
+// edilir ve satir isaretlenir; guvenlik bu yuzden hicbir saate "uygun" demez. Yaklasik 1 km konum gider.
+const spares = new Map();
+const skyCode = s => (/thunder/.test(s) ? 95 : /snow|sleet/.test(s) ? 73 : /heavyrain/.test(s) ? 65 : /rain/.test(s) ? 61 : /fog/.test(s) ? 45 : /^cloudy/.test(s) ? 3 : /partly/.test(s) ? 2 : /fair/.test(s) ? 1 : 0);
+export function fromMet(raw, salt, offset = 10800, suncalc = globalThis.SunCalc, lat = 0, lon = 0) {
+    const iso = ms => new Date(ms + offset * 1000).toISOString().slice(0, 16);
+    const hourly = Object.fromEntries(['time', ...WX.split(',')].map(k => [k, []]));
+    let last = null;
+    for (const s of raw.properties.timeseries) {
+        const ms = Date.parse(s.time), d = s.data.instant.details, next = s.data.next_1_hours;
+        // Yalniz kesintisiz saatlik bolum kullanilir (yaklasik 2,5 gun).
+        if (!next || (last !== null && ms - last !== 3600000)) break;
+        last = ms;
+        const kt = d.wind_speed * 1.943844;
+        const put = (k, v) => hourly[k].push(v);
+        put('time', iso(ms)); put('wind_speed_10m', kt); put('wind_gusts_10m', kt * 1.5); put('wind_direction_10m', d.wind_from_direction);
+        put('temperature_2m', d.air_temperature); put('relative_humidity_2m', d.relative_humidity); put('pressure_msl', d.air_pressure_at_sea_level);
+        put('weather_code', skyCode(next.summary.symbol_code)); put('visibility', d.fog_area_fraction > 50 ? 500 : null);
+        put('precipitation', next.details?.precipitation_amount ?? null); put('cloud_cover', d.cloud_area_fraction);
+    }
+    if (hourly.time.length < 12) throw new Error('yedek veri yetersiz');
+    const dates = [...new Set(hourly.time.map(t => t.slice(0, 10)))];
+    const sun = dates.map(date => suncalc?.getTimes(new Date(`${date}T09:00:00Z`), lat, lon));
+    const local = d => (d && Number.isFinite(d.getTime()) ? iso(d.getTime()) : undefined);
+    const pack = build({ hourly, utc_offset_seconds: offset, daily: { time: dates, sunrise: sun.map(s => local(s?.sunrise)), sunset: sun.map(s => local(s?.sunset)) } }, salt ? null : undefined);
+    pack.rows.forEach(r => { r.gustEstimated = true; });
+    return { ...pack, spare: true };
+}
+async function sparePack(lat, lon, salt, cached) {
+    const key = `${lat.toFixed(2)},${lon.toFixed(2)},${salt}`;
+    const have = spares.get(key);
+    if (have && Date.now() - Date.parse(have.updatedAt) < 30 * 60000) return have;
+    const raw = await getJson(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`, 12000, false);
+    const pack = fromMet(raw, salt, 10800, globalThis.SunCalc, lat, lon);
+    // Deniz suyu yavas degisir: iki gunden yeni kayittan alinir. Dalga alinmaz.
+    if (salt && cached && Date.now() - Date.parse(cached.updatedAt) < 48 * 3600000) {
+        const sea = new Map(cached.rows.map(r => [r.time, r.sea]));
+        pack.rows.forEach(r => { r.sea = sea.get(r.time) ?? null; });
+    }
+    spares.set(key, pack);
+    return pack;
 }
 
 /** Belirli bir andaki kosullar (yaklasik son 90 gun ve onumuzdeki gunler). */

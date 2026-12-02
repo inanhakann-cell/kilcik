@@ -64,9 +64,24 @@ export async function toggleFloor(button) {
 const LATER = 14 * 86400000;
 export function downloadBackup() {
     localStorage.setItem('yedek', String(Date.now()));
+    localStorage.setItem('yedek-son', String(Date.now()));
     download(`kilcik-yedek-${new Date().toLocaleDateString('sv-SE')}.json`, JSON.stringify({ app: 'KILCIK', ...app.state }), 'application/json');
 }
 
+/** Kayit varsa telefondan verileri kendiliginden silmemesi istenir. */
+export async function keepData() {
+    try {
+        if (!app.state || app.state.catches.length + app.state.spots.length < 1 || await navigator.storage.persisted()) return;
+        await navigator.storage.persist();
+    } catch { /* desteklenmiyor */ }
+}
+export async function dataState() {
+    const last = Number(localStorage.getItem('yedek-son'));
+    const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+    let kept = false;
+    try { kept = await navigator.storage.persisted(); } catch { /* desteklenmiyor */ }
+    return `Son yedek: ${days === null ? 'henüz alınmadı (bu sürümden beri)' : days === 0 ? 'bugün' : `${days} gün önce`}. Kalıcı saklama: ${kept ? 'açık' : 'telefon henüz vermedi; düzenli yedek alın'}.`;
+}
 export function backupCard() {
     const count = app.state.catches.length + app.state.spots.length;
     if (count < 3 || Date.now() - Number(localStorage.getItem('yedek') || 0) < LATER) return '';
@@ -91,3 +106,4 @@ export function setLook(key, value) {
     applyLook();
 }
 applyLook();
+addEventListener('kilcik:saved', () => keepData());

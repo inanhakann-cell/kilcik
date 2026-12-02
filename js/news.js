@@ -5,6 +5,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 53, date: '02.12.2026', title: 'Daha sağlam KILÇIK',
+        items: [
+            'Hava servisi yanıt vermezse yedek kaynağa geçilir; hamle ve dalga tahmin olduğu için saatler “dikkat” görünür.',
+            'Ayarlar’da son yedek tarihi ve kalıcı saklama durumu görünür.',
+            'İsabet karnesi puan dilimlerini ve farkın tesadüf olup olmadığını gösterir.',
+            'Ortak haritada aynı anda yapılan paylaşımlar birbirini ezmez.'
+        ]
+    },
+    {
         v: 52, date: '02.12.2026', title: 'Pil tasarrufu ve yeni kılavuz',
         items: [
             'Ekrana dokunmazsanız deniz 15 saniye sonra yavaşlar, bir dakika sonra durur; dokununca canlanır.',

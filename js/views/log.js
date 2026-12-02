@@ -35,10 +35,11 @@ function quickSpecies() {
 function scoreCard(k) {
     const line = (title, g) => `<div class="item"><span>${title}</span><b>${g.trips ? `${g.trips} avın ${g.fish}’inde balık (%${g.rate})` : 'henüz av yok'}</b></div>`;
     const verdict = !k.ready ? `<p class="mute">Yorum için iki grupta da en az ${k.min} av gerekir. Boş döndüğünüz avları da kaydedin.</p>`
-        : k.high.rate > k.low.rate + 10 ? '<p class="ok">Şimdiye kadar tahminin iyi dediği saatlerde daha sık balık çıktı.</p>'
-            : k.high.rate < k.low.rate - 10 ? '<p class="bad">Şimdiye kadar tahmin tutmadı: düşük puanlı saatlerde daha sık balık çıktı.</p>'
-                : '<p class="warn">Şimdiye kadar yüksek ve düşük puanlı avlar arasında belirgin fark yok.</p>';
-    return `<section class="card"><h2>İsabet karnesi</h2>${line(`Tahmin iyiydi (${k.line}+ puan)`, k.high)}${line(`Tahmin zayıftı (${k.line} altı)`, k.low)}${verdict}</section>`;
+        : k.chance >= 0.1 ? `<p class="warn">Fark henüz tesadüf olabilir (olasılık %${Math.round(k.chance * 100)}). Karar için daha çok av gerekli.</p>`
+            : k.high.rate > k.low.rate ? '<p class="ok">Şimdiye kadar tahminin iyi dediği saatlerde daha sık balık çıktı.</p>'
+                : '<p class="bad">Şimdiye kadar tahmin tutmadı: düşük puanlı saatlerde daha sık balık çıktı.</p>';
+    const rows = k.bands.filter(b => b.trips).map(b => `<div class="factor"><span>${b.from}–${b.to} puan: ${b.trips} avın ${b.fish}’inde</span><meter min="0" max="100" value="${b.rate}"></meter></div>`).join('');
+    return `<section class="card"><h2>İsabet karnesi</h2>${line(`Tahmin iyiydi (${k.line}+ puan)`, k.high)}${line(`Tahmin zayıftı (${k.line} altı)`, k.low)}${rows ? `<h3>Puan dilimine göre balık çıkma oranı</h3>${rows}` : ''}${verdict}</section>`;
 }
 
 const nowLocal = () => new Date().toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T');
@@ -163,6 +164,9 @@ export async function submit(form, root) {
         factors ||= info?.factors || null;
         score ??= info?.score ?? null;
     }
+    // "Buraya gidiyorum" ile gidildiyse ava cikmadan once verilen puan esas alinir.
+    const said = tripAt && place.lat !== null && gidis.same(place.lat, place.lon) ? gidis.trip()?.score : null;
+    if (!old && Number.isFinite(said)) score = said;
     const share = blank ? '' : f.namedItem('share') ? val('share') : old?.share || '';
     if (f.namedItem('sharename')) paylasim.setName(val('sharename'));
     if (share && !paylasim.shareable(val('species').trim())) toast('Bu tür listede olmadığı için haritada paylaşılmayacak.', 'bad');

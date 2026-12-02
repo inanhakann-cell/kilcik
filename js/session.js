@@ -41,7 +41,7 @@ export async function backfill() {
         const info = await hourFactors(c.lat, c.lon, c.at).catch(() => null);
         if (!info) continue;
         c.factors = info.factors;
-        c.score = info.score;
+        c.score ??= info.score;
         c.conditions ||= info.conditions;
         changed = true;
     }

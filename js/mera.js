@@ -69,7 +69,7 @@ async function act(name, v) {
         if (gidis.same(p.lat, p.lon)) gidis.clear();
         else {
             const w = plan.windows[0];
-            gidis.set({ lat: p.lat, lon: p.lon, name: p.name, from: C.toMs(w.from, pack.offset), to: C.toMs(w.to, pack.offset) });
+            gidis.set({ lat: p.lat, lon: p.lon, name: p.name, from: C.toMs(w.from, pack.offset), to: C.toMs(w.to, pack.offset), score: w.score });
         }
         window.dispatchEvent(new Event('kilcik:gidis'));
         return paint();
