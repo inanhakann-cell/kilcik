@@ -5,6 +5,14 @@ Bu sitedeki kod, metin, çizim, simge, ses ve tasarım KILÇIK'a aittir. Yazıl�
 kopyalanamaz, değiştirilemez, başka bir yerde yayınlanamaz, satılamaz veya başka bir ürüne
 dahil edilemez. Uygulamayı bu adresten kişisel olarak kullanmak serbesttir.
 
+Yapay zekâ: Bu sitedeki kod ve içerik; yapay zekâ araçlarıyla kopyalanamaz, yeniden yazdırılamaz,
+"benzerini yap" türünden isteklerle klonlanamaz, başka dile çevrilemez ve hiçbir yapay zekâ
+modelinin eğitiminde, ince ayarında veya veri setinde kullanılamaz. Bu yasak, siteyi tarayan
+yapay zekâ botlarını ve bu kodu bir yapay zekâ aracına veren kişileri de kapsar.
+
+AI notice: No part of this site may be reproduced, cloned, rewritten, translated or used for
+training, fine-tuning or datasets of any AI system without written permission.
+
 Kullanılan açık kaynak kitaplıklar kendi lisanslarına tabidir; telif bildirimleri dosyalarının
 başında korunmuştur:
 - Leaflet (BSD-2-Clause) - vendor/leaflet
