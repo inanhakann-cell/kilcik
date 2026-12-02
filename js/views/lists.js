@@ -158,7 +158,7 @@ export const settings = {
             <section class="card"><h2>Bilgi</h2><p><a href="${LEGAL_URL}" target="_blank" rel="noopener">Amatör avcılık tebliği (boy limitleri ve yasaklar)</a></p>
             <p>Acil durum: <a href="tel:112">112</a> · Sahil Güvenlik <a href="tel:158">158</a></p>
             <button class="btn danger" data-act="sos">Konumumu yakınlarıma gönder</button>
-            <p class="mute">Veri: Open-Meteo, MET Norway (yedek hava, CC BY 4.0), iNaturalist, RainViewer, Esri, OpenStreetMap, OpenSeaMap. Tahminler hatalı olabilir; denize ve kayalığa çıkmadan kendi gözlemini yap.</p></section>`;
+            <p class="mute">Veri: Open-Meteo, MET Norway (yedek hava, CC BY 4.0), iNaturalist, RainViewer, Esri, OpenStreetMap, OpenSeaMap. Tahminler hatalı olabilir; denize ve kayalığa çıkmadan kendi gözlemini yap.</p><p class="mute">© 2026 KILÇIK. Tüm hakları saklıdır. İzinsiz kopyalanamaz ve dağıtılamaz.</p></section>`;
         extras.keepData().then(extras.dataState).then(t => { const e = root.querySelector('#veri-durum'); if (e) e.textContent = t; });
         getAi().then(ai => {
             const f = root.querySelector('[data-form="ai"]');

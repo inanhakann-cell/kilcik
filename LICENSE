@@ -1,0 +1,15 @@
+KILÇIK - kıyı avı planlayıcı
+© 2026 KILÇIK. Tüm hakları saklıdır.
+
+Bu sitedeki kod, metin, çizim, simge, ses ve tasarım KILÇIK'a aittir. Yazılı izin olmadan
+kopyalanamaz, değiştirilemez, başka bir yerde yayınlanamaz, satılamaz veya başka bir ürüne
+dahil edilemez. Uygulamayı bu adresten kişisel olarak kullanmak serbesttir.
+
+Kullanılan açık kaynak kitaplıklar kendi lisanslarına tabidir; telif bildirimleri dosyalarının
+başında korunmuştur:
+- Leaflet (BSD-2-Clause) - vendor/leaflet
+- SunCalc (BSD-2-Clause) - vendor/suncalc.js
+- Chart.js (MIT) - vendor/chart.umd.min.js
+
+Veri kaynakları kendi koşullarına tabidir: Open-Meteo (CC BY 4.0), MET Norway (CC BY 4.0),
+iNaturalist, RainViewer, Esri, OpenStreetMap katkıcıları (ODbL), OpenSeaMap.

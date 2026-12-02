@@ -5,6 +5,13 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 54, date: '02.12.2026', title: 'Koruma',
+        items: [
+            'Telif bildirimi eklendi: KILÇIK’ın kodu ve çizimleri izinsiz kopyalanamaz.',
+            'Sunucu, yoğun ve kötü niyetli isteklere karşı daha dayanıklı.'
+        ]
+    },
+    {
         v: 53, date: '02.12.2026', title: 'Daha sağlam KILÇIK',
         items: [
             'Hava servisi yanıt vermezse yedek kaynağa geçilir; hamle ve dalga tahmin olduğu için saatler “dikkat” görünür.',
