@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 66, date: '03.12.2026', title: 'Gerçek sahte fotoğrafları ve dip rehberi',
+        items: ['Sahtelerin gerçek fotoğrafları ve nasıl oynatılacakları (aksiyon).', 'Dip yapısına göre: nerede yemli, nerede spin; hangi balık, hangi sahte.']
+    },
+    {
         v: 65, date: '03.12.2026', title: 'Düğümlerde gerçek fotoğraflar',
         items: ['Düğüm çizimleri kaldırıldı; yerine gerçek, adım adım fotoğraflar geldi.', 'Her düğümde “YouTube’da videosunu izle” düğmesi var.']
     },

@@ -49,6 +49,27 @@ export const SAHTE = {
     ekmek: ['Ekmek içi / hamur', 'yem']
 };
 
+// Gercek sahte fotograflari: Wikimedia Commons, serbest lisansli (img/sahte/<id>.jpg). Tip ornegidir, marka onerisi degildir.
+export const FOTO = {
+    minnow: 'Raboe001, CC BY-SA 2.5', ustu: 'Danndorfer1914, CC0', shad: 'R. Henrik Nilsson, CC BY 4.0',
+    lrf: 'George Chernilevsky, kamu malı', kasik: 'George Chernilevsky, kamu malı', jig: 'Gordito1869, CC BY 3.0', egi: 'Oleacastanea, CC BY 4.0'
+};
+
+// Aksiyon: sahte suda nasil oynatilir (genel; balik kartinda o baliga ozel not da var).
+export const AKSIYON = {
+    minnow: 'Yavaş-orta düz sarım; 3–4 makarada bir 1–2 saniye durun (dur-kalk). Durunca sahte asılı kalır, vuruş çoğu kez o anda gelir.',
+    pencil: 'Uzağa atın, 2–5 saniye batmasını sayın, kamış ucu yukarıda orta hızda sarın; kendiliğinden hafif zikzak çizer. Sayıyla derinliği ayarlayın.',
+    ustu: 'Popper: kısa sert silkmeyle “blop” sesi çıkarın, 1–2 saniye bekleyin. Stickbait: kamış ucu aşağıda, ritmik kısa silkmelerle sağa sola yürütün.',
+    shad: 'Dibe indirin (misina gevşer), 2–3 makara sarın, yeniden dibe bırakın. Ya da dipten bir karış yukarıda çok yavaş düz sarın; kuyruk kendi titrer.',
+    lrf: 'Hafif başlıkla dibe bırakın, kamış ucunu kısa kısa titretin, 2–3 saniye bekletin. Vuruş çoğunlukla batarken gelir: misinayı izleyin.',
+    creature: 'Dipte sürükleyin: kamışla yavaşça çekin, durun, gevşeyen misinayı toplayın. Taşa çarpıp kalkması kaçan yengeci taklit eder.',
+    kasik: 'İstenen derinliğe batırın, sabit orta hızda sarın; arada hızlanıp yavaşlayarak parlamasını değiştirin.',
+    jig: 'Dibe indirin, 2–4 sert çekişle kaldırın, gevşek misinayla geri bırakın; vuruş bırakırken gelir. Akıntıda gramı artırın.',
+    capari: 'Dibe indirin, kamışı yavaşça kaldırıp indirin. Sürüyü bulunca aynı derinlikte kalın.',
+    ipek: 'Kurşunla sürünün derinliğine indirin, yavaşça yukarı aşağı oynatın.',
+    egi: 'Dibe indirin, 2–3 sert silkme yapın, sonra misinayı gergin tutup bekleyin; kalamar egiye batarken sarılır.'
+};
+
 export const YER = {
     kumluk: 'Kumluk plaj',
     kayalik: 'Kayalık, taşlık',
@@ -156,13 +177,14 @@ export const ONERI = {
 };
 
 // Mera tipine gore ne kullanilir.
+// yontem: yemli mi spin mi; balik: o dipte beklenen turler; aksiyon: nereye ve nasil.
 export const YERDE = {
-    kumluk: { g: ['shad', 'jig', 'kurt'], n: ['boru', 'shad', 'kurt'], renk: 'Gündüz kum ve beyaz tonlar; gece koyu (siyah, mor) silüet.' },
-    kayalik: { g: ['minnow', 'karides', 'creature'], n: ['minnow', 'karides', 'yengec'], renk: 'Gündüz doğal (sardalya, hamsi); gece siyah veya beyaz. Yüzen sahte takılmaz.' },
-    liman: { g: ['lrf', 'capari', 'ekmek'], n: ['lrf', 'egi', 'capari'], renk: 'Işık altında şeffaf ve fosforlu; ışığın gölge sınırına atın.' },
-    akinti: { g: ['jig', 'kasik', 'pencil'], n: ['shad', 'fileto', 'karides'], renk: 'Gümüş, mavi, hologram: güneşte parlayan renkler. Gece ağır sahte, akıntıyla sürükleyin.' },
-    dere: { g: ['shad', 'minnow', 'kasik'], n: ['minnow', 'shad', 'karides'], renk: 'Bulanık suda parlak renk (limon sarısı, pembe) ve titreşim; gece koyu silüet.' },
-    cayir: { g: ['egi', 'creature', 'kurt'], n: ['egi', 'kurt'], renk: 'Doğal kahve ve turuncu; yosuna takılmasın diye yavaş ve dipten biraz yukarıda.' }
+    kumluk: { yontem: 'Gündüz spin; gece ve dalgalı havada yemli (surf)', balik: ['Mırmır', 'Çipura', 'Levrek', 'Lüfer / Çinekop'], aksiyon: 'Dalganın kırıldığı ilk çukura atın. Spinde sahteyi dibe değdirip sekterek getirin; yemlide kayan kurşunla bekleyip misinayı gergin tutun.', g: ['shad', 'jig', 'kurt'], n: ['boru', 'shad', 'kurt'], renk: 'Gündüz kum ve beyaz tonlar; gece koyu (siyah, mor) silüet.' },
+    kayalik: { yontem: 'Spin ağırlıklı; yemli ancak şamandırayla (dipte takılır)', balik: ['Levrek', 'Karagöz / Sargoz', 'Eşkina', 'Melanurya', 'İzmarit'], aksiyon: 'Yüzen sahteyi taşların üstünden düz sarın; dibe batan sahte takılır. Yemi şamandırayla taş diplerinin hemen üstünde gezdirin.', g: ['minnow', 'karides', 'creature'], n: ['minnow', 'karides', 'yengec'], renk: 'Gündüz doğal (sardalya, hamsi); gece siyah veya beyaz. Yüzen sahte takılmaz.' },
+    liman: { yontem: 'İkisi de: ışık altında LRF ve çapari, iskele dibinde yemli', balik: ['İstavrit', 'Kolyoz', 'Kalamar', 'İzmarit', 'Levrek'], aksiyon: 'Işığın gölge sınırına atıp sahteyi batarken izleyin. Yemi iskele ayaklarının dibine dikey indirin.', g: ['lrf', 'capari', 'ekmek'], n: ['lrf', 'egi', 'capari'], renk: 'Işık altında şeffaf ve fosforlu; ışığın gölge sınırına atın.' },
+    akinti: { yontem: 'Gündüz spin (ağır sahte); gece yemli', balik: ['Lüfer / Çinekop', 'Palamut', 'Levrek', 'Kolyoz'], aksiyon: 'Akıntının yukarısına atıp sahteyi akıntıyla sürükleyin; jigi dipten silkerek kaldırın.', g: ['jig', 'kasik', 'pencil'], n: ['shad', 'fileto', 'karides'], renk: 'Gümüş, mavi, hologram: güneşte parlayan renkler. Gece ağır sahte, akıntıyla sürükleyin.' },
+    dere: { yontem: 'Spin; yağmurdan sonra yemli de iyi', balik: ['Levrek', 'Kefal', 'Çipura'], aksiyon: 'Tatlı ve tuzlu suyun karıştığı bulanık sınıra atın; yavaş sarın, titreşimli sahte seçin.', g: ['shad', 'minnow', 'kasik'], n: ['minnow', 'shad', 'karides'], renk: 'Bulanık suda parlak renk (limon sarısı, pembe) ve titreşim; gece koyu silüet.' },
+    cayir: { yontem: 'Yemli (şamandıra) ve egi; dibe batan sahte yosuna takılır', balik: ['Sübye', 'Kalamar', 'İzmarit', 'Melanurya', 'Çipura'], aksiyon: 'Çayırın üstünden veya içindeki kum açıklıklarından geçirin; şamandıradaki yem çayır boyunun hemen üstünde dursun.', g: ['egi', 'creature', 'kurt'], n: ['egi', 'kurt'], renk: 'Doğal kahve ve turuncu; yosuna takılmasın diye yavaş ve dipten biraz yukarıda.' }
 };
 
 /** Gece mi? (kaba: 19:00-06:00) */

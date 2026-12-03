@@ -6,7 +6,7 @@
 // Sahte, yem, takim ve dugum rehberi. Uygulamayla gelir, internetsiz acilir. Genel balikcilik bilgisidir.
 import { SPECIES } from '../species.js';
 import { esc, opened, fold } from '../ui.js';
-import { RENK, SAHTE, YER, YERDE, geceMi, turOnerisi, ayinEnIyisi } from '../sahte.js';
+import { RENK, SAHTE, YER, YERDE, FOTO as SFOTO, AKSIYON, geceMi, turOnerisi, ayinEnIyisi } from '../sahte.js';
 
 // Gercek dugum fotograflari: Wikimedia Commons, serbest lisansli (kaynak satiri gorselin altinda).
 const FOTO = {
@@ -53,13 +53,17 @@ function resim(o, gece) {
 }
 const renkler = ids => ids.map(r => `<span class="renk"><i style="background:linear-gradient(${RENK[r][1]} 50%,${RENK[r][2]} 50%)"></i>${esc(RENK[r][0])}</span>`).join('');
 const cubuk = (ad, p, on) => `<div class="ihtimal${on ? ' on' : ''}"><span>${ad}</span><b><i style="width:${p}%"></i></b><em>%${p}</em></div>`;
+// Gercek sahte fotografi (varsa) ve kucuk etiket.
+const sFoto = (s, cls = 'sahte-foto') => SFOTO[s] ? `<figure class="${cls}"><img src="img/sahte/${s}.jpg" alt="${esc(SAHTE[s][0])}" loading="lazy"><figcaption class="mute">Örnek görsel: ${esc(SFOTO[s])}, Wikimedia Commons</figcaption></figure>` : '';
+const sEtiket = s => `<span class="sahte-etiket">${SFOTO[s] ? `<img src="img/sahte/${s}.jpg" alt="" loading="lazy">` : ''}${esc(SAHTE[s][0])}</span>`;
 function kart(o, gece, ilk) {
     const yem = SAHTE[o.s][1] === 'yem';
     return `<article class="sahte-kart${ilk ? ' ilk' : ''}">${ilk ? '<span class="rozet">En çok iş yapan</span>' : ''}
+        ${sFoto(o.s)}
         <div class="sahte-bas">${resim(o, gece)}<div><b>${esc(SAHTE[o.s][0])}</b><small>${esc(o.boy)}</small></div></div>
         ${yem ? '' : `<p class="renkler"><span class="mute">${gece ? 'Gece rengi' : 'Gündüz rengi'}:</span> ${renkler(gece ? o.nR : o.gR)}</p>`}
         ${cubuk('☀ Gündüz', o.g, !gece)}${cubuk('☾ Gece', o.n, gece)}
-        <p class="mute">Nerede: ${o.yer.map(y => esc(YER[y])).join(', ')}</p><p>${esc(o.nasil)}</p></article>`;
+        <p class="mute">Nerede: ${o.yer.map(y => esc(YER[y])).join(', ')}</p>${AKSIYON[o.s] ? `<p><b>Aksiyon:</b> ${esc(AKSIYON[o.s])}</p>` : ''}<p><b>Bu balıkta:</b> ${esc(o.nasil)}</p></article>`;
 }
 
 export function render(root, params = {}) {
@@ -85,17 +89,23 @@ export function render(root, params = {}) {
             <h3>Yem</h3><ol>${e.yem.slice(0, 3).map(satir).join('')}</ol>
             <p class="mute">Bir balık seçince ona özel sahte, renk ve ihtimalleri görürsünüz.</p></section>`;
     }
-    const yerler = Object.entries(YERDE).map(([y, v]) => fold(`yer-${y}`, YER[y], `<p><b>☀ Gündüz:</b> ${v.g.map(s => esc(SAHTE[s][0])).join(', ')}</p><p><b>☾ Gece:</b> ${v.n.map(s => esc(SAHTE[s][0])).join(', ')}</p><p class="mute">Renk: ${esc(v.renk)}</p>`, open)).join('');
+    const yerler = Object.entries(YERDE).map(([y, v]) => fold(`yer-${y}`, `${YER[y]} — ${v.yontem.split(';')[0]}`, `<p class="yontem"><b>Yemli mi, spin mi?</b> ${esc(v.yontem)}</p>
+        <p><b>Beklenen balık:</b> ${v.balik.map(esc).join(', ')}</p>
+        <p><b>☀ Gündüz:</b></p><div class="etiketler">${v.g.map(sEtiket).join('')}</div>
+        <p><b>☾ Gece:</b></p><div class="etiketler">${v.n.map(sEtiket).join('')}</div>
+        <p><b>Aksiyon:</b> ${esc(v.aksiyon)}</p><p class="mute">Renk: ${esc(v.renk)}</p>`, open)).join('');
+    const vitrin = Object.keys(AKSIYON).map(s => fold(`sahte-${s}`, SAHTE[s][0], `${sFoto(s)}<p><b>Aksiyon:</b> ${esc(AKSIYON[s])}</p>`, open)).join('');
     root.innerHTML = `<section class="card">
         <label>Hangi balık için?<select data-field="fish"><option value="">Hepsi</option>${SPECIES.filter(s => s.ortam === 'tuzlu').map(s => `<option${s.ad === wanted ? ' selected' : ''}>${esc(s.ad)}</option>`).join('')}</select></label>
         ${seg}
         ${fish ? `<p><b>Saat:</b> ${esc(fish.saat)}</p>` : ''}</section>
     ${ust}
-    <h3>Nerede hangi sahte?</h3>${yerler}
+    <h3>Dip yapısına göre: yemli mi, spin mi?</h3>${yerler}
     <p class="mute">Genel kural: berrak su ve güneşte doğal renk (sardalya, gümüş); bulanık suda parlak renk; gecede koyu silüet veya fosforlu.</p>
+    <h3>Sahte çeşitleri ve aksiyonları</h3>${vitrin}
     <h3>Takımlar</h3>${rigs.length ? rigs.map(r => fold(`rig-${r.id}`, r.ad, `<ol>${r.chain.map(c => `<li>${esc(c)}</li>`).join('')}</ol><p class="mute">Sırayla, kamıştan yeme doğru.</p><p>${esc(r.tip)}</p><p class="mute">Düğümler: ${r.knots.map(k => esc(KNOTS[k][0])).join(', ')}</p>`, open)).join('') : '<section class="card">Bu tür için hazır takım anlatımı yok.</section>'}
     <h3>Düğümler</h3>${Object.entries(KNOTS).map(([id, [name, use, steps]]) => fold(`knot-${id}`, `${name} — ${use}`, `${foto(id)}<ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`, open)).join('')}
-    <p class="mute">İhtimaller ölçüm değildir; kıyı avcılarının yaygın tecrübesine dayanan göreli tahmindir. Ölçüler başlangıç değeridir; kamışınızın atış ağırlığına uyun. Her düğümü ava çıkmadan önce çekerek sınayın.</p>`;
+    <p class="mute">Sahte fotoğrafları tip örneğidir, marka önerisi değildir. İhtimaller ölçüm değildir; kıyı avcılarının yaygın tecrübesine dayanan göreli tahmindir. Ölçüler başlangıç değeridir; kamışınızın atış ağırlığına uyun. Her düğümü ava çıkmadan önce çekerek sınayın.</p>`;
 }
 
 export function change(field, value, root) {

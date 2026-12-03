@@ -452,3 +452,6 @@ body.dinlen :is(.deniz,.firtina,.suluk,.maskot),body.dinlen :is(.deniz,.firtina,
 .duyuru-kutu label{display:block;margin:6px 0}.duyuru-kutu input,.duyuru-kutu textarea{width:100%;box-sizing:border-box}
 #yonetici-kodu{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:all}
 .duyuru-kutu textarea{font:inherit}
+.sahte-foto{margin:0 0 8px}.sahte-foto img{display:block;width:100%;max-height:170px;object-fit:contain;background:#fff;border-radius:12px}.sahte-foto figcaption{font-size:.72rem;margin-top:3px}
+.etiketler{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.sahte-etiket{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:999px;font-size:.85rem}.sahte-etiket img{width:40px;height:28px;object-fit:contain;background:#fff;border-radius:999px}
+.yontem{padding:8px 10px;border-radius:10px;background:#ffc83d14}
