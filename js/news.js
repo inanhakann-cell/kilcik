@@ -10,6 +10,12 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 61, date: '03.12.2026', title: 'Sahte, renk ve canlandırmalı düğümler',
+        items: ['Menü → Sahte, takım ve düğüm: her balık için sahte, silikon ve yem önerisi; renkleri çizimle.',
+                'Gündüz ve gece ayrı ihtimal; en çok iş yapan sahte işaretli. Bu ayın en iyileri ve “nerede hangi sahte” rehberi.',
+                'Düğümler ve takımlar artık adım adım oynayan kısa canlandırmalarla.']
+    },
+    {
         v: 60, date: '03.12.2026', title: 'Daha akıcı ekranlar ve günün sözü',
         items: ['Ekranlar arasında yumuşak geçişler; düğmeler dokununca tepki veriyor, puan halkaları dolarak geliyor.',
                 'Mera sayfasındaki saat saat grafiği yenilendi: puanlar ve “şimdi” işareti görünüyor.',
