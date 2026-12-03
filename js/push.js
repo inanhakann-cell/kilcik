@@ -40,6 +40,12 @@ async function currentArea() {
 // Bilgisayar surumu (127.0.0.1) telefon bildirimi almaz.
 export const offered = () => Boolean(SERVER) && !['127.0.0.1', 'localhost'].includes(location.hostname);
 
+// Deneme bildirimi yalniz yoneticinin (uygulama sahibinin) telefonunda gorunur.
+// Acmak/kapatmak: "Av bildirimi" basligina 3 saniye icinde 5 kez dokunmak. Guvenlik degil, yalniz gorunum ayaridir.
+const YON = 'kilcik-yonetici';
+const yonetici = () => { try { return localStorage.getItem(YON) === '1'; } catch { return false; } };
+let dokunus = [];
+
 export const card = () => (offered() ? '<section class="card" id="push"></section>' : '');
 
 export async function paint(root) {
@@ -51,14 +57,14 @@ export async function paint(root) {
     const hint = iosBrowser() ? 'iPhone’da bildirim için uygulamayı ana ekrana ekleyip oradan açın.'
         : !supported() ? 'Bu tarayıcı bildirimi desteklemiyor.'
             : Notification.permission === 'denied' ? 'Bildirim izni telefonda kapalı. Telefon ayarlarından KILÇIK için bildirimlere izin verin.' : '';
-    box.innerHTML = `<h2>Av bildirimi</h2>
+    box.innerHTML = `<h2 data-act="yonetici">Av bildirimi</h2>
         <p>Yarın balığa değerse akşam 19:00’da sebepleriyle bildirim gelir. En fazla günde bir; güvenli olmayan günlerde gelmez.</p>
         <p>Durum: <b class="${on ? 'ok' : 'mute'}">${on ? 'Açık' : 'Kapalı'}</b></p>
         ${hint ? `<p class="warn">${hint}</p>` : `<p class="mute">Bölge: <b>${esc(on?.name || area.name)}</b>${app.pref.species ? ` · hedef: ${esc(app.pref.species)}` : ''}</p>
         ${chips('pushlevel', [['iyi', 'İyi günler'], ['cokiyi', 'Yalnız çok iyi günler']], level)}
         <div class="row wrap"><button type="button" class="btn${on ? '' : ' primary'}" data-act="pushon">${on ? 'Bölgeyi ve ayarı güncelle' : 'İzin ver'}</button>
         <button type="button" class="btn" data-act="pushoff">${on ? 'İzin verme (kapat)' : 'İzin verme'}</button>
-        ${on ? '<button type="button" class="btn" data-act="pushtest">Deneme bildirimi gönder</button>' : ''}</div>`}
+        ${on && yonetici() ? '<button type="button" class="btn" data-act="pushtest">Deneme bildirimi gönder</button>' : ''}</div>`}
         ${on && !hint ? `<label class="check"><input type="checkbox" data-field="pushfollow" ${on.follow ? 'checked' : ''}> Bildirim bölgesi bulunduğum yeri izlesin</label>
         <p class="mute">Açıksa, uygulamayı başka bir yerde açtığınızda yeni bölgenin yaklaşık konumu sunucuya gönderilir.</p>` : ''}
         <p class="mute">Sunucuya yalnızca bildirim adresi, bölgenin yaklaşık konumu, hedef balık ve bu ayar gider. “İzin verme (kapat)” fırtına nöbetini, mera bildirimlerini ve yakın uyarısı kodunuzu da kapatır.</p>
@@ -154,6 +160,16 @@ export function prompt() {
 
 export const actions = {
     pushsound: () => ses.play(),
+    yonetici: (v, root) => {
+        const t = Date.now();
+        dokunus = [...dokunus.filter(x => t - x < 3000), t];
+        if (dokunus.length < 5) return;
+        dokunus = [];
+        const acik = !yonetici();
+        try { if (acik) localStorage.setItem(YON, '1'); else localStorage.removeItem(YON); } catch { return toast('Bu tarayıcıda ayar saklanamıyor.', 'bad'); }
+        toast(acik ? 'Yönetici modu açıldı.' : 'Yönetici modu kapandı.', 'ok');
+        paint(root);
+    },
     pushlevel: (v, root) => { level = v; paint(root); },
     pushon: async (v, root) => { await subscribe(level); paint(root); },
     pushtest: async () => {

@@ -10,6 +10,12 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 58, date: '03.12.2026', title: 'Balığa göre meralar',
+        items: ['Haritada solda yeni “Balıklar” düğmesi: levrek, çipura, istavrit gibi bir balık seçin.',
+                'İğneler o balığın uygunluk puanını gösterir; altta meralar en uygundan başlayarak sıralanır.',
+                'Açılıştaki tayfa yenilendi; teknedeki yazı sadeleşti.']
+    },
+    {
         v: 57, date: '03.12.2026', title: 'Her pencerede kapat düğmesi',
         items: [
             'Harita katmanları paneli artık sağ üstteki ✕ ile ya da haritaya dokununca kapanıyor.',

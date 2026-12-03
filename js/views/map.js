@@ -17,6 +17,7 @@ import { snapshot } from './today.js';
 import { simge } from '../simge.js';
 import { cacheGet } from '../store.js';
 import { dipLine } from '../dip.js';
+import { habitatFit } from '../seabed.js';
 import { app, $, esc, uid, toast, locate, persist, mapsUrl, mapTabs, pill, grade, windPaint } from '../ui.js';
 
 let map = null;
@@ -28,6 +29,8 @@ const bases = {};
 let base = 'uydu', seaOn = true, opened = false;
 const PHONE = matchMedia('(max-width:899px),(max-height:500px)');
 let windOn = false;
+let tur = '';          // haritada puani gosterilen balik (bos: genel puan)
+let balikPanel = false;
 let windTimer = 0;
 
 function ensureMap() {
@@ -116,6 +119,33 @@ function drawMarks() {
         .bindPopup(`<b>${esc(c.species)}</b><br>${esc(c.at.replace('T', ' '))}<br>${esc(c.lure)}`).addTo(marks));
 }
 
+// Meranin cinsinden kaba yasam alani (dip olcumu yok): burun kayalik ve acik, mendirek/mahmuz tas blok ve sig, iskele derin.
+const YAPI = {
+    Burun: [{ name: 'kaya' }, { rough: 0.7, openness: 0.75, maxNear: 12 }],
+    Mendirek: [{ name: 'kaya' }, { rough: 0.6, openness: 0.5, maxNear: 8 }],
+    Mahmuz: [{ name: 'kaya' }, { rough: 0.6, openness: 0.55, maxNear: 6 }],
+    İskele: [null, { rough: 0.3, openness: 0.5, maxNear: 14 }]
+};
+const yapiUyumu = (ad, kind) => { const y = YAPI[kind]; return y ? habitatFit(ad, y[1], y[0]) : 1; };
+/** Secilen balik icin meranin uygunluk puani: genel av puani ile turun kosul ve yer uyumu puaninin ortalamasi. Tahmindir, balik sayimi degildir. */
+function turPuani(x, ad) {
+    const f = x.fish.find(f => f.name === ad && !f.closed);
+    if (!f || x.old || x.plan.score === null) return null;
+    const tur = Math.max(0, Math.min(95, f.score + (yapiUyumu(ad, x.p.kind) - 1) * 70));
+    return { f, val: Math.max(0, Math.min(99, Math.round((x.plan.score + tur) / 2))) };
+}
+/** Bolgede av yasagi olmayan turler, en iyi meradaki puana gore. */
+function turlar() {
+    const m = new Map();
+    for (const x of snapshot()?.items || []) for (const f of x.fish) { const t = turPuani(x, f.name); if (t) m.set(f.name, Math.max(m.get(f.name) || 0, t.val)); }
+    return [...m].sort((a, b) => b[1] - a[1]);
+}
+const turSirasi = ad => (snapshot()?.items || []).map(x => ({ x, t: turPuani(x, ad) })).filter(o => o.t).sort((a, b) => b.t.val - a.t.val);
+function siralama() {
+    const rows = turSirasi(tur).map(({ x, t }, i) => `<button type="button" class="satir yer" ${mera.attr(x.p, x.date)}><span><b>${i + 1}. ${esc(x.p.name)}</b><small>${x.p.km.toFixed(1)} km · en iyi saat ${esc(t.f.from.slice(11, 16))}–${esc(t.f.to.slice(11, 16))}${x.plan.allUnsafe ? ' · güvenli saat yok' : ''}</small></span><span class="pill ${grade(t.val)[1]}"><b>${t.val}</b> ${grade(t.val)[0]}</span><i class="ok-isareti" aria-hidden="true">›</i></button>`).join('');
+    katman.open('tur-sira', 'alt', `${tur} için meralar`, `${katman.bar(`${esc(tur)} için en uygun meralar`)}${rows ? `<h3 class="grup-ad">${snapshot()?.day ? 'Yarın' : 'Bugün'}</h3><div class="grup">${rows}</div>` : '<p class="mute">Bu balık için puanlanmış mera yok.</p>'}<p class="mute">Puan; hava, deniz, su sıcaklığı, mevsim, günün saati ve yerin cinsinden (burun, mendirek, iskele) hesaplanan uygunluk tahminidir, balığın orada olduğunu ölçmez. Haritadaki iğnelerde de bu puan görünür.</p>`);
+}
+
 const KIND = { pier: 'İskele', breakwater: 'Mendirek', groyne: 'Mahmuz', cape: 'Burun', fishing: 'Olta yeri' };
 const count = (n = 0, word = 'mera') => { const el = $('#harita-sayi'); if (el) el.textContent = n ? `${n.toLocaleString('tr-TR')} ${word}` : 'Simgeler kapalı'; };
 let summary = null;
@@ -150,8 +180,8 @@ async function drawPins() {
     await loadRegion(c.lat, c.lng).catch(() => null);
     if (!pinsOn || map.getZoom() < 10) return;
     const b = map.getBounds();
-    const scored = (snapshot()?.items || []).filter(x => b.contains([x.p.lat, x.p.lon]));
-    const extra = structuresIn(b.getSouth(), b.getWest(), b.getNorth(), b.getEast())
+    const scored = (snapshot()?.items || []).filter(x => b.contains([x.p.lat, x.p.lon]) && (!tur || turPuani(x, tur)));
+    const extra = tur ? [] : structuresIn(b.getSouth(), b.getWest(), b.getNorth(), b.getEast())
         .filter(x => KIND[x.k] && !scored.some(s => distanceKm(s.p.lat, s.p.lon, x.a, x.o) < 0.25))
         .sort((x, y) => Boolean(y.n) - Boolean(x.n)).slice(0, map.getZoom() >= 13 ? 80 : 30);
     pins.clearLayers();
@@ -161,7 +191,7 @@ async function drawPins() {
             .on('click', () => hareket.open(map, { ...p, pin: true, known: true }, () => menuAt(p.lat, p.lon, p.name))).addTo(pins);
     };
     extra.forEach(x => add({ lat: x.a, lon: x.o, name: x.n || KIND[x.k] || 'Kıyı yeri', kind: KIND[x.k] || 'Kıyı yeri', water: 'tuzlu' }));
-    scored.forEach(x => add(x.p, x));
+    scored.forEach(x => { const t = tur && turPuani(x, tur); add(x.p, t ? { ...x, fish: [{ ...t.f, score: t.val }], plan: { ...x.plan, score: t.val } } : x); });
     count(extra.length + scored.length, 'mera');
 }
 function scoreChip() {
@@ -216,7 +246,7 @@ export async function render(root, params = {}) {
             <form class="row search" data-form="search" hidden><input name="q" placeholder="Yer ara (ör. Karabiga)" aria-label="Yer ara"><button class="btn primary">Ara</button></form>
             <div id="results" class="chips"></div>
             ${params.pick ? '<p class="banner warn">Plan için haritada bir noktaya dokunun.</p>' : ''}${scoreChip()}</div>
-        <div class="h-sol"><button type="button" class="cam" data-act="layers" aria-expanded="${panel}">${simge('katman', 20)} Katmanlar</button><button type="button" class="cam" data-act="explore">${simge('hedef', 20)} Bu kıyıyı tara</button><span class="cam"><i class="nokta"></i><span id="harita-sayi">Meralar yükleniyor</span></span></div>
+        <div class="h-sol"><button type="button" class="cam${tur ? ' secili' : ''}" data-act="balik" aria-expanded="${balikPanel}">${simge('balik', 20)} ${tur ? esc(tur) : 'Balıklar'}</button><button type="button" class="cam" data-act="layers" aria-expanded="${panel}">${simge('katman', 20)} Katmanlar</button><button type="button" class="cam" data-act="explore">${simge('hedef', 20)} Bu kıyıyı tara</button><span class="cam"><i class="nokta"></i><span id="harita-sayi">Meralar yükleniyor</span></span></div>
         <div class="yuzen">
             <button type="button" class="yuvarlak" data-act="find" aria-label="Haritada yer ara">${simge('ara')}</button>
             <button type="button" class="yuvarlak" data-act="best" aria-label="En iyi meralar">${simge('rozet')}</button>
@@ -224,7 +254,8 @@ export async function render(root, params = {}) {
             <button type="button" class="yuvarlak" data-act="addpoint" aria-label="Haritanın ortasına nokta ekle">${simge('arti')}</button>
             <button type="button" class="yuvarlak vurgulu" data-act="locate" aria-label="Konumum">${simge('hedef')}</button></div>
         <div class="katman-panel" ${panel ? '' : 'hidden'}><button type="button" class="x-kapat" aria-label="Kapat" data-act="layers">✕</button><p class="katman-ad">Harita katmanları</p><div class="secici"><div class="chips"><button type="button" class="chip ${base === 'uydu' ? 'on' : ''}" data-act="base" data-v="uydu">Uydu</button><button type="button" class="chip ${base === 'harita' ? 'on' : ''}" data-act="base" data-v="harita">Harita</button></div></div>
-            <div class="grup">${tick('pins', pinsOn, 'Meralar')}${tick('marks', seaOn, 'Deniz işaretleri')}${tick('radar', Boolean(radar), 'Yağış radarı')}${tick('wind', windOn, 'Rüzgar okları')}</div></div></div>`;
+            <div class="grup">${tick('pins', pinsOn, 'Meralar')}${tick('marks', seaOn, 'Deniz işaretleri')}${tick('radar', Boolean(radar), 'Yağış radarı')}${tick('wind', windOn, 'Rüzgar okları')}</div></div>
+        <div class="katman-panel balik-panel" ${balikPanel ? '' : 'hidden'}></div></div>`;
     ensureMap();
     $('#map-slot').append(host);
     drawMarks();
@@ -273,7 +304,32 @@ export const actions = {
         const radius = Math.min(25, Math.max(3, Math.round(map.distance(c, [c.lat, map.getBounds().getEast()]) * 1.1 / 1000)));
         app.go('kesif', { area: { lat: c.lat, lon: c.lng, name: area && map.distance(c, [area.lat, area.lon]) < 3000 ? area.name : 'Haritada seçilen alan' }, radius, run: true });
     },
-    layers: (v, root) => { panel = !panel; root.querySelector('.katman-panel').hidden = !panel; root.querySelector('[data-act=layers]').setAttribute('aria-expanded', panel); },
+    balik: (v, root) => {
+        balikPanel = !balikPanel;
+        const box = root.querySelector('.balik-panel');
+        box.hidden = !balikPanel;
+        root.querySelector('[data-act=balik]').setAttribute('aria-expanded', balikPanel);
+        if (!balikPanel) return;
+        if (panel) actions.layers(v, root);
+        const list = turlar();
+        box.innerHTML = `<button type="button" class="x-kapat" aria-label="Kapat" data-act="balik">✕</button><p class="katman-ad">Balığa göre meralar</p>${list.length
+            ? `<div class="grup balik-liste"><button type="button" class="satir" data-act="tur" data-v="" aria-pressed="${!tur}"><span><b>Tüm balıklar</b><small>genel av puanı</small></span></button>${list.map(([ad, val]) => `<button type="button" class="satir" data-act="tur" data-v="${esc(ad)}" aria-pressed="${tur === ad}"><span><b>${esc(ad)}</b><small>en iyi merada</small></span><span class="pill ${grade(val)[1]}"><b>${val}</b></span></button>`).join('')}</div>`
+            : '<p class="mute">Bölgenizin meraları henüz hesaplanmadı. Önce Bugün ekranını açın, sonra tekrar deneyin.</p>'}`;
+    },
+    tur: (v, root) => {
+        tur = v;
+        actions.balik(v, root);
+        const b = root.querySelector('[data-act=balik]');
+        b.classList.toggle('secili', Boolean(tur));
+        b.innerHTML = `${simge('balik', 20)} ${tur ? esc(tur) : 'Balıklar'}`;
+        drawPins();
+        if (!tur) return;
+        // Puanli meralar ekrana sigar, sonra sira listesi acilir.
+        const at = turSirasi(tur).map(o => [o.x.p.lat, o.x.p.lon]);
+        if (at.length) { moved = true; map.fitBounds(at, { maxZoom: 13, paddingTopLeft: [20, 90], paddingBottomRight: [70, 90] }); }
+        siralama();
+    },
+    layers: (v, root) => { if (balikPanel && !panel) actions.balik(v, root); panel = !panel; root.querySelector('.katman-panel').hidden = !panel; root.querySelector('[data-act=layers]').setAttribute('aria-expanded', panel); },
     base: (v, root) => { bases[base].remove(); base = v; bases[v].addTo(map); if (seaOn) bases.deniz.remove().addTo(map); root.querySelectorAll('[data-act=base]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); },
     marks: (v, root) => { seaOn = !seaOn; if (seaOn) bases.deniz.addTo(map); else bases.deniz.remove(); press(root, 'marks', seaOn); },
     find: (v, root) => { const f = root.querySelector('.h-ust form'); f.hidden = !f.hidden; if (f.hidden) $('#results').innerHTML = ''; else f.q.focus(); },
