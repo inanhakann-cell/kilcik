@@ -22,7 +22,7 @@ const fold = t => t.toLocaleLowerCase('tr-TR').replace(/[çğıöşüâîû]/g, 
 
 export function drawer() {
     const rank = progress(app.state.catches);
-    katman.open('yan-menu', 'yan', 'Menü', `<button type="button" class="kimlik" data-nav="rozet">${face(56)}<span><b>${rank.rank}</b><small>${rank.days} av günü</small></span></button>
+    katman.open('yan-menu', 'yan', 'Menü', `<button type="button" class="x-kapat" aria-label="Kapat" data-kapat>✕</button><button type="button" class="kimlik" data-nav="rozet">${face(56)}<span><b>${rank.rank}</b><small>${rank.days} av günü</small></span></button>
         ${GROUPS.map(([title, rows]) => grup(title, rows.filter(([v]) => v !== 'rozet').map(([v, icon, name]) => satir(`data-nav="${v}"`, icon, name)).join(''))).join('')}
         ${grup('Uygulama', satir('data-nav="daha"', 'zil', 'Bildirim, görünüm, paylaşım') + satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek') + '<a class="satir" href="kilavuz.html">' + simge('kitap') + '<span><b>Kullanım kılavuzu</b></span><i class="ok-isareti" aria-hidden="true">›</i></a>')}`);
 }

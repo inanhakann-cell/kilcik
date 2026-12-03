@@ -10,6 +10,13 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 57, date: '03.12.2026', title: 'Her pencerede kapat düğmesi',
+        items: [
+            'Harita katmanları paneli artık sağ üstteki ✕ ile ya da haritaya dokununca kapanıyor.',
+            'Menü, güncelleme notu, bildirim soruları ve yönlendirme ekranına da ✕ eklendi.'
+        ]
+    },
+    {
         v: 56, date: '03.12.2026', title: 'Güncellemeler hemen gelir',
         items: [
             'Uygulama öne her geldiğinde yeni sürümü arar; ana ekrandaki iPhone uygulaması da güncellemeyi kaçırmaz.',
@@ -245,13 +252,13 @@ export function open() {
     box.id = 'news';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Güncelleme notu');
-    box.innerHTML = `<div class="sheet">${face(72)}<h1>Uygulama güncellendi</h1><p class="mute">Sürüm ${latest.v} · ${latest.date}</p>
+    box.innerHTML = `<button type="button" class="x-kapat" aria-label="Kapat">✕</button><div class="sheet">${face(72)}<h1>Uygulama güncellendi</h1><p class="mute">Sürüm ${latest.v} · ${latest.date}</p>
         <section class="card"><h2>${esc(latest.title)}</h2><ul>${latest.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>
         <p class="mute">Kayıtlarınız olduğu gibi duruyor.</p>
         <button type="button" class="btn primary big">Tamam</button><a class="btn big" href="kilavuz.html">Kullanım kılavuzu</a></div>`;
     // Kapatilana veya kilavuz acilana kadar okunmamis sayilir.
     box.addEventListener('click', e => {
-        if (!e.target.closest('.btn')) return;
+        if (!e.target.closest('.btn, .x-kapat')) return;
         markSeen();
         box.remove();
     });

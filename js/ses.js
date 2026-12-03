@@ -61,7 +61,7 @@ export function ask() {
     box.id = 'ask';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Bildirim sesi');
-    box.innerHTML = `<div class="sheet"><h1>Bildirimlerde kalama sesi olsun mu?</h1>
+    box.innerHTML = `<button type="button" class="x-kapat" aria-label="Kapat" data-answer="no">✕</button><div class="sheet"><h1>Bildirimlerde kalama sesi olsun mu?</h1>
         <section class="card">${inApp() ? '<p>Av bildirimleri 3 saniyelik kalama sesiyle gelir.</p>'
             : `<p>Bildirime dokununca ve uygulama açıkken bildirim gelince 3 saniyelik kalama sesi çalar.</p>
         <p class="mute">Uygulama kapalıyken bildirimin geldiği anda telefonun kendi sesi duyulur.</p>`}</section>

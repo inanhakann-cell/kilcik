@@ -383,3 +383,5 @@ details.card>*:not(summary){max-width:calc(100% - 32px)}
 @media (max-width:899px) and (min-height:501px){.balon{top:calc(74px + var(--sat));padding:8px 14px}}
 .isi.genis{flex-wrap:wrap}.isi.genis span{flex:1;min-width:120px}.isi.genis small{white-space:normal}
 body.dinlen :is(.deniz,.firtina,.suluk,.maskot),body.dinlen :is(.deniz,.firtina,.maskot) *,body.dinlen .suluk::before,body.dinlen .kume b{animation-play-state:paused!important}
+/* Her pencerede sag ustte kapatma (X) dugmesi */
+.x-kapat{position:absolute;top:8px;right:8px;z-index:3;width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:1rem;line-height:1;cursor:pointer}.katman-panel .katman-ad{padding-right:44px}#news>.x-kapat,#ask>.x-kapat,#guide>.x-kapat{position:fixed;top:calc(12px + var(--sat));right:max(12px,env(safe-area-inset-right))}#news .sheet>:first-child,#ask .sheet>h1{margin-right:44px}#guide>.x-kapat{background:#ffffff1f;border-color:#ffffff33;color:#fff}.katman.yan .x-kapat{top:calc(12px + var(--sat));right:10px}.katman.yan .kimlik{padding-right:48px}

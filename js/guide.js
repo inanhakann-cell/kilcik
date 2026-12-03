@@ -36,12 +36,12 @@ export function open(lat, lon, name) {
     box.id = 'guide';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Noktaya yönlendirme');
-    box.innerHTML = `<p class="mute">Noktaya yönlendirme</p><h1>${esc(name || 'Seçilen nokta')}</h1><p class="mono">${lat.toFixed(5)}, ${lon.toFixed(5)}</p>${nearLine(lat, lon)}
+    box.innerHTML = `<button type="button" class="x-kapat" aria-label="Kapat" data-guide-close>✕</button><p class="mute">Noktaya yönlendirme</p><h1>${esc(name || 'Seçilen nokta')}</h1><p class="mono">${lat.toFixed(5)}, ${lon.toFixed(5)}</p>${nearLine(lat, lon)}
         <div class="needle" hidden>↑</div><p class="far">Konum aranıyor…</p><p class="way"></p><p class="mute acc"></p>
         <div class="sea">${islandWarning(lat, lon)}</div>
         <p class="warn">Kuş uçuşu yöndür; yol, kayalık, özel mülk ve yasak alanları göstermez.</p>
         <div class="row wrap"><a class="btn route" href="${mapsUrl(lat, lon)}" target="_blank" rel="noopener">Yol tarifi</a><button class="btn primary" data-guide-close>Kapat</button></div>`;
-    box.querySelector('[data-guide-close]').addEventListener('click', () => history.back());
+    box.querySelectorAll('[data-guide-close]').forEach(b => b.addEventListener('click', () => history.back()));
     document.body.append(box);
     history.pushState({ ...history.state, guide: true }, '');
     const set = (cls, text) => { box.querySelector(cls).textContent = text; };

@@ -136,7 +136,7 @@ export function prompt() {
     box.id = 'ask';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Bildirim izni');
-    box.innerHTML = `<div class="sheet"><h1>Balık günü gelince haber verelim mi?</h1>
+    box.innerHTML = `<button type="button" class="x-kapat" aria-label="Kapat" data-answer="no">✕</button><div class="sheet"><h1>Balık günü gelince haber verelim mi?</h1>
         <section class="card"><p>Yarın balığa değerse akşam 19:00’da saatini ve sebeplerini bildirim olarak göndeririz. En fazla günde bir.</p>
         <p class="mute">Sunucuya yalnızca bildirim adresi, bölgenin yaklaşık konumu, hedef balık ve ayar gider.</p></section>
         <button type="button" class="btn primary big" data-answer="yes">İzin ver</button>

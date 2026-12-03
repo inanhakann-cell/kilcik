@@ -45,7 +45,8 @@ function ensureMap() {
     windLayer = L.layerGroup().addTo(map);
     pins = L.layerGroup().addTo(map);
     map.on('moveend', () => { clearTimeout(pinTimer); pinTimer = setTimeout(drawPins, 350); });
-    map.on('click', e => select(e.latlng.lat, e.latlng.wrap().lng));
+    // Katman paneli aciksa haritaya dokunmak once paneli kapatir.
+    map.on('click', e => { const x = document.querySelector('.katman-panel:not([hidden]) .x-kapat'); if (x) return x.click(); select(e.latlng.lat, e.latlng.wrap().lng); });
     // Yarida kalan kaydirma balonun kapatma dugmesini ekran disinda birakmasin.
     map.on('popupopen', e => [450, 1100].forEach(ms => setTimeout(() => {
         const el = e.popup.getElement();
@@ -222,7 +223,7 @@ export async function render(root, params = {}) {
             <button type="button" class="yuvarlak" data-act="all" aria-label="Bütün kıyılar">${simge('mera')}</button>
             <button type="button" class="yuvarlak" data-act="addpoint" aria-label="Haritanın ortasına nokta ekle">${simge('arti')}</button>
             <button type="button" class="yuvarlak vurgulu" data-act="locate" aria-label="Konumum">${simge('hedef')}</button></div>
-        <div class="katman-panel" ${panel ? '' : 'hidden'}><p class="katman-ad">Harita katmanları</p><div class="secici"><div class="chips"><button type="button" class="chip ${base === 'uydu' ? 'on' : ''}" data-act="base" data-v="uydu">Uydu</button><button type="button" class="chip ${base === 'harita' ? 'on' : ''}" data-act="base" data-v="harita">Harita</button></div></div>
+        <div class="katman-panel" ${panel ? '' : 'hidden'}><button type="button" class="x-kapat" aria-label="Kapat" data-act="layers">✕</button><p class="katman-ad">Harita katmanları</p><div class="secici"><div class="chips"><button type="button" class="chip ${base === 'uydu' ? 'on' : ''}" data-act="base" data-v="uydu">Uydu</button><button type="button" class="chip ${base === 'harita' ? 'on' : ''}" data-act="base" data-v="harita">Harita</button></div></div>
             <div class="grup">${tick('pins', pinsOn, 'Meralar')}${tick('marks', seaOn, 'Deniz işaretleri')}${tick('radar', Boolean(radar), 'Yağış radarı')}${tick('wind', windOn, 'Rüzgar okları')}</div></div></div>`;
     ensureMap();
     $('#map-slot').append(host);
