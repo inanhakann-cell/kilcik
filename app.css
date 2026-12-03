@@ -446,18 +446,8 @@ body.dinlen :is(.deniz,.firtina,.suluk,.maskot),body.dinlen :is(.deniz,.firtina,
 .ihtimal em{font-style:normal;text-align:right}
 @keyframes cubuk-yan{from{transform:scaleX(0)}}
 .en-iyi ol{margin:4px 0;padding-left:20px}.en-iyi li.ilk b{color:var(--brand)}
-.kesit{background:#07142a;border:1px solid var(--line);border-radius:14px;padding:8px;margin:6px 0 10px}
-.kesit svg{display:block;width:100%;height:auto}
-.kesit .etiket{fill:var(--text);font-size:12px}
-.kesit .ikon{fill:#fff}
-.kesit .yeni path[pathLength],.kesit .yeni ellipse[pathLength]{stroke-dasharray:1;stroke-dashoffset:1;animation:ciz 1.3s .15s ease-in-out forwards}
-.kesit .yeni>:not([pathLength]){animation:belir .5s .3s both}
-.kesit .isaret{animation:nabiz 1.2s .9s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes ciz{to{stroke-dashoffset:0}}
-@keyframes nabiz{0%{opacity:0;transform:scale(.6)}40%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
-.kesit-yazi{min-height:2.9em;margin:6px 4px;font-size:.9rem}
-.kesit-alt{display:flex;gap:8px;align-items:center}.kesit-alt .btn{flex:1}.kesit-sayac{color:var(--mute);font-size:.8rem;min-width:40px;text-align:right}
-@media (prefers-reduced-motion:reduce){.kesit .yeni path,.kesit .yeni ellipse,.kesit .isaret,.ihtimal b i{animation:none!important;stroke-dashoffset:0}}
+.dugum-foto{margin:6px 0 10px}.dugum-foto img{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;border-radius:12px;background:#fff}.dugum-foto figcaption{font-size:.85rem;margin-top:4px}
+@media (prefers-reduced-motion:reduce){.ihtimal b i{animation:none!important}}
 .duyuru-kutu{margin-top:14px;padding:12px;border:1px dashed var(--brand);border-radius:14px;background:#ffc83d0d}
 .duyuru-kutu label{display:block;margin:6px 0}.duyuru-kutu input,.duyuru-kutu textarea{width:100%;box-sizing:border-box}
 #yonetici-kodu{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:all}

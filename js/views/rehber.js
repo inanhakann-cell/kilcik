@@ -7,8 +7,18 @@
 import { SPECIES } from '../species.js';
 import { esc, opened, fold } from '../ui.js';
 import { RENK, SAHTE, YER, YERDE, geceMi, turOnerisi, ayinEnIyisi } from '../sahte.js';
-import { dugumKesit, takimKesit, kesitKomut, kesitHazirla } from '../kesit.js';
 
+// Gercek dugum fotograflari: Wikimedia Commons, serbest lisansli (kaynak satiri gorselin altinda).
+const FOTO = {
+    clinch: ['Geliştirilmiş clinch (bitmiş hâli)', 'Der Barbar, CC BY-SA 4.0'],
+    palomar: ['Palomar adım adım', 'Vaughan Pratt, CC BY-SA 3.0'],
+    uni: ['Uni düğümü adım adım (tek taraf; çift uni her iki uca yapılır)', 'Snapper G, CC BY-SA 3.0'],
+    loop: ['Cerrah ilmeği', 'LadyofHats, kamu malı'],
+    free: ['Kaymayan serbest ilmek (Rapala) adım adım', 'Der Barbar, CC BY-SA 4.0']
+};
+const YT = { clinch: 'improved clinch knot', palomar: 'palomar knot', uni: 'double uni knot', loop: 'surgeons loop knot', free: 'rapala loop knot' };
+const foto = id => `<figure class="dugum-foto"><img src="img/dugum/${id}.jpg" alt="${esc(FOTO[id][0])}" loading="lazy"><figcaption>${esc(FOTO[id][0])} · <span class="mute">Görsel: ${esc(FOTO[id][1])}, Wikimedia Commons</span></figcaption></figure>
+    <p><a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(YT[id] + ' fishing')}" target="_blank" rel="noopener">▶ YouTube'da videosunu izle</a></p>`;
 const KNOTS = {
     clinch: ['Geliştirilmiş clinch', 'Misinayı fırdöndüye veya iğne gözüne bağlamak', ['Ucu halkadan geçirin.', 'Serbest ucu ana misinanın etrafına 5–7 tur sarın.', 'Ucu halkanın hemen yanındaki ilk ilmekten geçirin.', 'Sonra az önce oluşan büyük ilmekten geçirin.', 'Düğümü ıslatın, ana misinadan yavaşça sıkın, fazlayı kesin.']],
     palomar: ['Palomar', 'İp misinayı halkaya bağlamak', ['Misinanın ucunu ikiye katlayın.', 'Katlı ucu halkadan geçirin.', 'Katlı uçla gevşek bir basit düğüm atın.', 'Fırdöndü veya sahteyi katlı ilmeğin içinden geçirin.', 'Islatın, iki ucu birlikte çekip sıkın.']],
@@ -83,10 +93,9 @@ export function render(root, params = {}) {
     ${ust}
     <h3>Nerede hangi sahte?</h3>${yerler}
     <p class="mute">Genel kural: berrak su ve güneşte doğal renk (sardalya, gümüş); bulanık suda parlak renk; gecede koyu silüet veya fosforlu.</p>
-    <h3>Takımlar</h3>${rigs.length ? rigs.map(r => fold(`rig-${r.id}`, r.ad, `${takimKesit(r.id, r.chain, r.tip)}<ol>${r.chain.map(c => `<li>${esc(c)}</li>`).join('')}</ol><p class="mute">Sırayla, kamıştan yeme doğru.</p><p>${esc(r.tip)}</p><p class="mute">Düğümler: ${r.knots.map(k => esc(KNOTS[k][0])).join(', ')}</p>`, open)).join('') : '<section class="card">Bu tür için hazır takım anlatımı yok.</section>'}
-    <h3>Düğümler</h3>${Object.entries(KNOTS).map(([id, [name, use, steps]]) => fold(`knot-${id}`, `${name} — ${use}`, `${dugumKesit(id, steps)}<ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`, open)).join('')}
-    <p class="mute">İhtimaller ölçüm değildir; kıyı avcılarının yaygın tecrübesine dayanan göreli tahmindir. Ölçüler başlangıç değeridir; kamışınızın atış ağırlığına uyun. Her düğümü ava çıkmadan önce çekerek sınayın. Çizimler şemadır.</p>`;
-    kesitHazirla(root);
+    <h3>Takımlar</h3>${rigs.length ? rigs.map(r => fold(`rig-${r.id}`, r.ad, `<ol>${r.chain.map(c => `<li>${esc(c)}</li>`).join('')}</ol><p class="mute">Sırayla, kamıştan yeme doğru.</p><p>${esc(r.tip)}</p><p class="mute">Düğümler: ${r.knots.map(k => esc(KNOTS[k][0])).join(', ')}</p>`, open)).join('') : '<section class="card">Bu tür için hazır takım anlatımı yok.</section>'}
+    <h3>Düğümler</h3>${Object.entries(KNOTS).map(([id, [name, use, steps]]) => fold(`knot-${id}`, `${name} — ${use}`, `${foto(id)}<ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`, open)).join('')}
+    <p class="mute">İhtimaller ölçüm değildir; kıyı avcılarının yaygın tecrübesine dayanan göreli tahmindir. Ölçüler başlangıç değeridir; kamışınızın atış ağırlığına uyun. Her düğümü ava çıkmadan önce çekerek sınayın.</p>`;
 }
 
 export function change(field, value, root) {
@@ -94,6 +103,5 @@ export function change(field, value, root) {
 }
 
 export const actions = {
-    vakit: (v, root) => { vakit = v; render(root); },
-    kesit: v => kesitKomut(v)
+    vakit: (v, root) => { vakit = v; render(root); }
 };

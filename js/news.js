@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 65, date: '03.12.2026', title: 'Düğümlerde gerçek fotoğraflar',
+        items: ['Düğüm çizimleri kaldırıldı; yerine gerçek, adım adım fotoğraflar geldi.', 'Her düğümde “YouTube’da videosunu izle” düğmesi var.']
+    },
+    {
         v: 62, date: '03.12.2026', title: 'Daha güzel bildirimler',
         items: ['Bildirimler yenilendi: durum çubuğunda balık simgesi, duyurularda büyük KILÇIK afişi ve “Aç” düğmesi (Android).',
                 'Duyuruya dokununca ilgili sayfa doğrudan açılır.']
