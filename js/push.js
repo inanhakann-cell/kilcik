@@ -24,6 +24,19 @@ const soundPart = () => `<h3>Bildirim sesi: kalama (3 sn)</h3>
     <p class="mute">${ses.inApp() ? 'İşaretliyse av bildirimleri kalama sesiyle gelir.' : 'Bildirime dokununca veya uygulama açıkken bildirim gelince çalar. Uygulama kapalıyken bildirim telefonun kendi sesiyle gelir.'}</p>
     <div class="row wrap"><button type="button" class="btn" data-act="pushsound">Sesi dinle</button></div>`;
 
+// Yonetici duyurusu: sunucudaki YONETICI kodu bu cihazin kodu olmali.
+const SAYFA = [['', 'Ana ekran'], ['rehber', 'Sahte, takım ve düğüm'], ['turler', 'Balık rehberi'], ['harita', 'Meralar haritası'], ['hava', 'Hava ve deniz'], ['gunluk', 'Av günlüğü']];
+/** Cihazin yonetici kodu: bildirim adresinin SHA-256 ozetinin ilk 16 hanesi (sunucu da boyle hesaplar). */
+export const adminCode = async endpoint => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+const duyuruPart = () => `<section class="duyuru-kutu"><h3>📣 Duyuru gönder (yalnız sizde görünür)</h3>
+    <label>Başlık<input id="duyuru-baslik" maxlength="80" placeholder="Örn. Yeni: hangi sahte, hangi renk? 🎣"></label>
+    <label>Metin<textarea id="duyuru-metin" maxlength="300" rows="3" placeholder="Kısa ve net yazın."></textarea></label>
+    <label>Dokununca açılacak sayfa<select id="duyuru-sayfa">${SAYFA.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
+    <div class="row wrap"><button type="button" class="btn primary" data-act="duyurugonder">Herkese gönder</button></div>
+    <p class="mute">Bildirim izni verenlerin hepsine en geç 10 dakikada bir kez gider. Günde bir duyuru sözü için aynı gün ikincisinde ayrıca sorulur.</p></section>`;
+// Sunucu cihazi tanimiyorsa yalniz kod satiri (kurulum icin; yalniz gizli yonetici modunda).
+const kodPart = k => `<p class="mute">Cihaz kodu: <b id="yonetici-kodu">${k}</b> <button type="button" class="btn" data-act="kodkopyala">Kopyala</button></p>`;
+
 export const post = async (path, body) => {
     const res = await fetch(`${SERVER}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const out = await res.json().catch(() => ({}));
@@ -68,7 +81,29 @@ export async function paint(root) {
         ${on && !hint ? `<label class="check"><input type="checkbox" data-field="pushfollow" ${on.follow ? 'checked' : ''}> Bildirim bölgesi bulunduğum yeri izlesin</label>
         <p class="mute">Açıksa, uygulamayı başka bir yerde açtığınızda yeni bölgenin yaklaşık konumu sunucuya gönderilir.</p>` : ''}
         <p class="mute">Sunucuya yalnızca bildirim adresi, bölgenin yaklaşık konumu, hedef balık ve bu ayar gider. “İzin verme (kapat)” fırtına nöbetini, mera bildirimlerini ve yakın uyarısı kodunuzu da kapatır.</p>
-        ${soundPart()}`;
+        ${soundPart()}
+        ${on && yonetici() ? '<div id="duyuru-yer"></div>' : ''}`;
+    const yer = box.querySelector('#duyuru-yer');
+    if (yer) current().then(async sub => {
+        if (!sub) return;
+        const { yonetici: tanidik } = await post('/yonetici-mi', { endpoint: sub.endpoint });
+        yer.innerHTML = tanidik ? duyuruPart() : kodPart(await adminCode(sub.endpoint));
+    }).catch(() => {});
+}
+async function duyuruGonder(zorla = false) {
+    const title = document.getElementById('duyuru-baslik').value.trim(), body = document.getElementById('duyuru-metin').value.trim(), git = document.getElementById('duyuru-sayfa').value;
+    if (!title) return toast('Başlık yazın.', 'bad');
+    if (!zorla && !confirm(`Herkese gönderilsin mi?\n\n${title}\n${body}`)) return;
+    try {
+        const sub = await current();
+        if (!sub) throw new Error('Önce bildirimlere izin verin.');
+        await post('/duyuru-gonder', { endpoint: sub.endpoint, title, body, git, zorla });
+        document.getElementById('duyuru-baslik').value = ''; document.getElementById('duyuru-metin').value = '';
+        toast('Duyuru sıraya girdi; en geç 10 dakikada herkese gider.', 'ok');
+    } catch (err) {
+        if (/bugün zaten/.test(err.message) && confirm('Bugün zaten bir duyuru gitti. Bildirim izni “günde en fazla bir” sözüyle alındı. Yine de gönderilsin mi?')) return duyuruGonder(true);
+        toast(/yetkisiz/.test(err.message) ? 'Bu cihaz yönetici olarak tanımlı değil. Yönetici kodunu Claude’a iletin.' : `Gönderilemedi: ${err.message}`, 'bad');
+    }
 }
 
 export async function change(field, root) {
@@ -169,6 +204,12 @@ export const actions = {
         try { if (acik) localStorage.setItem(YON, '1'); else localStorage.removeItem(YON); } catch { return toast('Bu tarayıcıda ayar saklanamıyor.', 'bad'); }
         toast(acik ? 'Yönetici modu açıldı.' : 'Yönetici modu kapandı.', 'ok');
         paint(root);
+    },
+    duyurugonder: () => duyuruGonder(),
+    kodkopyala: async () => {
+        const k = document.getElementById('yonetici-kodu')?.textContent || '';
+        if (!/^[0-9a-f]{16}$/.test(k)) return toast('Kod henüz hazır değil.', 'bad');
+        try { await navigator.clipboard.writeText(k); toast('Kod kopyalandı.', 'ok'); } catch { toast(`Kod: ${k}`, 'ok'); }
     },
     pushlevel: (v, root) => { level = v; paint(root); },
     pushon: async (v, root) => { await subscribe(level); paint(root); },

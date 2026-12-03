@@ -458,3 +458,7 @@ body.dinlen :is(.deniz,.firtina,.suluk,.maskot),body.dinlen :is(.deniz,.firtina,
 .kesit-yazi{min-height:2.9em;margin:6px 4px;font-size:.9rem}
 .kesit-alt{display:flex;gap:8px;align-items:center}.kesit-alt .btn{flex:1}.kesit-sayac{color:var(--mute);font-size:.8rem;min-width:40px;text-align:right}
 @media (prefers-reduced-motion:reduce){.kesit .yeni path,.kesit .yeni ellipse,.kesit .isaret,.ihtimal b i{animation:none!important;stroke-dashoffset:0}}
+.duyuru-kutu{margin-top:14px;padding:12px;border:1px dashed var(--brand);border-radius:14px;background:#ffc83d0d}
+.duyuru-kutu label{display:block;margin:6px 0}.duyuru-kutu input,.duyuru-kutu textarea{width:100%;box-sizing:border-box}
+#yonetici-kodu{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:all}
+.duyuru-kutu textarea{font:inherit}
