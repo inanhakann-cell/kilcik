@@ -10,6 +10,11 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 62, date: '03.12.2026', title: 'Daha güzel bildirimler',
+        items: ['Bildirimler yenilendi: durum çubuğunda balık simgesi, duyurularda büyük KILÇIK afişi ve “Aç” düğmesi (Android).',
+                'Duyuruya dokununca ilgili sayfa doğrudan açılır.']
+    },
+    {
         v: 61, date: '03.12.2026', title: 'Sahte, renk ve canlandırmalı düğümler',
         items: ['Menü → Sahte, takım ve düğüm: her balık için sahte, silikon ve yem önerisi; renkleri çizimle.',
                 'Gündüz ve gece ayrı ihtimal; en çok iş yapan sahte işaretli. Bu ayın en iyileri ve “nerede hangi sahte” rehberi.',
