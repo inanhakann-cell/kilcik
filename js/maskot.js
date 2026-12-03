@@ -117,7 +117,29 @@ export const scene = () => `<div class="sahne">${seascape(400, 300, { ...nowLook
 const hello = h => (h < 5 ? 'Gece avcısı, hoş geldin!' : h < 11 ? 'Günaydın reis!' : h < 17 ? 'Hoş geldin reis!' : h < 22 ? 'İyi akşamlar reis!' : 'Gece avcısı, hoş geldin!');
 export const greeting = () => hello(new Date().getHours());
 
-const LINES = ['Çayını al, denize birlikte bakalım.', 'Oltan hazırsa ben de hazırım.', 'Önce güvenlik, sonra balık.', 'Küçük balığı bırak, büyüsün de gel.', 'Boş dönmek de avdandır; yaz ki öğrenelim.', 'Misinanı kıyıda bırakma, deniz bizim.', 'Acele etme; deniz sabredeni sever.'];
+
+// Gunun sozu: her gun sirayla degisir. Ceviriler KILCIK'indir; kaynagi belirsiz olanlar oyle yazilir.
+// [soz, kim, eser (yil)]
+export const SOZLER = [
+    ['Zaman, içinde balık tuttuğum bir dereden başka bir şey değil.', 'Henry David Thoreau', 'Walden (1854)'],
+    ['Olta balıkçılığı matematiğe benzer: hiçbir zaman tam öğrenilemez.', 'Izaak Walton', 'The Compleat Angler (1653)'],
+    ['Her gün yeni bir gündür. Şanslı olmak iyidir, ama ben işimi tam yapmayı yeğlerim; şans gelince hazır olursun.', 'Ernest Hemingway', 'Yaşlı Adam ve Deniz (1952)'],
+    ['Balıkçılığın büyüsü, zor ama ulaşılabilir olanın peşine düşmektir; bitmeyen bir umut sırasıdır.', 'John Buchan', ''],
+    ['Olta balıkçılığında insanın ruhuna yumuşaklık, zihnine dinginlik veren bir şey vardır.', 'Washington Irving', 'The Sketch Book (1820)'],
+    ['Sabırla koruk helva olur.', 'Türk atasözü', ''],
+    ['İnsan yenilmek için yaratılmamıştır. Yok edilebilir ama yenilmez.', 'Ernest Hemingway', 'Yaşlı Adam ve Deniz (1952)'],
+    ['Balıkçılık, balıktan çok daha fazlasıdır.', 'Herbert Hoover', ''],
+    ['Sakin olmayı öğren.', 'Izaak Walton', 'The Compleat Angler (1653)'],
+    ['Bir insana balık verirsen bir gün doyurursun; balık tutmayı öğretirsen bir ömür.', 'Atasözü', 'kaynağı belirsiz'],
+    ['Tanrılar, balık tutarak geçen saatleri insanın ömründen saymaz.', 'Eski bir söz', 'Babil kaynaklı olarak bilinir'],
+    ['Bizim ailede din ile olta balıkçılığı arasında belirgin bir çizgi yoktu.', 'Norman Maclean', 'Nehrin Ortasından Geçer (1976)']
+];
+/** Bugunun sozu (yerel takvim gunune gore). */
+export function gununSozu(now = new Date()) {
+    const gun = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 0, 1)) / 86400000);
+    return SOZLER[((gun % SOZLER.length) + SOZLER.length) % SOZLER.length];
+}
+const sozHtml = ([soz, kim, eser]) => `<figure class="gunun-sozu"><blockquote>“${esc(soz)}”</blockquote><figcaption><span class="cizgi" aria-hidden="true"></span><b>${esc(kim)}</b>${eser ? `<cite>${esc(eser)}</cite>` : ''}</figcaption></figure>`;
 
 /** Acilis karsilamasi: dokununca hemen, dokunulmazsa kisa surede kapanir. */
 export function intro() {
@@ -128,9 +150,10 @@ export function intro() {
     const box = document.createElement('div');
     box.id = 'intro';
     box.setAttribute('role', 'status');
-    box.innerHTML = `${seascape(400, Math.round(400 * innerHeight / innerWidth), { ...nowLook(), boat: 'buyuk' })}<div class="yazi"><p class="ad">${[...'KILÇIK'].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</p><p class="selam">${esc(greeting())}</p><p class="soz">${esc(LINES[Math.floor(Math.random() * LINES.length)])}</p></div>`;
+    box.innerHTML = `${seascape(400, Math.round(400 * innerHeight / innerWidth), { ...nowLook(), boat: 'buyuk' })}<div class="yazi"><p class="ad">${[...'KILÇIK'].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</p><p class="selam">${esc(greeting())}</p>${sozHtml(gununSozu())}</div>`;
     const close = () => { box.classList.add('git'); setTimeout(() => box.remove(), 300); };
     box.addEventListener('click', close);
     document.body.append(box);
-    setTimeout(close, matchMedia('(prefers-reduced-motion:reduce)').matches ? 1200 : 3000);
+    // Gunun sozu okunabilsin diye biraz daha uzun kalir; dokununca hemen kapanir.
+    setTimeout(close, matchMedia('(prefers-reduced-motion:reduce)').matches ? 3500 : 5200);
 }

@@ -60,6 +60,8 @@ $('#reis').innerHTML = face(46);
 intro();
 
 let depth = 0;   // geri donulebilecek ekran sayisi
+// Alt menu sekmeleri arasinda gecis yatay kayma degil, hafif belirme olur.
+const TAB = ['bugun', 'kesif', 'harita', 'hava', 'gunluk', 'kilcik'];
 const positions = [];
 
 app.go = (name, params = {}, fromHistory = false) => {
@@ -71,7 +73,16 @@ app.go = (name, params = {}, fromHistory = false) => {
     }
     current = next;
     if (current === 'plan' && params.draft) plan.openPlan(params.draft);
+    const onceki = document.querySelector('.view:not([hidden])');
     document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== `view-${current}`; });
+    // Ekran degisince yeni ekran ileri giderken sagdan, geri donerken soldan yumusakca gelir.
+    const yeni = root();
+    if (onceki && onceki !== yeni && current !== 'harita') {
+        const yon = fromHistory ? 'giris-geri' : TAB.includes(current) && TAB.includes(onceki.id.slice(5)) ? 'giris-sekme' : 'giris-ileri';
+        yeni.classList.remove('giris-ileri', 'giris-geri', 'giris-sekme');
+        void yeni.offsetWidth;
+        yeni.classList.add(yon);
+    }
     document.querySelectorAll('[data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === current || (b.dataset.nav === 'daha' && IN_MORE.includes(current)) || (b.matches('nav [data-nav="kesif"]') && IN_SPOTS.includes(current) && PHONE.matches) ? 'page' : 'false'));
     $('#back').hidden = depth === 0;
     $('#baslik').textContent = TITLES[current] || '';

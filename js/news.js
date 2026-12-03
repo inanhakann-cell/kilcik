@@ -10,6 +10,12 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 60, date: '03.12.2026', title: 'Daha akıcı ekranlar ve günün sözü',
+        items: ['Ekranlar arasında yumuşak geçişler; düğmeler dokununca tepki veriyor, puan halkaları dolarak geliyor.',
+                'Mera sayfasındaki saat saat grafiği yenilendi: puanlar ve “şimdi” işareti görünüyor.',
+                'Açılışta her gün değişen bir balıkçılık sözü (Hemingway, Thoreau, Walton…).']
+    },
+    {
         v: 59, date: '03.12.2026', title: 'Balık fotoğrafları ve dip yapısı',
         items: ['Balıklar listesinde her balığın gerçek fotoğrafı ve “Nasıl tanınır?” ipucu var.',
                 'Yeni balıklar: mercan (en az 15 cm), eşkina (en az 35 cm, en fazla 3 adet), minekop (en az 45 cm), kolyoz (en az 18 cm), melanurya ve trakonya (sırt yüzgeci zehirli, çıplak elle tutmayın).',

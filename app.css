@@ -389,3 +389,42 @@ body.dinlen :is(.deniz,.firtina,.suluk,.maskot),body.dinlen :is(.deniz,.firtina,
 .balik-panel{max-height:min(62vh,520px);overflow:auto}.balik-panel .satir[aria-pressed=true]{outline:2px solid var(--brand);outline-offset:-2px}.balik-panel .katman-ad{padding-right:44px}.h-sol .cam.secili{background:var(--brand);color:var(--ink);border-color:var(--brand)}
 /* Balik fotograflari */
 .balik-foto{width:56px;height:40px;object-fit:cover;border-radius:10px;flex:none;margin-right:10px}.balik-kart{margin:0 0 12px;display:grid;gap:8px}.balik-kart img{width:100%;max-height:220px;object-fit:contain;background:#0003;border-radius:16px}.balik-kart figcaption{font-size:.95rem;line-height:1.4}.balik-kart small{display:block;margin-top:4px;opacity:.7}
+
+/* ---- Profesyonel gecisler ve canlandirmalar ---- */
+/* Sayfa gecisi */
+.view.giris-ileri{animation:sayfa-ileri .34s cubic-bezier(.2,.8,.2,1) both}
+.view.giris-geri{animation:sayfa-geri .34s cubic-bezier(.2,.8,.2,1) both}
+.view.giris-sekme{animation:sayfa-sekme .26s ease-out both}
+@keyframes sayfa-ileri{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:none}}
+@keyframes sayfa-geri{from{opacity:0;transform:translate3d(-28px,0,0)}to{opacity:1;transform:none}}
+@keyframes sayfa-sekme{from{opacity:0;transform:translate3d(0,8px,0) scale(.995)}to{opacity:1;transform:none}}
+/* Dokunma tepkisi: basinca hafifce coker */
+.btn,.satir,.chip,.yuvarlak,.cam,.card.window,.hours>*,nav [data-nav]{transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.btn:active,.satir:active,.chip:active,.cam:active,.card.window:active{transform:scale(.97)}
+.yuvarlak:active,nav [data-nav]:active{transform:scale(.92)}
+/* Puan halkasi ve kova sifirdan dolar */
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+.halka,.suluk,.ring{animation:puan-dol 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes puan-dol{from{--p:0}}
+/* Saat seridi */
+.hours{position:relative;height:96px;gap:4px;padding-top:16px;background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),color-mix(in srgb,var(--line) 70%,transparent) calc(25% - 1px) 25%);background-size:100% calc(100% - 17px);background-repeat:no-repeat;background-position:0 16px}
+.hours i{width:64%;max-width:20px;border-radius:7px 7px 3px 3px;transform-origin:bottom;animation:cubuk .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*28ms)}
+.hours i.go{background:linear-gradient(to top,color-mix(in srgb,var(--accent) 55%,transparent),var(--accent))}
+.hours i.caution{background:linear-gradient(to top,color-mix(in srgb,var(--warn) 55%,transparent),var(--warn))}
+.hours i.nogo{background:linear-gradient(to top,color-mix(in srgb,var(--bad) 55%,transparent),var(--bad))}
+@keyframes cubuk{from{transform:scaleY(0);opacity:.3}}
+.hours em{display:none;font-style:normal;font-size:.66rem;font-weight:700;color:var(--mute);margin-bottom:3px;font-variant-numeric:tabular-nums;animation:belir .5s .4s both}
+.hours.etiketli em{display:block}
+.hours .simdi i{box-shadow:0 0 0 2px var(--text)}
+.hours .simdi small{color:var(--text);font-weight:700}
+.hours .simdi small::after{content:' şimdi'}
+.hours>*:active{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.view.giris-ileri,.view.giris-geri,.view.giris-sekme,.halka,.suluk,.hours i,.hours em{animation:none!important}.btn:active,.satir:active,.chip:active,.cam:active,.card.window:active,.yuvarlak:active,nav [data-nav]:active{transform:none}}
+
+/* Gunun sozu (acilis) */
+#intro .gunun-sozu{position:fixed;left:0;right:0;bottom:calc(8vh + env(safe-area-inset-bottom));margin:0 auto;width:min(88vw,420px);box-sizing:border-box;padding:16px 18px 14px;border-radius:18px;background:linear-gradient(160deg,#0b1d33cc,#06131acc);border:1px solid #ffffff1f;box-shadow:0 10px 30px #0006;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-align:left;animation:kalk .7s 1.2s backwards}
+#intro .gunun-sozu blockquote{margin:0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:1.08rem;line-height:1.45;color:#f4f1e8}
+#intro .gunun-sozu figcaption{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;margin-top:10px;color:#f6c344;font-size:.9rem}
+#intro .gunun-sozu .cizgi{grid-row:span 2;width:22px;height:2px;background:#f6c344;border-radius:2px}
+#intro .gunun-sozu b{font-weight:700;letter-spacing:.02em}
+#intro .gunun-sozu cite{grid-column:2;font-style:normal;color:#c9d8ea;font-size:.8rem}
