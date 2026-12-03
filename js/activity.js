@@ -13,7 +13,7 @@ const HABIT = {
     'Levrek': [1, 0.35, 0.95, 0.8, 'dalgali'], 'Lüfer / Çinekop': [1, 0.45, 1, 0.55, 'dalgali'], 'Palamut': [1, 0.65, 0.7, 0.1, ''],
     'İstavrit': [0.65, 0.45, 1, 0.9, 'sakin'], 'Çipura': [0.9, 0.8, 0.75, 0.35, ''], 'Mırmır': [0.6, 0.35, 0.95, 1, ''],
     'Karagöz / Sargoz': [0.95, 0.55, 0.95, 0.6, ''], 'Kalamar': [0.55, 0.15, 1, 0.9, 'sakin'], 'Sübye': [0.7, 0.65, 0.95, 0.5, 'sakin'],
-    'Zargana': [0.65, 1, 0.55, 0.1, 'sakin'], 'Kefal': [0.7, 1, 0.6, 0.15, 'sakin'], 'İzmarit': [0.7, 1, 0.6, 0.1, ''],
+    'Zargana': [0.65, 1, 0.55, 0.1, 'sakin'], 'Kefal': [0.7, 1, 0.6, 0.15, 'sakin'], 'İzmarit': [0.7, 1, 0.6, 0.1, ''], 'Trakonya': [0.7, 0.8, 0.85, 0.5, ''], 'Mercan': [0.95, 0.7, 0.85, 0.35, ''], 'Melanurya': [0.9, 0.75, 0.9, 0.2, 'dalgali'], 'Eşkina': [0.6, 0.3, 0.9, 1, ''], 'Minekop': [0.7, 0.35, 0.95, 0.95, 'dalgali'], 'Kolyoz': [0.95, 0.6, 0.9, 0.3, ''],
     'Sazan': [1, 0.45, 0.95, 0.8, 'sakin'], 'Turna': [1, 0.65, 0.9, 0.15, ''], 'Sudak': [1, 0.3, 1, 0.7, ''],
     'Yayın': [0.55, 0.15, 0.85, 1, ''], 'Tatlı su levreği': [0.85, 1, 0.75, 0.15, ''], 'Alabalık': [1, 0.6, 0.8, 0.15, ''], 'Tatlı su kefali': [0.75, 1, 0.65, 0.15, '']
 };
@@ -21,7 +21,7 @@ const HABIT = {
 // Her turun en verimli aylari (genel balikcilik bilgisi); diger sezon aylari daha dusuk agirlik alir.
 export const PEAK = {
     'Levrek': [11, 12, 1, 2], 'Lüfer / Çinekop': [9, 10, 11], 'Palamut': [9, 10], 'İstavrit': [9, 10, 11, 12], 'Çipura': [9, 10], 'Mırmır': [6, 7, 8, 9],
-    'Karagöz / Sargoz': [5, 6, 9, 10], 'Kalamar': [11, 12, 1], 'Sübye': [3, 4, 5], 'Zargana': [4, 5, 10], 'Kefal': [6, 7, 8, 9], 'İzmarit': [2, 3, 11],
+    'Karagöz / Sargoz': [5, 6, 9, 10], 'Kalamar': [11, 12, 1], 'Sübye': [3, 4, 5], 'Zargana': [4, 5, 10], 'Kefal': [6, 7, 8, 9], 'İzmarit': [2, 3, 11], 'Trakonya': [6, 7, 8], 'Mercan': [5, 6, 9, 10], 'Melanurya': [6, 7, 8, 9], 'Eşkina': [6, 7, 8], 'Minekop': [9, 10, 11], 'Kolyoz': [8, 9, 10],
     'Sazan': [5, 6, 9], 'Turna': [11, 3, 4], 'Sudak': [5, 9, 10], 'Yayın': [6, 7, 8], 'Tatlı su levreği': [4, 9, 10], 'Alabalık': [4, 5], 'Tatlı su kefali': [5, 6, 9]
 };
 

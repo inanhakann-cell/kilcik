@@ -10,6 +10,12 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 59, date: '03.12.2026', title: 'Balık fotoğrafları ve dip yapısı',
+        items: ['Balıklar listesinde her balığın gerçek fotoğrafı ve “Nasıl tanınır?” ipucu var.',
+                'Yeni balıklar: mercan (en az 15 cm), eşkina (en az 35 cm, en fazla 3 adet), minekop (en az 45 cm), kolyoz (en az 18 cm), melanurya ve trakonya (sırt yüzgeci zehirli, çıplak elle tutmayın).',
+                'Balığa göre sıralama artık meranın ölçülen dibine (kaya, kum, çamur, çayır) ve derinliğine bakıyor; balıkların yaşam alanı FishBase’ten.']
+    },
+    {
         v: 58, date: '03.12.2026', title: 'Balığa göre meralar',
         items: ['Haritada solda yeni “Balıklar” düğmesi: levrek, çipura, istavrit gibi bir balık seçin.',
                 'İğneler o balığın uygunluk puanını gösterir; altta meralar en uygundan başlayarak sıralanır.',

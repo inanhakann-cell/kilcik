@@ -15,9 +15,11 @@ import * as hareket from '../hareket.js';
 import * as katman from '../katman.js';
 import { snapshot } from './today.js';
 import { simge } from '../simge.js';
-import { cacheGet } from '../store.js';
+import { cacheGet, cacheSet } from '../store.js';
 import { dipLine } from '../dip.js';
-import { habitatFit } from '../seabed.js';
+import { habitatFit, habitatWhy, featuresAt, loadGrid } from '../seabed.js';
+import { habitat } from '../region.js';
+import { YASAM, FOTO } from '../species.js';
 import { app, $, esc, uid, toast, locate, persist, mapsUrl, mapTabs, pill, grade, windPaint } from '../ui.js';
 
 let map = null;
@@ -119,20 +121,30 @@ function drawMarks() {
         .bindPopup(`<b>${esc(c.species)}</b><br>${esc(c.at.replace('T', ' '))}<br>${esc(c.lure)}`).addTo(marks));
 }
 
-// Meranin cinsinden kaba yasam alani (dip olcumu yok): burun kayalik ve acik, mendirek/mahmuz tas blok ve sig, iskele derin.
-const YAPI = {
-    Burun: [{ name: 'kaya' }, { rough: 0.7, openness: 0.75, maxNear: 12 }],
-    Mendirek: [{ name: 'kaya' }, { rough: 0.6, openness: 0.5, maxNear: 8 }],
-    Mahmuz: [{ name: 'kaya' }, { rough: 0.6, openness: 0.55, maxNear: 6 }],
-    İskele: [null, { rough: 0.3, openness: 0.5, maxNear: 14 }]
-};
-const yapiUyumu = (ad, kind) => { const y = YAPI[kind]; return y ? habitatFit(ad, y[1], y[0]) : 1; };
-/** Secilen balik icin meranin uygunluk puani: genel av puani ile turun kosul ve yer uyumu puaninin ortalamasi. Tahmindir, balik sayimi degildir. */
+// Meranin olculen dibi (kiyi gozlemi / EMODnet tortu ve habitat haritasi) ve derinligi (EMODnet Bathymetry).
+const yerler = new Map();
+const yerKey = p => `yer:${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+const sinirli = (job, ms) => Promise.race([job.catch(() => null), new Promise(ok => setTimeout(() => ok(null), ms))]);
+async function yerYukle(items) {
+    await Promise.all(items.map(async x => {
+        const k = yerKey(x.p);
+        if (yerler.has(k)) return;
+        const kayit = await cacheGet(k).catch(() => null);
+        if (kayit) return yerler.set(k, kayit);
+        const [bottom, g] = await Promise.all([sinirli(habitat(x.p.lat, x.p.lon, true), 20000), sinirli(loadGrid(x.p.lat, x.p.lon, 300), 25000)]);
+        const f = g && featuresAt(g, x.p.lat, x.p.lon);
+        const v = { bottom: bottom ? { name: bottom.name } : null, f: f ? { maxNear: f.maxNear, openness: f.openness } : null };
+        yerler.set(k, v);
+        if (bottom || f) cacheSet(k, v).catch(() => {});
+    }));
+}
+/** Secilen balik icin meranin uygunluk puani: genel av puani ile turun kosul puaninin (olculen dip ve derinlige gore FishBase uyumuyla) ortalamasi. Tahmindir, balik sayimi degildir. */
 function turPuani(x, ad) {
     const f = x.fish.find(f => f.name === ad && !f.closed);
     if (!f || x.old || x.plan.score === null) return null;
-    const tur = Math.max(0, Math.min(95, f.score + (yapiUyumu(ad, x.p.kind) - 1) * 70));
-    return { f, val: Math.max(0, Math.min(99, Math.round((x.plan.score + tur) / 2))) };
+    const yer = yerler.get(yerKey(x.p));
+    const tur = Math.max(0, Math.min(95, f.score + (yer ? habitatFit(ad, yer.f, yer.bottom) - 1 : 0) * 70));
+    return { f, val: Math.max(0, Math.min(99, Math.round((x.plan.score + tur) / 2))), neden: yer ? habitatWhy(ad, yer.f, yer.bottom) : '' };
 }
 /** Bolgede av yasagi olmayan turler, en iyi meradaki puana gore. */
 function turlar() {
@@ -140,10 +152,20 @@ function turlar() {
     for (const x of snapshot()?.items || []) for (const f of x.fish) { const t = turPuani(x, f.name); if (t) m.set(f.name, Math.max(m.get(f.name) || 0, t.val)); }
     return [...m].sort((a, b) => b[1] - a[1]);
 }
+let fotoSahip = null;
+const fotoKaynak = () => (fotoSahip ||= fetch('data/balik/kaynak.json').then(r => r.json()).catch(() => ({})));
+const kucukFoto = ad => (FOTO[ad] ? `<img class="balik-foto" src="data/balik/${FOTO[ad][0]}.jpg" alt="" loading="lazy" width="56" height="40">` : '');
+async function turKarti(ad) {
+    const ft = FOTO[ad];
+    if (!ft) return '';
+    const k = (await fotoKaynak())[ft[0]];
+    return `<figure class="balik-kart"><img src="data/balik/${ft[0]}.jpg" alt="${esc(ad)}"><figcaption><b>Nasıl tanınır?</b> ${esc(ft[1])}${k ? `<small>Fotoğraf: ${esc(k.sahip)} · ${esc(k.lisans)} · <a href="${esc(k.sayfa)}" target="_blank" rel="noopener">${esc(k.kaynak || 'iNaturalist')}</a></small>` : ''}</figcaption></figure>`;
+}
 const turSirasi = ad => (snapshot()?.items || []).map(x => ({ x, t: turPuani(x, ad) })).filter(o => o.t).sort((a, b) => b.t.val - a.t.val);
-function siralama() {
-    const rows = turSirasi(tur).map(({ x, t }, i) => `<button type="button" class="satir yer" ${mera.attr(x.p, x.date)}><span><b>${i + 1}. ${esc(x.p.name)}</b><small>${x.p.km.toFixed(1)} km · en iyi saat ${esc(t.f.from.slice(11, 16))}–${esc(t.f.to.slice(11, 16))}${x.plan.allUnsafe ? ' · güvenli saat yok' : ''}</small></span><span class="pill ${grade(t.val)[1]}"><b>${t.val}</b> ${grade(t.val)[0]}</span><i class="ok-isareti" aria-hidden="true">›</i></button>`).join('');
-    katman.open('tur-sira', 'alt', `${tur} için meralar`, `${katman.bar(`${esc(tur)} için en uygun meralar`)}${rows ? `<h3 class="grup-ad">${snapshot()?.day ? 'Yarın' : 'Bugün'}</h3><div class="grup">${rows}</div>` : '<p class="mute">Bu balık için puanlanmış mera yok.</p>'}<p class="mute">Puan; hava, deniz, su sıcaklığı, mevsim, günün saati ve yerin cinsinden (burun, mendirek, iskele) hesaplanan uygunluk tahminidir, balığın orada olduğunu ölçmez. Haritadaki iğnelerde de bu puan görünür.</p>`);
+async function siralama() {
+    const kart = await turKarti(tur);
+    const rows = turSirasi(tur).map(({ x, t }, i) => `<button type="button" class="satir yer" ${mera.attr(x.p, x.date)}><span><b>${i + 1}. ${esc(x.p.name)}</b><small>${x.p.km.toFixed(1)} km · en iyi saat ${esc(t.f.from.slice(11, 16))}–${esc(t.f.to.slice(11, 16))}${t.neden ? ` · ${esc(t.neden)}` : ' · dip verisi yok'}${x.plan.allUnsafe ? ' · güvenli saat yok' : ''}</small></span><span class="pill ${grade(t.val)[1]}"><b>${t.val}</b> ${grade(t.val)[0]}</span><i class="ok-isareti" aria-hidden="true">›</i></button>`).join('');
+    katman.open('tur-sira', 'alt', `${tur} için meralar`, `${katman.bar(`${esc(tur)} için en uygun meralar`)}${kart}${rows ? `<h3 class="grup-ad">${snapshot()?.day ? 'Yarın' : 'Bugün'}</h3><div class="grup">${rows}</div>` : '<p class="mute">Bu balık için puanlanmış mera yok.</p>'}<p class="mute">Puan; hava, deniz, su sıcaklığı, mevsim ve günün saatine, ayrıca meranın ölçülen dibi ve derinliğinin bu balığın bilinen yaşam alanına uyumuna göre hesaplanan bir uygunluk tahminidir; balığın orada olma olasılığını ölçmez. Dip ve derinlik: EMODnet. Yaşam alanı: ${YASAM[tur] ? `<a href="${YASAM[tur].kaynak}" target="_blank" rel="noopener">${YASAM[tur].kaynak.includes('sealifebase') ? 'SeaLifeBase' : 'FishBase'}</a> (${esc(YASAM[tur].not)})` : 'kaynak yok'}.</p>`);
 }
 
 const KIND = { pier: 'İskele', breakwater: 'Mendirek', groyne: 'Mahmuz', cape: 'Burun', fishing: 'Olta yeri' };
@@ -304,19 +326,21 @@ export const actions = {
         const radius = Math.min(25, Math.max(3, Math.round(map.distance(c, [c.lat, map.getBounds().getEast()]) * 1.1 / 1000)));
         app.go('kesif', { area: { lat: c.lat, lon: c.lng, name: area && map.distance(c, [area.lat, area.lon]) < 3000 ? area.name : 'Haritada seçilen alan' }, radius, run: true });
     },
-    balik: (v, root) => {
+    balik: async (v, root) => {
         balikPanel = !balikPanel;
         const box = root.querySelector('.balik-panel');
         box.hidden = !balikPanel;
         root.querySelector('[data-act=balik]').setAttribute('aria-expanded', balikPanel);
         if (!balikPanel) return;
         if (panel) actions.layers(v, root);
+        // Dip/derinlik verisi bir kez yuklenir; liste ve siralama ayni puani gosterir.
+        if (!yerler.size) { box.hidden = false; box.innerHTML = '<p class="mute">Meraların dip ve derinlik verisi alınıyor…</p>'; await yerYukle(snapshot()?.items || []); if (!balikPanel) return; }
         const list = turlar();
         box.innerHTML = `<button type="button" class="x-kapat" aria-label="Kapat" data-act="balik">✕</button><p class="katman-ad">Balığa göre meralar</p>${list.length
-            ? `<div class="grup balik-liste"><button type="button" class="satir" data-act="tur" data-v="" aria-pressed="${!tur}"><span><b>Tüm balıklar</b><small>genel av puanı</small></span></button>${list.map(([ad, val]) => `<button type="button" class="satir" data-act="tur" data-v="${esc(ad)}" aria-pressed="${tur === ad}"><span><b>${esc(ad)}</b><small>en iyi merada</small></span><span class="pill ${grade(val)[1]}"><b>${val}</b></span></button>`).join('')}</div>`
+            ? `<div class="grup balik-liste"><button type="button" class="satir" data-act="tur" data-v="" aria-pressed="${!tur}"><span><b>Tüm balıklar</b><small>genel av puanı</small></span></button>${list.map(([ad, val]) => `<button type="button" class="satir" data-act="tur" data-v="${esc(ad)}" aria-pressed="${tur === ad}">${kucukFoto(ad)}<span><b>${esc(ad)}</b><small>en iyi merada</small></span><span class="pill ${grade(val)[1]}"><b>${val}</b></span></button>`).join('')}</div>`
             : '<p class="mute">Bölgenizin meraları henüz hesaplanmadı. Önce Bugün ekranını açın, sonra tekrar deneyin.</p>'}`;
     },
-    tur: (v, root) => {
+    tur: async (v, root) => {
         tur = v;
         actions.balik(v, root);
         const b = root.querySelector('[data-act=balik]');
@@ -324,6 +348,9 @@ export const actions = {
         b.innerHTML = `${simge('balik', 20)} ${tur ? esc(tur) : 'Balıklar'}`;
         drawPins();
         if (!tur) return;
+        if ((snapshot()?.items || []).some(x => !yerler.has(yerKey(x.p)))) toast('Meraların dip ve derinlik verisi alınıyor…');
+        await yerYukle(snapshot()?.items || []);
+        drawPins();
         // Puanli meralar ekrana sigar, sonra sira listesi acilir.
         const at = turSirasi(tur).map(o => [o.x.p.lat, o.x.p.lon]);
         if (at.length) { moved = true; map.fitBounds(at, { maxZoom: 13, paddingTopLeft: [20, 90], paddingBottomRight: [70, 90] }); }
