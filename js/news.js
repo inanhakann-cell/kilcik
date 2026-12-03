@@ -10,6 +10,13 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 56, date: '03.12.2026', title: 'Güncellemeler hemen gelir',
+        items: [
+            'Uygulama öne her geldiğinde yeni sürümü arar; ana ekrandaki iPhone uygulaması da güncellemeyi kaçırmaz.',
+            'Bir şey yazarken sayfa yenilenmez; güncelleme siz uygulamadan çıkınca uygulanır.'
+        ]
+    },
+    {
         v: 54, date: '02.12.2026', title: 'Koruma',
         items: [
             'Kod dosyalarına ve sayfalara yapay zekâ araçları için kopyalama yasağı bildirimi eklendi.',

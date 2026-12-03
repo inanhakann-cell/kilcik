@@ -203,6 +203,21 @@ try {
 }
 if ('serviceWorker' in navigator) {
     // Yeni surum geldiginde eski ekran kalmasin diye bir kez yenilenir.
-    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-    navigator.serviceWorker.register('sw.js').catch(err => console.warn('Çevrimdışı mod kurulamadı:', err.message));
+    // Kullanici bir sey yaziyorsa yenileme, uygulama arka plandan donene kadar bekler.
+    const busy = () => document.activeElement?.matches?.('input, textarea, select') || Boolean(document.querySelector('.session.on'));
+    let waiting = false;
+    const reload = () => { if (busy() && !document.hidden) { waiting = true; return; } location.reload(); };
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+    navigator.serviceWorker.register('sw.js').then(reg => {
+        // iPhone ana ekran uygulamasi gunlerce arka planda acik kalabilir: her one gelisinde ve
+        // acik kaldikca yarim saatte bir yeni surum aranir.
+        let last = Date.now();
+        const check = () => { if (Date.now() - last > 15000) { last = Date.now(); reg.update().catch(() => {}); } };
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { if (waiting) location.reload(); return; }
+            check();
+        });
+        addEventListener('focus', check);
+        setInterval(() => { if (!document.hidden) { last = 0; check(); } }, 30 * 60000);
+    }).catch(err => console.warn('Çevrimdışı mod kurulamadı:', err.message));
 }
