@@ -97,9 +97,11 @@ export function evaluate({ spot: s, pack, date, mode, bottom, seen }) {
     const hours = mode === 'tekne' ? plan.hours.filter(h => h.score !== null && boatOk(h.row)) : plan.hours;
     const evidence = { seen, own: ownEvidence(app.state.catches, s.lat, s.lon, month) };
     const grass = bottom?.name.startsWith('deniz çayırı');
+    const sular = hours.map(h => h.row.sea).filter(Number.isFinite).sort((a, b) => a - b);
+    const ort = { ay: month, su: sular[Math.floor(sular.length / 2)], lat: s.lat, lon: s.lon };
     const fish = speciesActivity(pack, hours, { salt: true, evidence })
         // Habitat uyumu puani toplamsal kaydirir; boylece turler tavanda birikmez.
-        .map(f => ({ ...f, score: Math.max(0, Math.min(92, Math.round(f.score - 6 + (habitatFit(f.name, s.f, bottom) - 1) * 70 + (grass && ['Çipura', 'Kalamar', 'Sübye', 'Mırmır'].includes(f.name) ? 6 : 0)))) }))
+        .map(f => ({ ...f, score: Math.max(0, Math.min(92, Math.round(f.score - 6 + (habitatFit(f.name, s.f, bottom, ort) - 1) * 70 + (grass && ['Çipura', 'Kalamar', 'Mırmır'].includes(f.name) ? 6 : 0)))) }))
         .filter(f => !f.closed).sort((a, b) => b.score - a.score).slice(0, 4);
     const best = mode === 'tekne' ? hours.reduce((a, h) => (!a || h.score > a.score ? h : a), null) : plan.windows[0]?.peak;
     const peak = best?.row;

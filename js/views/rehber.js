@@ -35,7 +35,7 @@ const RIGS = [
     { id: 'kostek', ad: 'Dip / surf: köstekli takım', t: ['dip'], chain: ['Ana misina + şok lider', 'Beden 1–1,5 m', '1–3 köstek (30–60 cm) ve iğne', 'En altta kurşun 80–150 g'], tip: 'Uzak atışta köstekleri kısa tutun. Uzun atışta şok lider kopmayı ve yaralanmayı önler.', knots: ['loop', 'clinch', 'uni'] },
     { id: 'samandira', ad: 'Şamandıra takımı', t: ['samandira'], chain: ['Ana misina', 'Stoper ve boncuk', 'Şamandıra', 'Ağırlık saçmaları', 'Küçük fırdöndü', 'Lider 50–120 cm', 'İğne ve yem'], tip: 'Yem dipten bir karış yukarıdan başlasın; vuruş yoksa derinliği değiştirin.', knots: ['clinch'] },
     { id: 'capari', ad: 'Çapari', t: ['lrf', 'hafif'], chain: ['Ana misina', 'Hazır çapari (tüylü iğneler)', 'En altta kurşun 20–60 g'], tip: 'İğne sayısı ve yasak dönemleri için güncel resmi tebliği kontrol edin.', knots: ['clinch', 'loop'] },
-    { id: 'eging', ad: 'Kalamar / sübye (egi)', t: ['eging'], chain: ['Kamış 2,4–2,7 m', 'İp misina 0,10–0,14 mm', 'Lider 0,25–0,30 mm, 1,5 m', 'Egi 2.5–3.5 numara'], tip: 'Egiyi dibe indirip iki sert silkme yapın, batarken bekleyin; vuruş çoğunlukla batarken olur.', knots: ['uni', 'free'] }
+    { id: 'eging', ad: 'Kalamar (egi)', t: ['eging'], chain: ['Kamış 2,4–2,7 m', 'İp misina 0,10–0,14 mm', 'Lider 0,25–0,30 mm, 1,5 m', 'Egi 2.5–3.5 numara'], tip: 'Egiyi dibe indirip iki sert silkme yapın, batarken bekleyin; vuruş çoğunlukla batarken olur.', knots: ['uni', 'free'] }
 ];
 
 let wanted = '';   // secili balik

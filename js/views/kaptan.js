@@ -86,7 +86,7 @@ const ANSWERS = {
         const list = SPECIES.filter(f => inClosedSeason(ruleFor(f.ad), d)).map(f => f.ad);
         return p(list.length ? `Bugün zaman yasağında: <b>${esc(list.join(', '))}</b>.` : 'Listemdeki türlerde bugün ülke geneli zaman yasağı görünmüyor.', 'Tatlı suda ve bazı bölgelerde ayrıca yasak olabilir.', `<a href="${LEGAL_URL}" target="_blank" rel="noopener">Resmi tebliğ</a>`);
     },
-    baslangic: () => p('<b>Kamış:</b> 1,8–2,4 m, çok hafif atar.', '<b>Misina:</b> 0,06–0,08 ip; ucuna 60 cm, 0,16–0,22 lider.', '<b>Sahte:</b> 0,8–5 g jig başlık, 1,5–3 inç silikon.', '<b>İlk hedef:</b> ışıklı iskelede akşam istavriti. Dipten başla, yavaş yavaş yukarı ara.') + '<button type="button" class="btn" data-nav="rehber">Düğümleri göster</button>'
+    baslangic: () => p('<b>Kamış:</b> 1,8–2,4 m, çok hafif atar.', '<b>Misina:</b> 0,06–0,08 ip; ucuna 60 cm, 0,16–0,22 lider.', '<b>Sahte:</b> 0,8–5 g jig başlık, 1,5–3 inç silikon.', '<b>İlk hedef:</b> akşamüstü iskelede kolyoz. Çapariyi dibe indir, yavaş yavaş yukarı ara.') + '<button type="button" class="btn" data-nav="rehber">Düğümleri göster</button>'
 };
 const official = () => `<p><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi meteoroloji uyarıları</a></p>`;
 

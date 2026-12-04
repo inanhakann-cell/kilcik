@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 71, date: '04.12.2026', title: 'Kıyı balıklarına odak, saatler bilimsel kaynağa göre',
+        items: ['Levrek, çipura, karagöz/sargoz, mercan, eşkina ve minekop listelerde önce gelir.', 'İstavrit, izmarit, sübye ve trakonya listeden çıkarıldı.', 'Meralarda o ay kıyıya yakın olan türler öne çıkar; Marmara’da kışın soğuğu sevmeyen türler derin suya yakın meralarda aranır.', 'Levrek kışın gece, diğer aylarda daha çok şafak, gündüz ve akşam; mercan gün batımı; çipurada gece saatleri yükseldi.', 'Kaynak: Akdeniz kıyı balıklarının gece-gündüz davranışı derlemesi (2022) ve göç çalışmaları.']
+    },
+    {
         v: 70, date: '04.12.2026', title: 'Harita sadeleşti ve hafifledi',
         items: ['Açık katmanların açıklaması tek kartta; üstteki küçük düğmeye dokununca açılır, kapanır.', 'Renkli katmanlar (dip türü, berraklık, sıcaklık) karışmasın diye aynı anda biri açık.', 'Akıntı oklarındaki yazılar kalktı, renk hızı gösterir; sıcaklık sayıları seyreldi.', 'Uydu katmanları ve akıntı verisi daha az indirilir; harita ve hava verisi daha hızlı.']
     },

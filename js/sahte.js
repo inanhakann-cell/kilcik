@@ -101,12 +101,6 @@ export const ONERI = {
         O('capari', 'palamut çaparisi, iri tüy', ['beyaz', 'gumus'], ['beyaz'], 65, 10, ['akinti'], 'Kurşunla atıp çekerek kaldırın; dönemi ve iğne sayısı için tebliğe bakın.'),
         O('pencil', '9–11 cm, 25–30 g', ['sardalya', 'mavi'], ['beyaz'], 60, 15, ['akinti'], 'Yüzeyde kaynayan sürüde, hızlı sarım.')
     ],
-    'İstavrit': [
-        O('capari', '6–10 numara iğne', ['beyaz', 'pembe', 'seffaf'], ['glow', 'beyaz'], 60, 80, ['liman', 'akinti'], 'Dibe indirip yavaşça kaldırın; ışık altında gece en iyisidir.'),
-        O('lrf', '1,5–2 inç, başlık 1–3 g', ['seffaf', 'pembe', 'beyaz'], ['glow', 'seffaf'], 50, 80, ['liman'], 'Işığın gölge sınırına atın, yavaş batırıp hafif tırmalayın.'),
-        O('kasik', '5–10 g', ['gumus'], ['gumus'], 45, 35, ['liman', 'akinti'], 'Hafif kaşıkla orta hızda sarım.'),
-        O('karides', 'küçük parça', [], [], 50, 65, ['liman'], 'Küçük iğne, şamandıra ile.')
-    ],
     'Çipura': [
         O('kurt', 'mamun veya sülünez', [], [], 70, 45, ['kumluk', 'kayalik', 'cayir'], 'Kayan kurşun veya köstekle dipte; acele etmeden vuruşu bekleyin.'),
         O('yengec', 'küçük yengeç', [], [], 65, 45, ['kayalik', 'liman'], 'Taş diplerinde kayan kurşunla.'),
@@ -127,9 +121,6 @@ export const ONERI = {
     'Kalamar': [
         O('egi', '2.5–3.5 numara', ['turuncu', 'pembe', 'altin'], ['kirmizi', 'glow', 'mor'], 45, 85, ['liman', 'kayalik', 'cayir'], 'Dibe indirin, iki sert silkme yapın, batarken bekleyin; vuruş batarken gelir.')
     ],
-    'Sübye': [
-        O('egi', '3–3.5 numara', ['turuncu', 'kahve', 'altin'], ['kirmizi', 'glow'], 70, 55, ['cayir', 'kumluk'], 'Dipte yavaş sürükleyip ara ara hafif silkin.')
-    ],
     'Zargana': [
         O('ipek', 'yün iğne, şamandıralı', ['beyaz', 'kirmizi'], ['beyaz'], 70, 25, ['liman', 'akinti'], 'Şamandırayla yüzeyde sürükleyin; dişleri yüne dolanır.'),
         O('kasik', '5–10 g', ['gumus'], ['gumus'], 55, 15, ['liman', 'akinti'], 'Yüzeye yakın hızlı sarım.'),
@@ -138,11 +129,6 @@ export const ONERI = {
     'Kefal': [
         O('ekmek', 'ekmek içi, sardalya ezmeli hamur', [], [], 80, 30, ['liman', 'dere'], 'Hafif şamandıra; önce bölgeyi ekmekle yemleyin.'),
         O('kurt', 'küçük mamun', [], [], 45, 30, ['dere', 'liman'], 'Şamandıra ile dipten bir karış yukarıda.')
-    ],
-    'Trakonya': [
-        O('kurt', 'mamun', [], [], 65, 55, ['kumluk'], 'Dip takımıyla kumlukta. Dikenleri zehirlidir, eldiven veya pense kullanın.'),
-        O('karides', 'küçük parça', [], [], 60, 55, ['kumluk'], 'Kayan kurşunla.'),
-        O('lrf', '2 inç, başlık 3–5 g', ['beyaz', 'seffaf'], ['glow'], 60, 45, ['kumluk'], 'Kumda dipten sürükleyip kısa sekmeler yaptırın.')
     ],
     'Mercan': [
         O('karides', 'taze', [], [], 70, 40, ['kayalik', 'kumluk'], 'Taş-kum geçişinde dipte.'),
@@ -170,21 +156,17 @@ export const ONERI = {
         O('kasik', '10–15 g', ['gumus', 'mavi'], ['gumus'], 65, 20, ['akinti', 'liman'], 'Orta-hızlı sarım.'),
         O('jig', '10–20 g', ['gumus', 'holo'], ['glow'], 65, 20, ['akinti'], 'Hızlı sarıp silkeleyin.')
     ],
-    'İzmarit': [
-        O('kurt', 'küçük parça, 10–12 no iğne', [], [], 70, 30, ['liman', 'kayalik'], 'Hafif dip takımı veya şamandıra.'),
-        O('lrf', '1–1,5 inç', ['seffaf', 'pembe'], ['glow'], 45, 20, ['liman'], 'Mikro başlıkla yavaş.')
-    ]
 };
 
 // Mera tipine gore ne kullanilir.
 // yontem: yemli mi spin mi; balik: o dipte beklenen turler; aksiyon: nereye ve nasil.
 export const YERDE = {
     kumluk: { yontem: 'Gündüz spin; gece ve dalgalı havada yemli (surf)', balik: ['Mırmır', 'Çipura', 'Levrek', 'Lüfer / Çinekop'], aksiyon: 'Dalganın kırıldığı ilk çukura atın. Spinde sahteyi dibe değdirip sekterek getirin; yemlide kayan kurşunla bekleyip misinayı gergin tutun.', g: ['shad', 'jig', 'kurt'], n: ['boru', 'shad', 'kurt'], renk: 'Gündüz kum ve beyaz tonlar; gece koyu (siyah, mor) silüet.' },
-    kayalik: { yontem: 'Spin ağırlıklı; yemli ancak şamandırayla (dipte takılır)', balik: ['Levrek', 'Karagöz / Sargoz', 'Eşkina', 'Melanurya', 'İzmarit'], aksiyon: 'Yüzen sahteyi taşların üstünden düz sarın; dibe batan sahte takılır. Yemi şamandırayla taş diplerinin hemen üstünde gezdirin.', g: ['minnow', 'karides', 'creature'], n: ['minnow', 'karides', 'yengec'], renk: 'Gündüz doğal (sardalya, hamsi); gece siyah veya beyaz. Yüzen sahte takılmaz.' },
-    liman: { yontem: 'İkisi de: ışık altında LRF ve çapari, iskele dibinde yemli', balik: ['İstavrit', 'Kolyoz', 'Kalamar', 'İzmarit', 'Levrek'], aksiyon: 'Işığın gölge sınırına atıp sahteyi batarken izleyin. Yemi iskele ayaklarının dibine dikey indirin.', g: ['lrf', 'capari', 'ekmek'], n: ['lrf', 'egi', 'capari'], renk: 'Işık altında şeffaf ve fosforlu; ışığın gölge sınırına atın.' },
+    kayalik: { yontem: 'Spin ağırlıklı; yemli ancak şamandırayla (dipte takılır)', balik: ['Levrek', 'Karagöz / Sargoz', 'Eşkina', 'Melanurya'], aksiyon: 'Yüzen sahteyi taşların üstünden düz sarın; dibe batan sahte takılır. Yemi şamandırayla taş diplerinin hemen üstünde gezdirin.', g: ['minnow', 'karides', 'creature'], n: ['minnow', 'karides', 'yengec'], renk: 'Gündüz doğal (sardalya, hamsi); gece siyah veya beyaz. Yüzen sahte takılmaz.' },
+    liman: { yontem: 'İkisi de: ışık altında LRF ve çapari, iskele dibinde yemli', balik: ['Kolyoz', 'Kalamar', 'Levrek'], aksiyon: 'Işığın gölge sınırına atıp sahteyi batarken izleyin. Yemi iskele ayaklarının dibine dikey indirin.', g: ['lrf', 'capari', 'ekmek'], n: ['lrf', 'egi', 'capari'], renk: 'Işık altında şeffaf ve fosforlu; ışığın gölge sınırına atın.' },
     akinti: { yontem: 'Gündüz spin (ağır sahte); gece yemli', balik: ['Lüfer / Çinekop', 'Palamut', 'Levrek', 'Kolyoz'], aksiyon: 'Akıntının yukarısına atıp sahteyi akıntıyla sürükleyin; jigi dipten silkerek kaldırın.', g: ['jig', 'kasik', 'pencil'], n: ['shad', 'fileto', 'karides'], renk: 'Gümüş, mavi, hologram: güneşte parlayan renkler. Gece ağır sahte, akıntıyla sürükleyin.' },
     dere: { yontem: 'Spin; yağmurdan sonra yemli de iyi', balik: ['Levrek', 'Kefal', 'Çipura'], aksiyon: 'Tatlı ve tuzlu suyun karıştığı bulanık sınıra atın; yavaş sarın, titreşimli sahte seçin.', g: ['shad', 'minnow', 'kasik'], n: ['minnow', 'shad', 'karides'], renk: 'Bulanık suda parlak renk (limon sarısı, pembe) ve titreşim; gece koyu silüet.' },
-    cayir: { yontem: 'Yemli (şamandıra) ve egi; dibe batan sahte yosuna takılır', balik: ['Sübye', 'Kalamar', 'İzmarit', 'Melanurya', 'Çipura'], aksiyon: 'Çayırın üstünden veya içindeki kum açıklıklarından geçirin; şamandıradaki yem çayır boyunun hemen üstünde dursun.', g: ['egi', 'creature', 'kurt'], n: ['egi', 'kurt'], renk: 'Doğal kahve ve turuncu; yosuna takılmasın diye yavaş ve dipten biraz yukarıda.' }
+    cayir: { yontem: 'Yemli (şamandıra) ve egi; dibe batan sahte yosuna takılır', balik: ['Kalamar', 'Melanurya', 'Çipura'], aksiyon: 'Çayırın üstünden veya içindeki kum açıklıklarından geçirin; şamandıradaki yem çayır boyunun hemen üstünde dursun.', g: ['egi', 'creature', 'kurt'], n: ['egi', 'kurt'], renk: 'Doğal kahve ve turuncu; yosuna takılmasın diye yavaş ve dipten biraz yukarıda.' }
 };
 
 /** Gece mi? (kaba: 19:00-06:00) */
@@ -201,7 +183,8 @@ export function ayinEnIyisi(ay, gece) {
     const sahte = {}, yem = {}, renk = {};
     for (const s of SPECIES) {
         if (s.ortam !== 'tuzlu' || !s.aylar.includes(ay)) continue;
-        for (const o of turOnerisi(s.ad, gece).slice(0, 3)) {
+        const l = turOnerisi(s.ad, gece), yemMi = o => SAHTE[o.s][1] === 'yem';
+        for (const o of [...l.filter(o => !yemMi(o)).slice(0, 3), ...l.filter(yemMi).slice(0, 2)]) {
             const p = gece ? o.n : o.g, kap = SAHTE[o.s][1] === 'yem' ? yem : sahte;
             (kap[o.s] ||= { p: 0, tur: [] }).p += p;
             kap[o.s].tur.push(s.ad);

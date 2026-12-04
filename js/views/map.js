@@ -183,8 +183,9 @@ function turPuani(x, ad) {
     const f = x.fish.find(f => f.name === ad && !f.closed);
     if (!f || x.old || x.plan.score === null) return null;
     const yer = yerler.get(yerKey(x.p));
-    const tur = Math.max(0, Math.min(95, f.score + (yer ? habitatFit(ad, yer.f, yer.bottom) - 1 : 0) * 70));
-    return { f, val: Math.max(0, Math.min(99, Math.round((x.plan.score + tur) / 2))), neden: yer ? habitatWhy(ad, yer.f, yer.bottom) : '' };
+    const ort = { ay: Number((x.date || new Date().toISOString()).slice(5, 7)), lat: x.p.lat, lon: x.p.lon };
+    const tur = Math.max(0, Math.min(95, f.score + (habitatFit(ad, yer?.f, yer?.bottom, ort) - 1) * 70));
+    return { f, val: Math.max(0, Math.min(99, Math.round((x.plan.score + tur) / 2))), neden: habitatWhy(ad, yer?.f, yer?.bottom, ort) };
 }
 /** Bolgede av yasagi olmayan turler, en iyi meradaki puana gore. */
 function turlar() {

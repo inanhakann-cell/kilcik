@@ -17,12 +17,6 @@
   "sayfa": "https://commons.wikimedia.org/wiki/File:Sarda_sarda_NJ.jpg",
   "kaynak": "Wikimedia Commons"
  },
- "istavrit": {
-  "lisans": "CC BY 4.0",
-  "sahip": "Julien Renoult",
-  "sayfa": "https://commons.wikimedia.org/wiki/File:Trachurus_mediterraneus_-_Julien_Renoult_-_600124932.jpeg",
-  "kaynak": "Wikimedia Commons"
- },
  "cipura": {
   "lisans": "CC0",
   "sahip": "Tvabutzku1234",
@@ -47,12 +41,6 @@
   "sayfa": "https://commons.wikimedia.org/wiki/File:Loligo_vulgaris.jpg",
   "kaynak": "Wikimedia Commons"
  },
- "subye": {
-  "lisans": "CC BY-SA 2.5",
-  "sahip": "João Carvalho",
-  "sayfa": "https://commons.wikimedia.org/wiki/File:HPIM1795.JPG",
-  "kaynak": "Wikimedia Commons"
- },
  "zargana": {
   "lisans": "CC BY-SA 4.0",
   "sahip": "Zeynel Cebeci",
@@ -64,18 +52,6 @@
   "sahip": "(c) Roberto Pillon, some rights reserved (CC BY-NC), uploaded by Roberto Pillon",
   "sayfa": "https://www.inaturalist.org/photos/172170815",
   "kaynak": "iNaturalist"
- },
- "izmarit": {
-  "lisans": "CC BY 4.0",
-  "sahip": "Isabelle Cheret (IFREMER, Laboratoire Halieutique Mediterranee, Station de Sète, 34203 Sète Cedex, France)",
-  "sayfa": "https://commons.wikimedia.org/wiki/File:Mendole_commune_(Spicara_flexuosa)_(Ifremer_00704-81566).jpg",
-  "kaynak": "Wikimedia Commons"
- },
- "trakonya": {
-  "lisans": "CC BY 4.0",
-  "sahip": "Julien Renoult",
-  "sayfa": "https://commons.wikimedia.org/wiki/File:Trachinus_draco_78174375.jpg",
-  "kaynak": "Wikimedia Commons"
  },
  "mercan": {
   "lisans": "CC BY-SA 4.0",

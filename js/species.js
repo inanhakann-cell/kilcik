@@ -18,25 +18,22 @@ export const TECHNIQUES = [
     { id: 'fly', ad: 'Fly', wind: [0, 8], wave: [0, 0.3] }
 ];
 
+// Oncelikli kiyi turleri listelerde once gelir (ONCELIKLI).
 export const SPECIES = [
-    S('Levrek', 'tuzlu', [1, 2, 3, 4, 10, 11, 12], [9, 19], ['spin', 'dip', 'hafif'], 'şafak, akşam, gece; köpüklü su', 'minnow, silikon, canlı karides'),
-    S('Lüfer / Çinekop', 'tuzlu', [8, 9, 10, 11, 12], [13, 23], ['spin', 'shorejig', 'dip'], 'gün doğumu ve batımı', 'kaşık, metal jig, zargana/istavrit fileto'),
-    S('Palamut', 'tuzlu', [8, 9, 10, 11], [14, 22], ['shorejig', 'spin'], 'sabah', 'metal jig, kaşık, çapari'),
-    S('İstavrit', 'tuzlu', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [9, 24], ['lrf', 'hafif', 'samandira'], 'akşam, gece, ışık altı', 'küçük silikon, çapari'),
+    S('Levrek', 'tuzlu', [1, 2, 3, 4, 10, 11, 12], [9, 19], ['spin', 'dip', 'hafif'], 'şafak ve akşam; kışın gece; köpüklü su', 'minnow, silikon, canlı karides'),
     S('Çipura', 'tuzlu', [4, 5, 6, 7, 8, 9, 10, 11], [15, 25], ['dip'], 'sabah ve ikindi', 'mamun, sülünez, yengeç'),
-    S('Mırmır', 'tuzlu', [5, 6, 7, 8, 9, 10], [17, 26], ['dip'], 'akşam ve gece; kumluk', 'boru kurdu, mamun'),
     S('Karagöz / Sargoz', 'tuzlu', [3, 4, 5, 6, 7, 8, 9, 10, 11], [13, 24], ['dip', 'samandira', 'lrf'], 'sabah ve akşam; taşlık', 'karides, kurt, hamur'),
-    S('Kalamar', 'tuzlu', [1, 2, 3, 10, 11, 12], [10, 19], ['eging'], 'gün batımı ve gece', '2.5-3.5 no egi'),
-    S('Sübye', 'tuzlu', [2, 3, 4, 5, 10, 11], [11, 20], ['eging'], 'gündüz ve akşam; kumluk-erişte', 'egi, sübye zokası'),
-    S('Zargana', 'tuzlu', [4, 5, 6, 9, 10, 11], [14, 24], ['samandira', 'hafif'], 'gündüz, sakin su', 'ipek, küçük kaşık'),
-    S('Kefal', 'tuzlu', [4, 5, 6, 7, 8, 9, 10, 11], [14, 27], ['samandira', 'fly'], 'gündüz; liman ve dere ağzı', 'ekmek, hamur'),
-    S('Trakonya', 'tuzlu', [3, 4, 5, 6, 7, 8, 9, 10, 11], [12, 25], ['dip', 'lrf'], 'gündüz ve akşam; kumluk', 'kurt, karides, küçük silikon'),
-    S('Mercan', 'tuzlu', [3, 4, 5, 6, 7, 8, 9, 10, 11], [13, 24], ['dip', 'lrf'], 'sabah ve akşam; taş-kum geçişi', 'karides, kurt, mamun'),
-    S('Melanurya', 'tuzlu', [4, 5, 6, 7, 8, 9, 10, 11], [14, 26], ['samandira', 'lrf', 'hafif'], 'sabah ve akşam; kayalık, köpüklü su', 'ekmek içi, karides, hamur'),
+    S('Mercan', 'tuzlu', [3, 4, 5, 6, 7, 8, 9, 10, 11], [13, 24], ['dip', 'lrf'], 'ikindi ve gün batımı (16-22); taş-kum geçişi', 'karides, kurt, mamun'),
     S('Eşkina', 'tuzlu', [5, 6, 7, 8, 9, 10], [14, 25], ['dip', 'lrf'], 'akşam ve gece; kayalık, oyuklar', 'karides, yengeç, kurt'),
     S('Minekop', 'tuzlu', [4, 5, 6, 7, 8, 9, 10, 11], [14, 26], ['dip', 'spin'], 'akşam ve gece; dalgalı kıyı', 'kurt, yengeç, karides'),
+    S('Lüfer / Çinekop', 'tuzlu', [8, 9, 10, 11, 12], [13, 23], ['spin', 'shorejig', 'dip'], 'gün doğumu ve batımı', 'kaşık, metal jig, zargana/istavrit fileto'),
+    S('Palamut', 'tuzlu', [8, 9, 10, 11], [14, 22], ['shorejig', 'spin'], 'sabah', 'metal jig, kaşık, çapari'),
+    S('Mırmır', 'tuzlu', [5, 6, 7, 8, 9, 10], [17, 26], ['dip'], 'akşam ve gece; kumluk', 'boru kurdu, mamun'),
+    S('Kalamar', 'tuzlu', [1, 2, 3, 10, 11, 12], [10, 19], ['eging'], 'gün batımı ve gece', '2.5-3.5 no egi'),
+    S('Zargana', 'tuzlu', [4, 5, 6, 9, 10, 11], [14, 24], ['samandira', 'hafif'], 'şafak ve akşam; sakin su', 'ipek, küçük kaşık'),
+    S('Kefal', 'tuzlu', [4, 5, 6, 7, 8, 9, 10, 11], [14, 27], ['samandira', 'fly'], 'gündüz; liman ve dere ağzı', 'ekmek, hamur'),
+    S('Melanurya', 'tuzlu', [4, 5, 6, 7, 8, 9, 10, 11], [14, 26], ['samandira', 'lrf', 'hafif'], 'sabah ve akşam; kayalık, köpüklü su', 'ekmek içi, karides, hamur'),
     S('Kolyoz', 'tuzlu', [5, 6, 7, 8, 9, 10, 11], [15, 25], ['hafif', 'lrf', 'samandira', 'spin'], 'sabah ve akşam; sürüler', 'çapari, küçük kaşık, balık fileto'),
-    S('İzmarit', 'tuzlu', [1, 2, 3, 4, 10, 11, 12], [10, 19], ['lrf', 'dip'], 'gündüz', 'küçük yem, kurt'),
     S('Sazan', 'tatli', [4, 5, 6, 7, 8, 9, 10], [14, 28], ['dip', 'samandira'], 'şafak, akşam, gece', 'mısır, boilie, hamur'),
     S('Turna', 'tatli', [3, 4, 9, 10, 11, 12], [6, 18], ['spin'], 'sabah ve akşam; sazlık', 'kaşık, büyük silikon'),
     S('Sudak', 'tatli', [4, 5, 9, 10, 11], [9, 20], ['spin', 'dip'], 'alacakaranlık', 'jighead silikon'),
@@ -45,8 +42,9 @@ export const SPECIES = [
     S('Alabalık', 'tatli', [3, 4, 5, 6, 9], [4, 16], ['fly', 'hafif', 'lrf'], 'sabah; serin, akan su', 'döner kaşık, sinek'),
     S('Tatlı su kefali', 'tatli', [4, 5, 6, 7, 8, 9, 10], [10, 24], ['hafif', 'samandira', 'fly'], 'gündüz', 'küçük kaşık, ekmek')
 ];
+export const ONCELIKLI = ['Levrek', 'Çipura', 'Karagöz / Sargoz', 'Mercan', 'Eşkina', 'Minekop'];
 
-export const LATIN = { 'Levrek': 'Dicentrarchus labrax', 'Lüfer / Çinekop': 'Pomatomus saltatrix', 'Palamut': 'Sarda sarda', 'İstavrit': 'Trachurus trachurus', 'Çipura': 'Sparus aurata', 'Mırmır': 'Lithognathus mormyrus', 'Karagöz / Sargoz': 'Diplodus vulgaris', 'Kalamar': 'Loligo vulgaris', 'Sübye': 'Sepia officinalis', 'Zargana': 'Belone belone', 'Kefal': 'Mugil cephalus', 'İzmarit': 'Spicara', 'Trakonya': 'Trachinus draco', 'Mercan': 'Pagellus erythrinus', 'Melanurya': 'Oblada melanura', 'Eşkina': 'Sciaena umbra', 'Minekop': 'Umbrina cirrosa', 'Kolyoz': 'Scomber colias', 'Sazan': 'Cyprinus carpio', 'Turna': 'Esox lucius', 'Sudak': 'Sander lucioperca', 'Yayın': 'Silurus glanis', 'Tatlı su levreği': 'Perca fluviatilis', 'Alabalık': 'Salmo trutta', 'Tatlı su kefali': 'Squalius cephalus' };
+export const LATIN = { 'Levrek': 'Dicentrarchus labrax', 'Lüfer / Çinekop': 'Pomatomus saltatrix', 'Palamut': 'Sarda sarda', 'Çipura': 'Sparus aurata', 'Mırmır': 'Lithognathus mormyrus', 'Karagöz / Sargoz': 'Diplodus vulgaris', 'Kalamar': 'Loligo vulgaris', 'Zargana': 'Belone belone', 'Kefal': 'Mugil cephalus', 'Mercan': 'Pagellus erythrinus', 'Melanurya': 'Oblada melanura', 'Eşkina': 'Sciaena umbra', 'Minekop': 'Umbrina cirrosa', 'Kolyoz': 'Scomber colias', 'Sazan': 'Cyprinus carpio', 'Turna': 'Esox lucius', 'Sudak': 'Sander lucioperca', 'Yayın': 'Silurus glanis', 'Tatlı su levreği': 'Perca fluviatilis', 'Alabalık': 'Salmo trutta', 'Tatlı su kefali': 'Squalius cephalus' };
 
 // Yasam alani: FishBase / SeaLifeBase tur ozet sayfalarinda yazanlar (03.12.2026'da okundu).
 // dip: sayfada adi gecen dip turleri (kaya, kum, camur, cayir); bos ise sayfa dip turu belirtmiyor.
@@ -56,16 +54,12 @@ export const YASAM = {
     'Levrek': { dip: [], derin: [0, 30], sig: true, kaynak: FB('Dicentrarchus labrax'), not: 'kıyı suları, çoğunlukla sığ; her tür dipte, haliç ve lagünlerde' },
     'Lüfer / Çinekop': { dip: ['kum', 'kaya'], derin: [0, 200], acik: true, kaynak: FB('Pomatomus saltatrix'), not: 'en çok sörf kumsalları ve kayalık burunlarda' },
     'Palamut': { dip: [], derin: [80, 200], kaynak: FB('Sarda sarda'), not: 'açık su (pelajik) sürü balığı' },
-    'İstavrit': { dip: ['kum'], derin: [5, 250], kaynak: FB('Trachurus mediterraneus'), not: 'genellikle dibe yakın, büyük sürüler; kumlu kıyılarda (T. trachurus)' },
     'Çipura': { dip: ['cayir', 'kum'], derin: [1, 30], kaynak: FB('Sparus aurata'), not: 'deniz çayırı ve kumluk, dalga kırılan kıyı; ilkbaharda lagün' },
     'Mırmır': { dip: ['kum', 'camur', 'cayir'], derin: [10, 20], kaynak: FB('Lithognathus mormyrus'), not: 'kumlu ve çamurlu dip, deniz çayırı, haliç' },
     'Karagöz / Sargoz': { dip: ['kaya'], ikinci: ['kum', 'cayir'], derin: [0, 30], kaynak: FB('Diplodus vulgaris'), not: 'kayalık, bazen kumlu dip; yavrular deniz çayırında' },
     'Kalamar': { dip: [], derin: [20, 250], kaynak: FB('Loligo vulgaris', 'sealifebase'), not: 'dibe yakın yaşar; genellikle 20-250 m' },
-    'Sübye': { dip: ['kum', 'camur'], derin: [0, 50], kaynak: FB('Sepia officinalis', 'sealifebase'), not: 'kumlu-çamurlu dip, genellikle 0-50 m' },
     'Zargana': { dip: [], derin: [2, 22], kaynak: FB('Belone belone'), not: 'yüzeye yakın yaşar' },
     'Kefal': { dip: ['kum', 'camur'], derin: [0, 10], sig: true, kaynak: FB('Mugil cephalus'), not: 'kum veya çamur üstünde sürüler; haliç, lagün, liman' },
-    'İzmarit': { dip: ['cayir', 'kum', 'camur', 'kaya'], derin: [30, 130], kaynak: FB('Spicara maena'), not: 'Posidonia çayırı, kum, çamur ve kaya üstünde' },
-    'Trakonya': { dip: ['kum', 'camur'], derin: [1, 30], kaynak: FB('Trachinus draco'), not: 'kum, çamur veya çakıl dipte, çoğu zaman gömülü; ön sırt yüzgecinde zehirli dikenler' },
     'Melanurya': { dip: ['kaya', 'cayir'], derin: [0, 30], kaynak: FB('Oblada melanura'), not: 'kayalık dip ve deniz çayırı üstünde sürüler; 30 m’ye kadar' },
     'Eşkina': { dip: ['kaya', 'kum'], derin: [1, 50], kaynak: FB('Sciaena umbra'), not: 'sığ kıyı sularında kaya ve kum dip, oyuk ve resifler; haliçlere girer' },
     'Minekop': { dip: ['kaya', 'kum'], derin: [0, 100], kaynak: FB('Umbrina cirrosa'), not: 'kıyı sularında kaya ve kum dip; yavrular haliçlere girer' },
@@ -73,26 +67,38 @@ export const YASAM = {
     'Mercan': { dip: ['kaya', 'kum', 'camur'], derin: [20, 100], kaynak: FB('Pagellus erythrinus'), not: 'kıyı sularında kaya, çakıl, kum ve çamur dipte; genellikle 20-100 m' }
 };
 
+// Aya gore kiyiya yakinlik (Ocak..Aralik): 2 kiyida yogun, 1 var, 0 cogu kiyidan uzak.
+// soguk: bu su sicakliginin (C) altinda beslenme duser; Marmara'da ust su sogudugunda 25 m alti ilik (13-15 C) Akdeniz suyuna iner.
+// Kaynaklar ve guven duzeyi: 'Araştırma - balık dönemleri.md'. Tahmindir, balik sayimi degildir.
+export const KIYI = {
+    'Levrek': { ay: [2, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2], neden: 'kışın kıyıda yumurtlar, soğuğa dayanıklı' },
+    'Çipura': { ay: [0, 0, 0, 1, 2, 2, 2, 2, 2, 1, 0, 0], soguk: 13, neden: 'Nisan–Eylül kıyıda beslenir, Ekim–Aralık yumurtlamaya açılır' },
+    'Karagöz / Sargoz': { ay: [1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1], soguk: 12, neden: 'yerleşik, küçük alanda yaşar; fırtınada korunaklı köşeye çekilir' },
+    'Mercan': { ay: [0, 0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0], soguk: 13, neden: 'genellikle 20–100 m; yazın sığlaşır (kanıt zayıf)' },
+    'Eşkina': { ay: [0, 0, 0, 1, 1, 2, 2, 2, 2, 1, 1, 0], soguk: 13, neden: 'yerleşik kayalık türü; Haziran–Temmuz yumurtlar' },
+    'Minekop': { ay: [0, 0, 0, 1, 2, 2, 2, 2, 2, 1, 1, 0], soguk: 14, neden: 'kaya ve kum kıyıda; Mayıs–Haziran yumurtlar' },
+    'Mırmır': { ay: [0, 0, 0, 1, 1, 2, 2, 2, 2, 1, 0, 0], soguk: 14, neden: 'yazın sığ kumlukta' },
+    'Kolyoz': { ay: [0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 1, 0], soguk: 13, neden: 'yazın kıyıya yaklaşır; Marmara’da Mayıs–Temmuz yumurtlar' },
+    'Kalamar': { ay: [2, 2, 1, 0, 0, 0, 0, 0, 1, 2, 2, 2], neden: 'balıkçı deneyimi; Marmara’ya özel bilimsel veri yok' },
+    'Lüfer / Çinekop': { ay: [0, 0, 0, 1, 1, 0, 0, 0, 2, 2, 2, 1], neden: 'ilkbaharda Karadeniz’e geçer, sonbaharda döner; Ağustos’ta Marmara’da yok' }
+};
+
 // Fotograf (data/balik/<dosya>.jpg, iNaturalist, CC lisansli; sahibi data/balik/kaynak.json) ve sahada ayirt etme ipucu.
 export const FOTO = {
     'Levrek': ['levrek', 'Gümüşi, sırtı koyu gri; ağzı büyük, sırtta iki ayrı yüzgeç (öndeki dikenli); solungaç kapağında koyu leke.'],
     'Lüfer / Çinekop': ['lufer', 'Mavimsi yeşil sırt, iri ağız ve sivri dişler; kuyruk çatal.'],
     'Palamut': ['palamut', 'Torpido gövde; sırtında eğik, koyu çizgiler.'],
-    'İstavrit': ['istavrit', 'Yan çizgi boyunca sert, kemiksi pullar; gözleri iri.'],
     'Çipura': ['cipura', 'İki gözün arasında altın sarısı bant; solungaç kapağında koyu leke.'],
     'Mırmır': ['mirmir', 'Gümüşi gövdede çok sayıda koyu dikey çizgi; burnu sivri.'],
     'Karagöz / Sargoz': ['karagoz', 'Başın arkasında ve kuyruk sapında iki geniş siyah bant.'],
     'Kalamar': ['kalamar', 'Uzun gövde, ucunda üçgen yüzgeçler; on kol.'],
-    'Sübye': ['subye', 'Yassı, geniş gövde; kenar boyunca dalgalanan yüzgeç; içinde kemik (kalem).'],
     'Zargana': ['zargana', 'Çok ince, uzun gövde; gaga gibi uzun çene.'],
     'Kefal': ['kefal', 'Küt baş, küçük ve dişsiz ağız; yanlarda ince koyu boyuna çizgiler. Levrekten farkı: ağız küçük, baş küt.'],
-    'Trakonya': ['trakonya', 'Uzun gövde, gözleri yukarı bakar; ön sırt yüzgeci siyah. DİKKAT: bu yüzgeçteki dikenler zehirlidir (FishBase); çıplak elle tutmayın, pense kullanın.'],
     'Mercan': ['mercan', 'Pembe-kırmızımsı, gümüş yansımalı gövde; sırtta küçük mavi benekler; ağız ucu hafif sivri.'],
     'Melanurya': ['melanurya', 'Gümüşi gövde; kuyruk sapında beyazla çevrili büyük siyah leke.'],
     'Eşkina': ['eskina', 'Koyu kahverengi-bronz gövde; yüzgeç kenarları siyah, karın yüzgeçlerinin ön kenarı beyaz.'],
     'Minekop': ['minekop', 'Gümüş-sarımsı gövdede eğik koyu çizgiler; çenesinin altında kısa bir bıyık.'],
     'Kolyoz': ['kolyoz', 'Uskumruya benzer; sırtta dalgalı koyu çizgiler, karın yanlarında küçük koyu benekler.'],
-    'İzmarit': ['izmarit', 'Küçük gövde; yanında koyu bir leke; ağzı öne uzayabilir.']
 };
 
 export const LEGAL_URL = 'https://mevzuat.gov.tr/MevzuatMetin/yonetmelik/9.5.40946.pdf';

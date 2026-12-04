@@ -10,7 +10,8 @@ import { cacheGet, cacheSet } from './store.js';
 import { app, esc, chips, options, toast, locate } from './ui.js';
 
 const KEY = 'tercih';
-export const preferences = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+// Listeden kaldirilan tur hedef secilmisse 'Fark etmez' olur
+export const preferences = () => { try { const p = JSON.parse(localStorage.getItem(KEY)) || {}; if (p.species && !SPECIES.some(s => s.ad === p.species)) p.species = ''; return p; } catch { return {}; } };
 
 let box = null;
 let choice = null;
