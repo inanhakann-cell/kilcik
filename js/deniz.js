@@ -56,15 +56,28 @@ export function derinlik(map, durum) {
             durum('');
         } catch { izgaralar.delete(key); if (mine === is) durum('Derinlik verisi alınamadı.'); }
     };
-    grup.on('add', () => { map.on('moveend', ciz); ciz(); });
-    grup.on('remove', () => { map.off('moveend', ciz); grup.clearLayers(); durum(''); });
+    const sonra = bekle(ciz);
+    grup.on('add', () => { map.on('moveend', sonra); ciz(); });
+    grup.on('remove', () => { map.off('moveend', sonra); grup.clearLayers(); durum(''); });
     return grup;
 }
 
 // ---------- 2. Akinti oklari (Open-Meteo Marine, su an) ----------
-export async function akintiIzgara(b) {
+// Akinti ve sicaklik ayni istegi paylasir; ayni alan icin tekrar istenmez (Open-Meteo sinirini korur).
+const izgaraBellek = new Map();
+export function akintiIzgara(b) {
+    const y = v => Math.round(v * 50) / 50, key = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(y).join(',');
+    if (!izgaraBellek.has(key)) {
+        if (izgaraBellek.size > 30) izgaraBellek.delete(izgaraBellek.keys().next().value);
+        izgaraBellek.set(key, izgaraAl(b).catch(e => { izgaraBellek.delete(key); throw e; }));
+    }
+    return izgaraBellek.get(key);
+}
+// Kaydirma bitince kisa bekleyip bir kez ciz (her kipirtida istek atma)
+const bekle = (f, ms = 450) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; };
+async function izgaraAl(b) {
     const pts = [];
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) pts.push([b.getSouth() + (b.getNorth() - b.getSouth()) * (i + 0.5) / 5, b.getWest() + (b.getEast() - b.getWest()) * (j + 0.5) / 4]);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) pts.push([b.getSouth() + (b.getNorth() - b.getSouth()) * (i + 0.5) / 4, b.getWest() + (b.getEast() - b.getWest()) * (j + 0.5) / 3]);
     const r = await getJson(`https://marine-api.open-meteo.com/v1/marine?latitude=${pts.map(p => p[0].toFixed(3))}&longitude=${pts.map(p => p[1].toFixed(3))}&current=ocean_current_velocity,ocean_current_direction,sea_surface_temperature`);
     return [].concat(r).map((x, i) => ({ lat: pts[i][0], lon: pts[i][1], hiz: x.current?.ocean_current_velocity, yon: x.current?.ocean_current_direction, sst: x.current?.sea_surface_temperature }));
 }
@@ -82,21 +95,46 @@ export function akinti(map, durum) {
             for (const p of izgara) {
                 if (!Number.isFinite(p.hiz) || !Number.isFinite(p.yon)) { bos++; continue; }
                 // Yon: akintinin gittigi yon
-                L().marker([p.lat, p.lon], { interactive: false, icon: L().divIcon({ className: 'akinti-ok', iconSize: [60, 50], html: `<i style="transform:rotate(${p.yon}deg);color:${akintiRenk(p.hiz)}"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2 19 12h-4.500v10h-5V12H5Z" fill="currentColor" stroke="#06243d" stroke-width="1.200"/></svg></i><span>${p.hiz.toFixed(1)} km/sa</span>` }) }).addTo(grup);
+                L().marker([p.lat, p.lon], { interactive: false, icon: L().divIcon({ className: 'akinti-ok', iconSize: [26, 26], html: `<i style="transform:rotate(${p.yon}deg);color:${akintiRenk(p.hiz)}"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 2 19 12h-4.500v10h-5V12H5Z" fill="currentColor" stroke="#06243d" stroke-width="1.200"/></svg></i>` }) }).addTo(grup);
             }
             durum(bos === izgara.length ? 'Bu alanda akıntı verisi yok (kara ya da çok kıyı).' : '');
         } catch { if (mine === is) durum('Akıntı verisi alınamadı.'); }
     };
-    grup.on('add', () => { map.on('moveend', ciz); ciz(); });
-    grup.on('remove', () => { map.off('moveend', ciz); grup.clearLayers(); durum(''); });
+    const sonra = bekle(ciz);
+    grup.on('add', () => { map.on('moveend', sonra); ciz(); });
+    grup.on('remove', () => { map.off('moveend', sonra); grup.clearLayers(); durum(''); });
     return grup;
 }
 
 // ---------- 3. Su berrakligi: uydu klorofil (Sentinel-3 OLCI, NASA GIBS); son 3 gun ust uste (bulut boslugu dolsun) ----------
 const GIBS = (katman, tarih, ek) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${katman}/default/${tarih}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.${ek}`;
+// Uydu karolari tek tuvalde birlestirilir: telefonda ust uste 6 buyutulmus resim yerine tek hafif katman.
+const resimler = new Map();
+const resim = url => {
+    if (!resimler.has(url)) {
+        if (resimler.size > 48) resimler.delete(resimler.keys().next().value);
+        resimler.set(url, new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; }));
+    }
+    return resimler.get(url);
+};
+function uyduKatman(sablonlar, secenek) {   // sablonlar: en yeni once
+    const Katman = L().GridLayer.extend({
+        createTile(c, done) {
+            const t = document.createElement('canvas'); t.width = t.height = 256;
+            const z = Math.min(c.z, 7), f = 2 ** (c.z - z), x = Math.floor(c.x / f), y = Math.floor(c.y / f), s = 256 / f;
+            Promise.all(sablonlar.map(u => resim(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)))).then(r => {
+                const g = t.getContext('2d');
+                for (const i of r.reverse()) if (i) g.drawImage(i, (c.x - x * f) * s, (c.y - y * f) * s, s, s, 0, 0, 256, 256);
+                done(null, t);
+            });
+            return t;
+        }
+    });
+    return new Katman({ maxZoom: 19, keepBuffer: 1, ...secenek });
+}
 export function berraklik() {
-    const katmanlar = [3, 2, 1].flatMap(n => ['S3A_OLCI_Chlorophyll_a', 'S3B_OLCI_Chlorophyll_a'].map(k => L().tileLayer(GIBS(k, gun(n), 'png'), { maxNativeZoom: 7, maxZoom: 19, opacity: 0.78, crossOrigin: true, attribution: 'Uydu klorofil © NASA GIBS / Copernicus Sentinel-3' })));
-    return L().layerGroup(katmanlar);
+    const sablon = [1, 2, 3].flatMap(n => ['S3A_OLCI_Chlorophyll_a', 'S3B_OLCI_Chlorophyll_a'].map(k => GIBS(k, gun(n), 'png')));
+    return uyduKatman(sablon, { opacity: 0.78, attribution: 'Uydu klorofil © NASA GIBS / Copernicus Sentinel-3' });
 }
 let renkTablo = null;
 const tablo = () => (renkTablo ||= getJson('data/klorofil-renk.json').catch(() => { renkTablo = null; return []; }));
@@ -160,14 +198,15 @@ export function batiklar(map, durum) {
         }
         durum(say ? '' : 'Bu alanda kayıtlı batık veya resif yok. Uzaklaştırıp bakın.');
     };
-    grup.on('add', () => { map.on('moveend', ciz); ciz(); });
-    grup.on('remove', () => { map.off('moveend', ciz); grup.clearLayers(); durum(''); });
+    const sonra = bekle(ciz);
+    grup.on('add', () => { map.on('moveend', sonra); ciz(); });
+    grup.on('remove', () => { map.off('moveend', sonra); grup.clearLayers(); durum(''); });
     return grup;
 }
 
 // ---------- 5. Su sicakligi: uydu (GHRSST MUR, ~1 km, gunluk) + Open-Meteo sayilari ----------
 export function sicaklik(map, durum) {
-    const uydu = L().tileLayer(GIBS('GHRSST_L4_MUR_Sea_Surface_Temperature', gun(1), 'png'), { maxNativeZoom: 7, maxZoom: 19, opacity: 0.72, attribution: 'Su sıcaklığı © NASA GIBS (GHRSST MUR)' });
+    const uydu = uyduKatman([GIBS('GHRSST_L4_MUR_Sea_Surface_Temperature', gun(1), 'png'), GIBS('GHRSST_L4_MUR_Sea_Surface_Temperature', gun(2), 'png')], { opacity: 0.72, maxZoom: 11, attribution: 'Su sıcaklığı © NASA GIBS (GHRSST MUR)' });
     const etiket = L().layerGroup(), grup = L().layerGroup([uydu, etiket]);
     let is = 0;
     const ciz = async () => {
@@ -176,12 +215,14 @@ export function sicaklik(map, durum) {
             const izgara = await akintiIzgara(map.getBounds());
             if (mine !== is || !map.hasLayer(grup)) return;
             etiket.clearLayers();
-            for (const p of izgara) if (Number.isFinite(p.sst)) L().marker([p.lat, p.lon], { interactive: false, icon: L().divIcon({ className: 'sst-etiket', iconSize: [52, 22], html: `<span>${p.sst.toFixed(1)}°</span>` }) }).addTo(etiket);
+            // Seyrek: izgaranin yarisi; akinti okunun altina kayik (ust uste binmesin)
+            izgara.forEach((p, i) => Number.isFinite(p.sst) && (i + Math.floor(i / 3)) % 2 === 0 && L().marker([p.lat, p.lon], { interactive: false, icon: L().divIcon({ className: 'sst-etiket', iconSize: [52, 22], iconAnchor: [26, -16], html: `<span>${p.sst.toFixed(1)}°</span>` }) }).addTo(etiket));
             durum('');
         } catch { if (mine === is) durum('Su sıcaklığı alınamadı.'); }
     };
-    grup.on('add', () => { map.on('moveend', ciz); ciz(); });
-    grup.on('remove', () => { map.off('moveend', ciz); etiket.clearLayers(); durum(''); });
+    const sonra = bekle(ciz);
+    grup.on('add', () => { map.on('moveend', sonra); ciz(); });
+    grup.on('remove', () => { map.off('moveend', sonra); etiket.clearLayers(); durum(''); });
     return grup;
 }
 
@@ -211,6 +252,6 @@ export const LEJANT = {
     akinti: `<p><b>Akıntı</b> (gittiği yön)</p><div><span><i style="background:#9fd8ff"></i>&lt;0,5</span><span><i style="background:#3fb6ff"></i>0,5–1,5</span><span><i style="background:#ffd23f"></i>1,5–3</span><span><i style="background:#ff7043"></i>3+ km/sa</span></div><small>Open-Meteo deniz modeli (~8 km), şu an.</small>`,
     berrak: `<p><b>Su berraklığı</b> (uydu klorofil)</p>${serit(['#001aff', '#0095ff', '#00ff77', '#d0ff00', '#ff8700', '#e10000'], ['berrak', 'orta', 'bulanık'])}<small>Sentinel-3, son 3 gün (~1 km); bulutlu yerler boş kalır.</small>`,
     batik: `<p><b>Batık ve resif</b></p><div><span><i style="background:#c0392b"></i>batık</span><span><i style="background:#16a085"></i>resif</span></div><small>OpenStreetMap kayıtları (Türkiye çevresi 60 kayıt); takılma riski yüksek.</small>`,
-    sicak: `<p><b>Su sıcaklığı</b></p>${serit(['#1e124e', '#214ea1', '#2ea3ef', '#78d300', '#ffaf00', '#e03e00'], ['8°', '16°', '24°', '28°'])}<small>Uydu GHRSST MUR (dün, ~1 km) ve Open-Meteo sayıları.</small>`,
+    sicak: `<p><b>Su sıcaklığı</b></p>${serit(['#1e124e', '#214ea1', '#2ea3ef', '#78d300', '#ffaf00', '#e03e00'], ['8°', '16°', '24°', '28°'])}<small>Uydu GHRSST MUR (dün, ~1 km); renk uzak görünümde, yakında yalnız Open-Meteo sayıları.</small>`,
     avlar: `<p><b>Avlarım</b></p><small>Günlük'e konumuyla girdiğin avlar. Turuncu yoğunlaştıkça orada daha çok av var. Yalnız bu telefonda.</small>`
 };

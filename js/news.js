@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 70, date: '04.12.2026', title: 'Harita sadeleşti ve hafifledi',
+        items: ['Açık katmanların açıklaması tek kartta; üstteki küçük düğmeye dokununca açılır, kapanır.', 'Renkli katmanlar (dip türü, berraklık, sıcaklık) karışmasın diye aynı anda biri açık.', 'Akıntı oklarındaki yazılar kalktı, renk hızı gösterir; sıcaklık sayıları seyreldi.', 'Uydu katmanları ve akıntı verisi daha az indirilir; harita ve hava verisi daha hızlı.']
+    },
+    {
         v: 69, date: '04.12.2026', title: 'Haritada 6 yeni deniz katmanı',
         items: ['Katmanlar: derinlik çizgileri (5–50 m), akıntı okları, su berraklığı ve su sıcaklığı (uydu).', 'Batık ve resifler; Avlarım ile kendi avlarının ısı haritası.', 'Balonda su berraklığı ve ona göre sahte rengi önerisi.', 'Katmanlar menüsünde her katmanın önizlemesi ve ne işe yaradığı.']
     },
