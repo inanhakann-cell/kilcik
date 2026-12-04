@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 72, date: '04.12.2026', title: 'Mevsim dışı balıklar da haritada',
+        items: ['Balıklar menüsünde altta “Bugün az · nerede olabilir?” bölümü: eşkina, çipura gibi şu an mevsim dışı türler.', 'Dokununca meralar dip, derinlik ve bu ayın kıyı yakınlığına göre sıralanır; puan verilmez.', 'Balıklar menüsü artık aşağı kaydırılabiliyor.']
+    },
+    {
         v: 71, date: '04.12.2026', title: 'Kıyı balıklarına odak, saatler bilimsel kaynağa göre',
         items: ['Levrek, çipura, karagöz/sargoz, mercan, eşkina ve minekop listelerde önce gelir.', 'İstavrit, izmarit, sübye ve trakonya listeden çıkarıldı.', 'Meralarda o ay kıyıya yakın olan türler öne çıkar; Marmara’da kışın soğuğu sevmeyen türler derin suya yakın meralarda aranır.', 'Levrek kışın gece, diğer aylarda daha çok şafak, gündüz ve akşam; mercan gün batımı; çipurada gece saatleri yükseldi.', 'Kaynak: Akdeniz kıyı balıklarının gece-gündüz davranışı derlemesi (2022) ve göç çalışmaları.']
     },
