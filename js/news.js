@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 67, date: '04.12.2026', title: 'Haritada canlı balık göstergesi',
+        items: ['Haritada bir noktaya dokunun: balık sırası puan kadar yanar, renk hareketliliği gösterir.', 'Saat değiştirince ışıklı tarama geçer, balıklar belirir. Koşullardan tahmindir.']
+    },
+    {
         v: 66, date: '03.12.2026', title: 'Gerçek sahte fotoğrafları ve dip rehberi',
         items: ['Sahtelerin gerçek fotoğrafları ve nasıl oynatılacakları (aksiyon).', 'Dip yapısına göre: nerede yemli, nerede spin; hangi balık, hangi sahte.']
     },

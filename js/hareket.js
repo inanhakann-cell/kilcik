@@ -47,7 +47,10 @@ function show(box, hours, i, today) {
     $('.duzey').textContent = h.level ? h.level.toLocaleUpperCase('tr-TR') : 'VERİ YOK';
     $('.duzey').style.color = COLOR[h.level];
     $('.vakit').textContent = `${i === 0 ? 'Şu saat' : when(h.time, today)}${h.score === null ? '' : ` · ${h.score}/100`}`;
-    Object.assign(box.su, { count: SHOAL[h.level], part: box.dataset.vakit, names: h.fish.map(f => f.name) });
+    Object.assign(box.su, { tick: i, count: SHOAL[h.level], color: COLOR[h.level], part: box.dataset.vakit, names: h.fish.map(f => f.name) });
+    // Balik gostergesi: puan kadar balik seviyenin renginde yanar; yalniz degisince yeniden cizilir.
+    const lit = h.score === null ? 0 : Math.max(1, Math.round((h.score / 100) * 6)), key = `${lit}${h.level}`, row = $('.balik-sira');
+    if (row.dataset.k !== key) { row.dataset.k = key; row.style.setProperty('--c', COLOR[h.level]); row.innerHTML = Array.from({ length: 6 }, (_, n) => `<svg viewBox="0 -9 36 18"${n < lit ? ` class="yanik" style="--i:${n}"` : ''}><path transform="matrix(-1 0 0 1 35 0)" d="${FISH}"/><circle cx="28.500" cy="-1.600" r="1.400"/></svg>`).join(''); }
     box.redraw?.();
     const x = hours.length > 1 ? (i * W) / (hours.length - 1) : W / 2;
     $('.imlec').setAttribute('x1', x); $('.imlec').setAttribute('x2', x);
@@ -95,7 +98,7 @@ export async function open(map, p, more) {
         const today = dates[0];
         const hours = hourly(pack, dates.flatMap(d => planFor(pack, ctx, d).hours), { salt, own: ownEvidence(app.state.catches, p.lat, p.lon, Number(today.slice(5, 7))) });
         if (!hours.length) return fail('Bu nokta için saatlik veri yok.');
-        box.innerHTML = `<p class="yer">${esc(p.name)}</p><p class="baslik">Balık hareketliliği: <b class="duzey" aria-live="polite"></b></p>
+        box.innerHTML = `<p class="yer">${esc(p.name)}</p><p class="baslik">Balık hareketliliği: <b class="duzey" aria-live="polite"></b></p><div class="balik-sira" aria-hidden="true"></div>
             <p class="vakit"></p><div class="saatler">${curve(hours)}<input type="range" min="0" max="${hours.length - 1}" value="0" aria-label="Saat seç"></div>
             <p class="guvenlik"></p><canvas class="sualti" role="img" aria-label="Temsili su altı çizimi"></canvas><div class="turler"></div>
             <div class="ikili"><button type="button" class="btn primary" data-h="mera">Mera sayfası</button><button type="button" class="btn" data-h="more">Diğer</button></div>

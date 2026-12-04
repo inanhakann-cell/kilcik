@@ -227,10 +227,15 @@ const WATER = { gunduz: ['#4fb4d3', '#126a99', '#05304f'], safak: ['#a9b6b4', '#
  */
 export function underwater(canvas, state) {
     const pool = Array.from({ length: 12 }, (_, i) => ({ z: 0.15 + 0.85 * noise(i + 1), x: noise(i + 11), y: 0.16 + 0.6 * noise(i + 21), v: 0.6 + 0.6 * noise(i + 31), d: noise(i + 41) > 0.42 ? 1 : -1, a: 0, n: i })).sort((p, q) => p.z - q.z);
-    let before = 0;
+    // Tarama: sayi degisince soldan saga isikli bir cizgi gecer; baliklar cizginin arkasinda belirir veya kaybolur.
+    let before = 0, target = null, prev = 0, t0 = -9, shown = '';
+    const SW = 1.15;
     return loop([canvas], ([c], w, h, t) => {
         const s = state(), tones = WATER[s.part] || WATER.gunduz, night = s.part === 'gece', dark = hex(tones[1]);
         const dt = Math.min(0.1, Math.max(0, t - before)); before = t;
+        const now = performance.now() / 1000, key = `${s.count}|${s.tick || 0}`;
+        if (key !== shown) { if (now - t0 > SW) { prev = target ?? 0; t0 = now; } shown = key; target = s.count; }
+        const k = (now - t0) / SW, sweeping = !still.matches && k >= 0 && k < 1, sx = sweeping ? k * (w + 60) - 30 : Infinity;
         const g = c.createLinearGradient(0, 0, 0, h); tones.forEach((x, i) => g.addColorStop(i / 2, x)); c.fillStyle = g; c.fillRect(0, 0, w, h);
         // Isik huzmeleri
         c.globalCompositeOperation = 'lighter';
@@ -252,10 +257,11 @@ export function underwater(canvas, state) {
         for (let i = 0; i < 34; i++) { const q = 0.4 + noise(i) * 0.9; c.globalAlpha = 0.15 + noise(i + 4) * 0.4; c.fillRect(((noise(i + 2) + t * 0.006 * q) % 1) * w, (noise(i + 6) * h + Math.sin(t * 0.5 + i) * 5), q, q); }
         c.globalAlpha = 1;
         for (const p of pool) {
-            const want = p.n < s.count ? 1 : 0;
-            p.a = still.matches ? want : p.a + Math.max(-dt * 1.6, Math.min(dt * 1.6, want - p.a));
             const L = h * (0.28 + p.z * 0.5), road = w + L * 2;
             p.x = (p.x + (dt * p.v * (10 + p.z * 22)) / road) % 1;
+            const fx = p.d > 0 ? p.x * road - L * 1.5 : w + L * 1.5 - p.x * road;
+            const want = p.n < (fx < sx ? target : prev) ? 1 : 0, speed = sweeping ? 6 : 1.6;
+            p.a = still.matches ? want : p.a + Math.max(-dt * speed, Math.min(dt * speed, want - p.a));
             if (p.a < 0.02) continue;
             const kind = kindOf(s.names.length ? s.names[p.n % s.names.length] : ''), squidish = kind === 'kalamar';
             c.save(); c.globalAlpha = p.a;
@@ -266,6 +272,15 @@ export function underwater(canvas, state) {
         }
         weeds(true);
         for (let i = 0; i < 6; i++) { const q = (noise(i + 60) + t * (0.07 + noise(i) * 0.06)) % 1, x = w * noise(i + 33) + Math.sin(t * 2 + i) * 3, y = h * (1 - q), r = 1 + noise(i + 5) * 1.8; c.strokeStyle = `rgba(230,245,255,${0.5 * (1 - q)})`; c.lineWidth = 0.7; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); }
+        if (sweeping) {
+            const col = hex(s.color || '#3ddc84'), fade = Math.min(1, (1 - k) * 4, k * 8);
+            c.globalCompositeOperation = 'lighter';
+            const tail = c.createLinearGradient(sx - 90, 0, sx, 0); tail.addColorStop(0, rgb(col, 0)); tail.addColorStop(1, rgb(col, 0.22 * fade));
+            c.fillStyle = tail; c.fillRect(sx - 90, 0, 90, h);
+            const core = c.createLinearGradient(sx - 7, 0, sx + 7, 0); core.addColorStop(0, rgb(col, 0)); core.addColorStop(0.5, rgb(mix(col, [255, 255, 255], 0.55), 0.95 * fade)); core.addColorStop(1, rgb(col, 0));
+            c.fillStyle = core; c.fillRect(sx - 7, 0, 14, h);
+            c.globalCompositeOperation = 'source-over';
+        }
         const v = c.createRadialGradient(w / 2, h * 0.42, h * 0.35, w / 2, h / 2, w * 0.66); v.addColorStop(0, 'rgba(0,8,18,0)'); v.addColorStop(1, 'rgba(0,8,18,.34)'); c.fillStyle = v; c.fillRect(0, 0, w, h);
     });
 }
