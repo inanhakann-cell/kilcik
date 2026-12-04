@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 69, date: '04.12.2026', title: 'Haritada 6 yeni deniz katmanı',
+        items: ['Katmanlar: derinlik çizgileri (5–50 m), akıntı okları, su berraklığı ve su sıcaklığı (uydu).', 'Batık ve resifler; Avlarım ile kendi avlarının ısı haritası.', 'Balonda su berraklığı ve ona göre sahte rengi önerisi.', 'Katmanlar menüsünde her katmanın önizlemesi ve ne işe yaradığı.']
+    },
+    {
         v: 68, date: '04.12.2026', title: 'Haritada dip türü: kaya, kum, çakıl, çamur',
         items: ['Katmanlar → “Dip türü”: deniz dibi gerçek veriyle boyanır; sığ dip net, derin dip soluk.', 'Kıyı şeridi kayalık, kumsal veya çakıl diye renkli çizilir.', 'Balondaki su altı çiziminin dibi o noktanın gerçek dibine göre çizilir.']
     },

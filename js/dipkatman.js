@@ -138,9 +138,9 @@ function karoCiz(img, canvas, coords) {
     ctx.putImageData(out, 0, 0);
 }
 
-export function legend() {
+export function legend(acik = false) {
     const kare = (k, ad) => `<span><i style="background:${RENK[k]}"></i>${ad}</span>`;
-    return `<div class="dip-lejant" hidden><p><b>Dip türü</b> <small class="dip-yakin">Görmek için yakınlaştırın</small></p><div>${kare('kaya', 'Kaya')}${kare('kum', 'Kum')}${kare('camur', 'Çamur')}${kare('iri', 'Çakıl / karışık')}</div><p class="dip-kiyi">Kıyı: <span><i style="background:#9aa1a8"></i>kayalık</span> <span><i style="background:#e8cf8e"></i>kumsal</span> <span><i style="background:#d39a5c"></i>çakıl</span></p><small>Sığ dip net, derin dip soluk. Deniz: EMODnet EUSeaMap modeli (~200 m); kıyı: OpenStreetMap. Doku temsilidir, yaklaşıktır.</small></div>`;
+    return `<div class="dip-lejant"${acik ? '' : ' hidden'}><p><b>Dip türü</b> <small class="dip-yakin">Görmek için yakınlaştırın</small></p><div>${kare('kaya', 'Kaya')}${kare('kum', 'Kum')}${kare('camur', 'Çamur')}${kare('iri', 'Çakıl / karışık')}</div><p class="dip-kiyi">Kıyı: <span><i style="background:#9aa1a8"></i>kayalık</span> <span><i style="background:#e8cf8e"></i>kumsal</span> <span><i style="background:#d39a5c"></i>çakıl</span></p><small>Sığ dip net, derin dip soluk. Deniz: EMODnet EUSeaMap modeli (~200 m); kıyı: OpenStreetMap. Doku temsilidir, yaklaşıktır.</small></div>`;
 }
 
 /** Katmani kurar; dondurdugu nesne haritaya eklenip cikarilir. bolge(lat, lon): gorunen yerin kiyi verisini yukler. */

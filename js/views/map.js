@@ -18,6 +18,7 @@ import { simge } from '../simge.js';
 import { cacheGet, cacheSet } from '../store.js';
 import { dipLine } from '../dip.js';
 import * as dipKatman from '../dipkatman.js';
+import * as deniz from '../deniz.js';
 import { habitatFit, habitatWhy, featuresAt, loadGrid } from '../seabed.js';
 import { habitat } from '../region.js';
 import { YASAM, FOTO } from '../species.js';
@@ -33,6 +34,20 @@ let base = 'uydu', seaOn = true, opened = false;
 const PHONE = matchMedia('(max-width:899px),(max-height:500px)');
 let windOn = false;
 let dipOn = false, dipLayer = null;
+// Ek deniz katmanlari: [panelde yazan ad, kurucu]
+const lejantDurum = text => { const el = document.querySelector('.lejant-durum'); if (el) { el.textContent = text; el.hidden = !text; } };
+const EK = {
+    derin: ['Derinlik çizgileri', m => deniz.derinlik(m, lejantDurum), '5, 10, 20, 50 m çizgileri. Atış mesafende su ne kadar derin?'],
+    akinti: ['Akıntı okları', m => deniz.akinti(m, lejantDurum), 'Akıntının yönü ve hızı. Akıntı kenarında balık toplanır.'],
+    berrak: ['Su berraklığı', () => deniz.berraklik(), 'Uydudan berrak mı, bulanık mı? Sahte rengini buna göre seç.'],
+    sicak: ['Su sıcaklığı', m => deniz.sicaklik(m, lejantDurum), 'Balığın sevdiği sıcaklıktaki koyları bulursun.'],
+    batik: ['Batık ve resifler', m => deniz.batiklar(m, lejantDurum), 'Balık toplanır, ama takılma riski yüksektir.'],
+    avlar: ['Avlarım', m => deniz.avlarim(m, () => app.state.catches), 'Kendi avlarının yeri; en verimli noktaların.']
+};
+// Katmanlar menusunde resimli satir: onizleme, ad, ne ise yaradigi
+const resimli = (act, on, ad, aciklama, resim) => `<button type="button" class="satir katman-satir" data-act="${act}" aria-pressed="${on}"><img src="img/katman/${resim}.jpg" alt="" loading="lazy" width="56" height="56"><span><b>${ad}</b><small>${aciklama}</small></span><i class="anahtar" aria-hidden="true"></i></button>`;
+const yazili = (act, on, ad, aciklama) => `<button type="button" class="satir katman-satir" data-act="${act}" aria-pressed="${on}"><span><b>${ad}</b><small>${aciklama}</small></span><i class="anahtar" aria-hidden="true"></i></button>`;
+const ekAcik = {}, ekKatman = {};
 let tur = '';          // haritada puani gosterilen balik (bos: genel puan)
 let balikPanel = false;
 let windTimer = 0;
@@ -278,7 +293,8 @@ export async function render(root, params = {}) {
             <button type="button" class="yuvarlak" data-act="addpoint" aria-label="Haritanın ortasına nokta ekle">${simge('arti')}</button>
             <button type="button" class="yuvarlak vurgulu" data-act="locate" aria-label="Konumum">${simge('hedef')}</button></div>
         <div class="katman-panel" ${panel ? '' : 'hidden'}><button type="button" class="x-kapat" aria-label="Kapat" data-act="layers">✕</button><p class="katman-ad">Harita katmanları</p><div class="secici"><div class="chips"><button type="button" class="chip ${base === 'uydu' ? 'on' : ''}" data-act="base" data-v="uydu">Uydu</button><button type="button" class="chip ${base === 'harita' ? 'on' : ''}" data-act="base" data-v="harita">Harita</button></div></div>
-            <div class="grup">${tick('pins', pinsOn, 'Meralar')}${tick('marks', seaOn, 'Deniz işaretleri')}${tick('radar', Boolean(radar), 'Yağış radarı')}${tick('wind', windOn, 'Rüzgar okları')}${tick('dip', dipOn, 'Dip türü (kaya, kum, çamur)')}</div></div>${dipKatman.legend()}
+            <p class="katman-grup">Deniz ve dip</p><div class="grup">${resimli('dip', dipOn, 'Dip türü', 'Dip kaya mı, kum mu, çamur mu? Kayada levrek ve sargoz, kumda çipura aranır.', 'dip')}${Object.entries(EK).map(([k, [ad, , aciklama]]) => resimli(`ek-${k}`, Boolean(ekAcik[k]), ad, aciklama, k)).join('')}</div>
+            <p class="katman-grup">Genel</p><div class="grup">${yazili('pins', pinsOn, 'Meralar', 'Puanlı mera iğneleri.')}${yazili('marks', seaOn, 'Deniz işaretleri', 'Fener, şamandıra ve liman işaretleri.')}${yazili('radar', Boolean(radar), 'Yağış radarı', 'Son yağmur bulutları.')}${yazili('wind', windOn, 'Rüzgar okları', 'Şu anki rüzgarın yönü ve hızı.')}</div></div><div class="lejantlar">${dipKatman.legend(dipOn)}${Object.keys(EK).map(k => `<div class="ek-lejant" data-lejant="${k}"${ekAcik[k] ? '' : ' hidden'}>${deniz.LEJANT[k]}</div>`).join('')}<p class="lejant-durum" hidden></p></div>
         <div class="katman-panel balik-panel" ${balikPanel ? '' : 'hidden'}></div></div>`;
     ensureMap();
     $('#map-slot').append(host);
@@ -393,6 +409,14 @@ export const actions = {
         if (map.getZoom() < dipKatman.MIN_ZOOM) { moved = true; map.setZoom(dipKatman.MIN_ZOOM + 1); }
         dipLayer.addTo(map);
     },
+    ...Object.fromEntries(Object.keys(EK).map(k => [`ek-${k}`, (v, root) => {
+        if (k === 'avlar' && !ekAcik[k] && !app.state.catches.some(c => Number.isFinite(c.lat))) return toast('Henüz konumlu av kaydın yok. Günlük’e av ekleyince burada görünür.', 'bad');
+        ekAcik[k] = !ekAcik[k]; press(root, `ek-${k}`, ekAcik[k]);
+        root.querySelector(`[data-lejant=${k}]`)?.toggleAttribute('hidden', !ekAcik[k]);
+        ekKatman[k] ||= EK[k][1](map);
+        if (ekAcik[k]) ekKatman[k].addTo(map); else ekKatman[k].remove();
+        if (ekAcik[k] && k === 'derin' && map.getZoom() < 12) { moved = true; map.setZoom(13); }
+    }])),
     wind: (v, root) => { windOn = !windOn; press(root, 'wind', windOn); if (windOn) drawWind(); else windLayer.clearLayers(); },
     goto: (v, root) => { const [lat, lon] = v.split(',').map(Number); moved = true; root.querySelector('.h-ust form').hidden = true; $('#results').innerHTML = ''; map.setView([lat, lon], 13, { animate: false }); select(lat, lon); }
 };
