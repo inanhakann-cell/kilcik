@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 73, date: '04.12.2026', title: 'Bildirimler kapalıysa hatırlatma',
+        items: ['Bildirimleri açmadıysan Bugün ekranında küçük bir kart çıkar; tek dokunuşla açabilirsin.', 'İzin daha önce reddedildiyse kart, telefon ayarlarından nasıl açılacağını yazar.', '“Şimdi değil” dersen birkaç gün sonra, en fazla üç kez hatırlatır.']
+    },
+    {
         v: 72, date: '04.12.2026', title: 'Mevsim dışı balıklar da haritada',
         items: ['Balıklar menüsünde altta “Bugün az · nerede olabilir?” bölümü: eşkina, çipura gibi şu an mevsim dışı türler.', 'Dokununca meralar dip, derinlik ve bu ayın kıyı yakınlığına göre sıralanır; puan verilmez.', 'Balıklar menüsü artık aşağı kaydırılabiliyor.']
     },

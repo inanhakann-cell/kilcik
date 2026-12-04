@@ -171,6 +171,22 @@ async function subscribe(wanted) {
     } catch (err) { toast(`Bildirim açılamadı: ${err.message}`, 'bad'); }
 }
 
+// Bildirimi kapali olana Bugun ekraninda kapatilabilir kart: acilistaki soru goruldukten sonra, en fazla 3 kez, aralarinda 4 gun.
+const HATIRLAT = 'bildirim-hatirlat';
+const hatirlatDurum = () => { try { return JSON.parse(localStorage.getItem(HATIRLAT)) || { n: 0, t: 0 }; } catch { return { n: 0, t: 0 }; } };
+const hatirlatKarti = (yazi, ac) => `<section class="card bildirim-hatirlat"><p><b>Bildirimler kapalı</b></p><p class="mute">${yazi}</p><div class="row wrap">${ac ? '<button type="button" class="btn primary" data-act="bildirimac">Bildirimleri aç</button>' : ''}<button type="button" class="btn" data-act="bildirimkapat">Şimdi değil</button></div></section>`;
+export function hatirlatma() {
+    if (!offered() || saved()) return '';
+    const h = hatirlatDurum();
+    if (h.n >= 3 || Date.now() - h.t < 4 * 864e5) return '';
+    if (iosBrowser()) return hatirlatKarti('iPhone’da bildirim için Safari’de Paylaş → Ana Ekrana Ekle deyin; uygulamayı ana ekrandan açıp bildirimleri açın.', false);
+    if (!supported() || !localStorage.getItem(ASKED)) return '';
+    if (Notification.permission === 'denied') return hatirlatKarti('Bildirim izni kapalı. Telefon Ayarları → Uygulamalar → KILÇIK (tarayıcıdan açıyorsan Chrome) → Bildirimler’i açın, sonra buradan tekrar deneyin.', true);
+    return hatirlatKarti('Duyurular ve “yarın balığa değer” haberleri sana gelmiyor. En fazla günde bir bildirim.', true);
+}
+export async function hatirlatAc() { localStorage.setItem(ASKED, 'yes'); await subscribe('iyi'); }
+export function hatirlatKapat() { const h = hatirlatDurum(); localStorage.setItem(HATIRLAT, JSON.stringify({ n: h.n + 1, t: Date.now() })); }
+
 /** Acilista bir kez sorar; tanisma veya guncelleme notu aciksa kapanmasini bekler. */
 export function prompt() {
     // Bildirimi zaten acik olan kullaniciya yalnizca ses sorulur (bir kez).

@@ -378,6 +378,7 @@ function draw(root) {
     const rest = first ? result.items.slice(1, 4) : [];
     const body = tab === 'hafta' && result ? weekCard() : `
         ${first ? '' : `<section class="card">${busy || searching ? 'Hesaplanıyor…' : ready ? 'Bu bölgede kıyı yeri bulunamadı. Biraz sonra yenileyin veya üstteki yer adından kıyıya yakın bir bölge seçin.' : 'Henüz veri yok. İnternet bağlantısını kontrol edip yenileyin.'}</section>${session.active() ? '' : session.card()}`}
+        ${push.hatirlatma()}
         ${closed.length ? `<p class="yasak bad">${simge('uyari', 20)}<span><b>Bugün av yasağında</b><small>${esc(closed.join(', '))}</small></span></p>` : ''}
         ${rest.length ? `<h3 class="grup-ad">Başka yerler</h3><div class="grup yerler">${rest.map(x => placeRow(x)).join('')}</div>` : ''}`;
     const inner = stage(root, first);
@@ -442,6 +443,8 @@ async function setArea(next) {
 }
 
 export const actions = {
+    bildirimac: async () => { await push.hatirlatAc(); paint(); },
+    bildirimkapat: () => { push.hatirlatKapat(); paint(); },
     ...session.actions(() => paint()),
     areas: () => { choosing = !choosing; paint(); if (choosing) window.scrollTo(0, 0); },
     download: () => offlineDownload(),
