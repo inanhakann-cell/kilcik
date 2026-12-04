@@ -225,6 +225,37 @@ const WATER = { gunduz: ['#4fb4d3', '#126a99', '#05304f'], safak: ['#a9b6b4', '#
  * state(): { count, part, names }. Balik sayisi yumusakca degisir.
  * En fazla 12 balik; boyut ve derinlik sirali cizilir.
  */
+// Gercek dip turune gore taban rengi ve sekilleri (cizim temsilidir).
+const FLOOR = { kaya: [104, 108, 104], kum: [214, 190, 140], camur: [92, 76, 56], cayir: [184, 168, 122] };
+// Kayalar: duzensiz kenarli, ustu isikli, alti golgeli bloklar; uzaktakiler sudan solgun.
+function rocks(c, w, h, ton, dark, night) {
+    const lit = mix(ton, [226, 222, 204], night ? 0.04 : 0.42), shade = mix(ton, [6, 14, 24], 0.72);
+    for (let i = 0; i < 11; i++) {
+        const far = i < 5, x = far ? w * (0.08 + i * 0.22) + (noise(i + 125) - 0.5) * 30 : w * ((i - 5) / 5) + (noise(i + 120) - 0.5) * 40;
+        const rx = h * (far ? 0.12 + noise(i + 121) * 0.1 : 0.17 + noise(i + 121) * 0.16), ry = rx * (0.55 + noise(i + 122) * 0.3), base = h + 3 - (far ? h * 0.07 : 0);
+        const pts = Array.from({ length: 9 }, (_, k) => { const a = Math.PI + (k / 8) * Math.PI, q = 0.8 + noise(i * 9 + k + 300) * 0.32; return [x + Math.cos(a) * rx * q, base + Math.sin(a) * ry * 2 * q]; });
+        const g = c.createLinearGradient(0, base - ry * 2, 0, base);
+        g.addColorStop(0, rgb(mix(lit, dark, far ? 0.45 : 0))); g.addColorStop(0.55, rgb(mix(ton, dark, far ? 0.55 : 0.18))); g.addColorStop(1, rgb(shade));
+        c.fillStyle = g; c.beginPath(); c.moveTo(pts[0][0], base);
+        pts.forEach(([px, py], k) => { const n = pts[k + 1]; if (n) c.quadraticCurveTo(px, py, (px + n[0]) / 2, (py + n[1]) / 2); else c.lineTo(px, py); });
+        c.lineTo(pts[8][0], base); c.closePath(); c.fill();
+        // Catlak ve ustte yosun saçagi
+        c.strokeStyle = rgb(shade, 0.55); c.lineWidth = 1; c.beginPath(); c.moveTo(x - rx * 0.1, base - ry * 1.5); c.lineTo(x + rx * 0.08, base - ry * 0.9); c.lineTo(x - rx * 0.05, base - ry * 0.3); c.stroke();
+        c.strokeStyle = `rgba(${far ? '70,110,80' : '74,128,64'},${night ? 0.3 : far ? 0.4 : 0.75})`; c.lineWidth = 1.4;
+        for (let k = 2; k < 7; k++) { const [px, py] = pts[k]; c.beginPath(); c.moveTo(px, py + 2); c.lineTo(px + (noise(i + k) - 0.5) * 4, py - 3 - noise(i * k + 9) * 4); c.stroke(); }
+    }
+}
+function seagrass(c, w, h, t, night, front) {
+    c.lineCap = 'round';
+    for (let i = 0; i < (front ? 16 : 26); i++) {
+        const x = w * noise(i + (front ? 140 : 170)), tall = h * (front ? 0.3 + noise(i + 3) * 0.25 : 0.18 + noise(i + 4) * 0.14);
+        c.strokeStyle = rgb(mix(front ? [52, 124, 62] : [40, 96, 70], [8, 20, 30], night ? 0.6 : front ? 0 : 0.25)); c.lineWidth = front ? 3.2 : 2;
+        c.beginPath(); c.moveTo(x, h + 2);
+        for (let q = 1; q <= 5; q++) c.lineTo(x + Math.sin(t * 0.8 + i * 0.7 + q * 0.5) * q * (front ? 1.6 : 1), h - (tall * q) / 5);
+        c.stroke();
+    }
+}
+
 export function underwater(canvas, state) {
     const pool = Array.from({ length: 12 }, (_, i) => ({ z: 0.15 + 0.85 * noise(i + 1), x: noise(i + 11), y: 0.16 + 0.6 * noise(i + 21), v: 0.6 + 0.6 * noise(i + 31), d: noise(i + 41) > 0.42 ? 1 : -1, a: 0, n: i })).sort((p, q) => p.z - q.z);
     // Tarama: sayi degisince soldan saga isikli bir cizgi gecer; baliklar cizginin arkasinda belirir veya kaybolur.
@@ -245,13 +276,19 @@ export function underwater(canvas, state) {
             c.beginPath(); c.moveTo(x, 0); c.lineTo(x + b, 0); c.lineTo(x + b * 2.4 - 36, h); c.lineTo(x - b * 1.1 - 36, h); c.fill();
         }
         c.globalCompositeOperation = 'source-over';
-        // Dip: uzaktan yakina kayalik ve kum
+        // Dip: noktanin gercek dip turu (kaya, kum, camur, cayir) varsa ona gore; yoksa genel kum-kaya.
+        const fl = s.floor, ton = FLOOR[fl], dim = night ? 0.7 : 0;
+        if (fl === 'camur') { c.fillStyle = `rgba(70,62,40,${night ? 0.18 : 0.28})`; c.fillRect(0, 0, w, h); }
         for (let k = 0; k < 3; k++) {
-            c.fillStyle = rgb(mix(dark, hex(tones[2]), 0.35 + k * 0.32)); c.beginPath(); c.moveTo(0, h);
+            c.fillStyle = rgb(ton ? mix(mix(dark, ton, 0.3 + k * 0.28), hex(tones[2]), dim) : mix(dark, hex(tones[2]), 0.35 + k * 0.32)); c.beginPath(); c.moveTo(0, h);
             for (let x = 0; x <= w; x += 6) c.lineTo(x, h - h * (0.2 - k * 0.065) * (0.62 + 0.28 * Math.sin(x * (0.016 + k * 0.006) + k * 2.1) + 0.1 * Math.sin(x * 0.07 + k * 5)));
             c.lineTo(w, h); c.fill();
         }
+        if (fl === 'kum' || fl === 'cayir') { c.strokeStyle = `rgba(255,240,200,${night ? 0.06 : 0.16})`; c.lineWidth = 1; for (let i = 0; i < 9; i++) { const y = h - h * (0.035 + i * 0.016); c.beginPath(); for (let x = 0; x <= w; x += 8) c.lineTo(x, y + Math.sin(x * 0.09 + i * 1.7) * 1.4); c.stroke(); } }
+        if (fl === 'kaya') rocks(c, w, h, ton, dark, night);
+        if (fl === 'camur') { c.fillStyle = `rgba(200,190,150,${night ? 0.08 : 0.16})`; for (let i = 0; i < 60; i++) { const q = 0.6 + noise(i + 90) * 1.6; c.fillRect(((noise(i + 91) + t * 0.004 * q) % 1) * w, noise(i + 92) * h + Math.sin(t * 0.3 + i) * 3, q, q); } }
         const weeds = front => { for (let i = front ? 0 : 5; i < (front ? 5 : 12); i++) { const x = front ? (i < 3 ? 4 + i * 9 : w - 22 + (i - 3) * 11) : w * noise(i + 70), tall = h * (front ? 0.32 + noise(i) * 0.22 : 0.16 + noise(i) * 0.12); c.strokeStyle = rgb(mix(front ? [30, 92, 66] : [34, 84, 84], hex(tones[2]), night ? 0.72 : front ? 0.25 : 0.5)); c.lineWidth = front ? 3 : 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, h + 2); for (let q = 1; q <= 6; q++) c.lineTo(x + Math.sin(t * 0.9 + i + q * 0.6) * q * (front ? 1.3 : 0.7), h - (tall * q) / 6); c.stroke(); } };
+        if (fl === 'cayir') seagrass(c, w, h, t, night, false);
         weeds(false);
         c.fillStyle = 'rgba(225,240,250,.35)';
         for (let i = 0; i < 34; i++) { const q = 0.4 + noise(i) * 0.9; c.globalAlpha = 0.15 + noise(i + 4) * 0.4; c.fillRect(((noise(i + 2) + t * 0.006 * q) % 1) * w, (noise(i + 6) * h + Math.sin(t * 0.5 + i) * 5), q, q); }
@@ -270,7 +307,7 @@ export function underwater(canvas, state) {
             fish(c, kind, L, t * p.v + p.n, dark, (1 - p.z) * 0.5 + (night ? 0.14 : 0));
             c.restore();
         }
-        weeds(true);
+        if (fl === 'cayir') seagrass(c, w, h, t, night, true); else if (fl !== 'camur') weeds(true);
         for (let i = 0; i < 6; i++) { const q = (noise(i + 60) + t * (0.07 + noise(i) * 0.06)) % 1, x = w * noise(i + 33) + Math.sin(t * 2 + i) * 3, y = h * (1 - q), r = 1 + noise(i + 5) * 1.8; c.strokeStyle = `rgba(230,245,255,${0.5 * (1 - q)})`; c.lineWidth = 0.7; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); }
         if (sweeping) {
             const col = hex(s.color || '#3ddc84'), fade = Math.min(1, (1 - k) * 4, k * 8);

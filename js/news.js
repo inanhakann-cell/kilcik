@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 68, date: '04.12.2026', title: 'Haritada dip türü: kaya, kum, çakıl, çamur',
+        items: ['Katmanlar → “Dip türü”: deniz dibi gerçek veriyle boyanır; sığ dip net, derin dip soluk.', 'Kıyı şeridi kayalık, kumsal veya çakıl diye renkli çizilir.', 'Balondaki su altı çiziminin dibi o noktanın gerçek dibine göre çizilir.']
+    },
+    {
         v: 67, date: '04.12.2026', title: 'Haritada canlı balık göstergesi',
         items: ['Haritada bir noktaya dokunun: balık sırası puan kadar yanar, renk hareketliliği gösterir.', 'Saat değiştirince ışıklı tarama geçer, balıklar belirir. Koşullardan tahmindir.']
     },

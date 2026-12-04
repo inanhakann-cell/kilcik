@@ -11,6 +11,8 @@ import { contextFor, planFor, datesOf } from './planner.js';
 import { ownEvidence } from './activity.js';
 import { hourly, levelOf, overall } from './hareketlilik.js';
 import { underwater } from './cizim.js';
+import { habitat } from './region.js';
+import { dipSinifi } from './seabed.js';
 import { app, esc } from './ui.js';
 
 const COLOR = { 'yüksek': '#3ddc84', orta: '#ffd23f', 'düşük': '#ff7043', '': '#94a3b8' };
@@ -88,6 +90,7 @@ export async function open(map, p, more) {
     });
     try {
         const salt = p.water !== 'tatli';
+        const dip = salt ? habitat(p.lat, p.lon, true).catch(() => null) : Promise.resolve(null);
         const [pack, shore] = await Promise.all([api.loadPack(p.lat, p.lon, salt), api.shoreInfo(p.lat, p.lon).catch(() => null)]);
         if (mine !== run) return;
         const ageH = (Date.now() - Date.parse(pack.updatedAt)) / 3600000;
@@ -100,10 +103,12 @@ export async function open(map, p, more) {
         if (!hours.length) return fail('Bu nokta için saatlik veri yok.');
         box.innerHTML = `<p class="yer">${esc(p.name)}</p><p class="baslik">Balık hareketliliği: <b class="duzey" aria-live="polite"></b></p><div class="balik-sira" aria-hidden="true"></div>
             <p class="vakit"></p><div class="saatler">${curve(hours)}<input type="range" min="0" max="${hours.length - 1}" value="0" aria-label="Saat seç"></div>
-            <p class="guvenlik"></p><canvas class="sualti" role="img" aria-label="Temsili su altı çizimi"></canvas><div class="turler"></div>
+            <p class="guvenlik"></p><canvas class="sualti" role="img" aria-label="Temsili su altı çizimi"></canvas><p class="not dip-not" hidden></p><div class="turler"></div>
             <div class="ikili"><button type="button" class="btn primary" data-h="mera">Mera sayfası</button><button type="button" class="btn" data-h="more">Diğer</button></div>
             <p class="not">Koşullardan tahmindir, balık taraması değildir. Çizim temsilidir.</p>`;
-        box.su = { count: 0, part: 'gunduz', names: [] };
+        box.su = { count: 0, part: 'gunduz', names: [], floor: null };
+        // Dip gelince sahnenin tabani o ture gore cizilir; kaynagi altta yazar.
+        dip.then(d => { const f = d && dipSinifi(d.name); if (!f || mine !== run) return; box.su.floor = f; const n = box.querySelector('.dip-not'); n.textContent = /^kıyıda/.test(d.scale) ? `Dip: ${d.scale}` : `Dip: ${d.name} (${d.scale})`; n.hidden = false; box.redraw?.(); popup.update(); });
         show(box, hours, 0, today);
         box.redraw = underwater(box.querySelector('.sualti'), () => box.su);
         const range = box.querySelector('input'), strip = box.querySelector('.saatler');

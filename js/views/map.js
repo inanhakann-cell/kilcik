@@ -17,6 +17,7 @@ import { snapshot } from './today.js';
 import { simge } from '../simge.js';
 import { cacheGet, cacheSet } from '../store.js';
 import { dipLine } from '../dip.js';
+import * as dipKatman from '../dipkatman.js';
 import { habitatFit, habitatWhy, featuresAt, loadGrid } from '../seabed.js';
 import { habitat } from '../region.js';
 import { YASAM, FOTO } from '../species.js';
@@ -31,6 +32,7 @@ const bases = {};
 let base = 'uydu', seaOn = true, opened = false;
 const PHONE = matchMedia('(max-width:899px),(max-height:500px)');
 let windOn = false;
+let dipOn = false, dipLayer = null;
 let tur = '';          // haritada puani gosterilen balik (bos: genel puan)
 let balikPanel = false;
 let windTimer = 0;
@@ -276,7 +278,7 @@ export async function render(root, params = {}) {
             <button type="button" class="yuvarlak" data-act="addpoint" aria-label="Haritanın ortasına nokta ekle">${simge('arti')}</button>
             <button type="button" class="yuvarlak vurgulu" data-act="locate" aria-label="Konumum">${simge('hedef')}</button></div>
         <div class="katman-panel" ${panel ? '' : 'hidden'}><button type="button" class="x-kapat" aria-label="Kapat" data-act="layers">✕</button><p class="katman-ad">Harita katmanları</p><div class="secici"><div class="chips"><button type="button" class="chip ${base === 'uydu' ? 'on' : ''}" data-act="base" data-v="uydu">Uydu</button><button type="button" class="chip ${base === 'harita' ? 'on' : ''}" data-act="base" data-v="harita">Harita</button></div></div>
-            <div class="grup">${tick('pins', pinsOn, 'Meralar')}${tick('marks', seaOn, 'Deniz işaretleri')}${tick('radar', Boolean(radar), 'Yağış radarı')}${tick('wind', windOn, 'Rüzgar okları')}</div></div>
+            <div class="grup">${tick('pins', pinsOn, 'Meralar')}${tick('marks', seaOn, 'Deniz işaretleri')}${tick('radar', Boolean(radar), 'Yağış radarı')}${tick('wind', windOn, 'Rüzgar okları')}${tick('dip', dipOn, 'Dip türü (kaya, kum, çamur)')}</div></div>${dipKatman.legend()}
         <div class="katman-panel balik-panel" ${balikPanel ? '' : 'hidden'}></div></div>`;
     ensureMap();
     $('#map-slot').append(host);
@@ -383,6 +385,13 @@ export const actions = {
             if (map.getZoom() > 8) map.setZoom(7);
             toast(`Radar saati: ${t.time.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`);
         } catch { toast('Yağış radarı alınamadı.', 'bad'); }
+    },
+    dip: (v, root) => {
+        dipOn = !dipOn; press(root, 'dip', dipOn);
+        dipLayer ||= dipKatman.create(map, loadRegion);
+        if (!dipOn) return dipLayer.remove();
+        if (map.getZoom() < dipKatman.MIN_ZOOM) { moved = true; map.setZoom(dipKatman.MIN_ZOOM + 1); }
+        dipLayer.addTo(map);
     },
     wind: (v, root) => { windOn = !windOn; press(root, 'wind', windOn); if (windOn) drawWind(); else windLayer.clearLayers(); },
     goto: (v, root) => { const [lat, lon] = v.split(',').map(Number); moved = true; root.querySelector('.h-ust form').hidden = true; $('#results').innerHTML = ''; map.setView([lat, lon], 13, { animate: false }); select(lat, lon); }

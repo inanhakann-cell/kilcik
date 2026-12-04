@@ -27,6 +27,18 @@ export function loadDip() {
     return loading;
 }
 export const addDip = d => { packs.push(d); };
+/** Haritadaki dip katmani icin gorunen alandaki kiyi turleri (en fazla 6000 parca). */
+export function shoreIn(b, max = 6000) {
+    const out = [], s0 = b.getSouth(), n0 = b.getNorth(), w0 = b.getWest(), e0 = b.getEast();
+    for (const d of packs) {
+        if (d.box[2] < s0 || d.box[0] > n0 || d.box[3] < w0 || d.box[1] > e0) continue;
+        for (const s of d.shore || []) {
+            if (s.p.some(([la, lo]) => la >= s0 && la <= n0 && lo >= w0 && lo <= e0)) out.push(s);
+            if (out.length >= max) return out;
+        }
+    }
+    return out;
+}
 
 /** Noktayi kapsayan paket: Biga verisi onceliklidir, degilse merkezi en yakin bolge. */
 export function covering(list, lat, lon) {
