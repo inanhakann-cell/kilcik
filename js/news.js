@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 80, date: '05.12.2026', title: 'Kıyıdan uzaklık, derinlik ve yarının havası',
+        items: ['NOKTA ÖLÇÜMÜ: Haritada dokunduğunuz noktanın balonunda artık kıyıdan kaç metre açıkta (kıyı = 0 m) olduğu ve çevresinin ortalama derinliği yazar (ör. “Kıyıdan 100 m açıkta · ortalama derinlik 3,4 m”). Karadaysa “içeride (kara)” der. Kıyı çizgisi OpenStreetMap’ten, derinlik EMODnet’ten (yaklaşık 115 m’lik kareler; 150 m çevrenin ortalaması).', '“Yarın” seçilince üstteki sıcaklık ve büyük karttaki hava satırı artık yarının tahminini gösterir: en yüksek/en düşük sıcaklık, en sert rüzgar ve hamle, en yüksek dalga, yağış. Önceden hep şu anki hava görünüyordu.', 'Fırtına riski olan günde “Denize çıkılır mı?” artık “Evet” demez; “yalnız güvenli saatlerde, dikkatli çıkın” der.']
+    },
+    {
         v: 79, date: '05.12.2026', title: 'Kıyıdan kaç metre?',
         items: ['Mera taramasında kesikli çizginin yanında artık kıyıdan kaç metre açıkta olduğu yazar (haritaya yakınlaşınca görünür, uzaktan numaraları kapatmaz). Numaralı daireye dokununca balonda da “Kıyıdan 100 m · Derinlik 10 m” yazar.']
     },

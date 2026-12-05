@@ -10,7 +10,7 @@ import { contextFor, planFor, datesOf } from '../planner.js';
 import { speciesActivity, ownEvidence, nearEvidence } from '../activity.js';
 import { findPlaces, cachedPlaces, coastPlaces, onSameLand, loadRegion, seenNearby, distanceKm, nearNames, nearLine, gomuluDerinlik } from '../places.js';
 import { uyarla, gomuluOzellik } from '../yer-uyum.js';
-import { denizOzeti, yontemPuanlari } from '../ozet.js';
+import { denizOzeti, yontemPuanlari, gunHavasi } from '../ozet.js';
 import { habitat } from '../region.js';
 import { SPECIES, SAMPLE_SPOTS } from '../species.js';
 import { ruleFor, inClosedSeason, ruleText } from '../legal.js';
@@ -284,7 +284,7 @@ function hero(item, open) {
         ${wanted() && !target ? `<p class="warn">${esc(wanted())} bu gün için uygun görünmüyor.</p>` : ''}
         ${top.length ? `<p class="ozet"><small>Balık</small><span>${top.map(f => esc(f.name)).join(' · ')}</span></p>` : ''}
         ${yontemSatir(item)}
-        ${now ? `<p class="ozet"><small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : ` · ${now.wave} m dalga`}</span></p>` : ''}
+        ${day ? yarinSatir(item) : now ? `<p class="ozet"><small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : ` · ${now.wave} m dalga`}</span></p>` : ''}
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))} <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar</a></p>` : ''}
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button>${session.active() ? '' : '<button type="button" class="btn" data-act="sesstart">Ava başladım</button>'}</div>
         ${fold('why', 'Ayrıntı', `${nearLine(p.lat, p.lon)}${floor ? `<p class="mute">Dip: ${esc(floor)}</p>` : ''}${top.length ? `<p><b>Yem:</b> ${esc(top[0].bait)}</p>` : ''}${yontemListe(item)}${dipLine(p.lat, p.lon)}${now ? `<h3>Şu an</h3>${conditions(now)}` : ''}<p>Puan <b>${plan.score ?? '--'}/100</b>${plan.windows[1] ? ` · ikinci saat ${span(plan.windows[1].from, plan.windows[1].to)}` : ''}${item.shoreWind ? ` · rüzgar ${item.shoreWind}` : ''}</p><p class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p>${strip(plan)}${factorBars(w)}${tip(p)}
@@ -297,11 +297,19 @@ function hero(item, open) {
 const KARAR_RENK = { evet: 'ok', dikkat: 'warn', hayir: 'bad', bilinmiyor: 'mute' };
 /** "Denize cikilir mi?" karti: hesaplanan yerlerin guvenlik karari ve kiyiya gore ruzgardan. */
 function denizKart() {
-    const o = denizOzeti(result.items, { yarin: day === 1 });
+    const o = denizOzeti(result.items, { yarin: day === 1, storm: result.storm });
     const cls = KARAR_RENK[o.karar];
     const olcu = [o.ruzgar && `Rüzgar ${esc(o.ruzgar)}`, o.dalga !== null && o.dalga !== undefined && `dalga ${o.dalga} m`, o.sayi && `${o.uygun || 0}/${o.sayi} merada güvenli saat var`].filter(Boolean).join(' · ');
     return `<section class="card deniz-ozet"><p class="etiket ${cls}">Denize çıkılır mı?</p><h2 class="${cls}">${esc(o.baslik)}</h2>${olcu ? `<p class="mute">${olcu}</p>` : ''}
         ${o.korunakli.length ? `<p>Rüzgar altı (korunaklı): <b>${o.korunakli.map(esc).join(', ')}</b></p>` : o.karar !== 'hayir' && o.karar !== 'bilinmiyor' ? '<p class="mute">Rüzgarın karadan estiği (korunaklı) mera bulunamadı.</p>' : ''}</section>`;
+}
+/** Yarin secilince "Su an" yerine o gunun havasi: sicaklik, en sert ruzgar/hamle, en yuksek dalga, yagis. */
+const derece = v => `${Math.round(v)}°`;
+function yarinSatir(item) {
+    const g = gunHavasi(item.pack, item.date);
+    if (!g) return '';
+    const parca = [g.hi !== null && `↑${derece(g.hi)} ↓${derece(g.lo)}`, g.ruzgar !== null && `rüzgar en çok ${C.kmh(g.ruzgar)}${g.hamle !== null ? ` (hamle ${C.kmh(g.hamle)})` : ''}`, g.dalga !== null && `dalga en çok ${String(g.dalga).replace('.', ',')} m${g.dalgaTahmini ? ' (tahmini)' : ''}`, g.yagis > 0 ? `yağış ${String(g.yagis).replace('.', ',')} mm` : 'yağış yok'].filter(Boolean);
+    return `<p class="ozet"><small>Yarın</small><span>${esc(parca.join(' · '))}</span></p>`;
 }
 /** Hero icin en iyi uc yontem; secili yontem isaretlenir. */
 function yontemSatir(item) {
@@ -396,7 +404,8 @@ function stage(root, first) {
     put('.ust .area-btn b', `${label()} ▾`);
     put('.ust .area-btn small', `${sicaklik.short(sicaklik.current(area))}${sicaklik.current(area) && (busy || result) ? ' · ' : ''}${busy ? progress : result ? `Güncellendi ${new Date(result.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}${searching ? ' · meralar aranıyor' : ''}`);
     $('.ust .area-btn', root).setAttribute('aria-expanded', String(choosing));
-    const heat = sicaklik.badge(sicaklik.current(area)), spot = $('.isi', box);
+    const yarin = day === 1 && first?.pack ? gunHavasi(first.pack, first.date) : null;
+    const heat = yarin && yarin.hi !== null ? sicaklik.badge({ at: Date.now(), t: yarin.hi, feel: null, code: yarin.kod, day: true, hi: yarin.hi, lo: yarin.lo }).replace('<small>', '<small>Yarın · ') : sicaklik.badge(sicaklik.current(area)), spot = $('.isi', box);
     if (spot.hidden !== !heat) spot.hidden = !heat;
     if (spot.dataset.d !== heat) { spot.dataset.d = heat; spot.innerHTML = heat; }
     sicaklik.refresh(area).then(changed => { if (changed) paint(); });

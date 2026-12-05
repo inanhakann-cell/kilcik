@@ -36,18 +36,20 @@ const levelOf = item => (item.old ? 'unknown' : item.plan.windows[0] ? item.plan
  * items: today.compute sonucu (rank sirali). Donus: { karar: 'evet'|'dikkat'|'hayir'|'bilinmiyor', baslik, ruzgar, dalga, korunakli: [ad], en: item|null, sayi }
  * Korunakli: ruzgar karadan (arkadan) esen ve guvenli saati olan yerler; dalga orada kirilir.
  */
-export function denizOzeti(items, { yarin = false } = {}) {
+export function denizOzeti(items, { yarin = false, storm = null } = {}) {
     const taze = items.filter(x => !x.old);
     if (!taze.length) return { karar: 'bilinmiyor', baslik: 'Güncel hava verisi yok, karar verilemedi.', korunakli: [], en: null, sayi: 0 };
     const say = l => taze.filter(x => levelOf(x) === l).length;
     const go = say('go'), care = say('caution');
-    const karar = go ? 'evet' : care ? 'dikkat' : 'hayir';
+    // O gune firtina penceresi degiyorsa guvenli saat olsa bile "evet" denmez.
+    const firtina = firtinaGunde(storm, taze[0].date);
+    const karar = go && !firtina ? 'evet' : go || care ? 'dikkat' : 'hayir';
     const en = taze.find(x => ['go', 'caution'].includes(levelOf(x))) || null;
     // Ruzgar: bugun icin simdiki saat, yarin icin en iyi yerin en iyi saati.
     const row = (!yarin && taze[0].now) || en?.plan.windows[0]?.peak.row || taze[0].now || null;
     const korunakli = taze.filter(x => x.shoreWind === 'arkadan' && ['go', 'caution'].includes(levelOf(x))).slice(0, 3).map(x => (Number.isFinite(x.p.km) ? `${x.p.name} (${Math.round(x.p.km)} km)` : x.p.name));
     const baslik = karar === 'evet' ? (yarin ? 'Evet, yarın kıyıdan çıkılır.' : 'Evet, bugün kıyıdan çıkılır.')
-        : karar === 'dikkat' ? 'Çıkılır ama dikkatli olun.' : (yarin ? 'Hayır, yarın kıyı güvenli görünmüyor.' : 'Hayır, bugün kıyı güvenli görünmüyor.');
+        : karar === 'dikkat' ? (firtina ? 'Fırtına riski var: yalnız güvenli saatlerde, dikkatli çıkın.' : 'Çıkılır ama dikkatli olun.') : (yarin ? 'Hayır, yarın kıyı güvenli görünmüyor.' : 'Hayır, bugün kıyı güvenli görünmüyor.');
     return {
         karar, baslik, en, sayi: taze.length, korunakli,
         ruzgar: row && Number.isFinite(row.wind) ? `${C.windName(row.dir)} ${C.kmh(row.wind)}` : null,
@@ -55,3 +57,19 @@ export function denizOzeti(items, { yarin = false } = {}) {
         uygun: go + care
     };
 }
+
+const enBuyuk = (rows, k) => { const v = rows.map(r => r[k]).filter(Number.isFinite); return v.length ? Math.max(...v) : null; };
+const enKucuk = (rows, k) => { const v = rows.map(r => r[k]).filter(Number.isFinite); return v.length ? Math.min(...v) : null; };
+/**
+ * Secilen gunun hava ozeti (pack satirlarindan): hava sicakligi en dusuk/en yuksek, en sert ruzgar ve hamle (kt),
+ * en yuksek dalga (m), toplam yagis (mm), en kotu hava kodu. Gun verisi yoksa null.
+ */
+export function gunHavasi(pack, date) {
+    const rows = (pack?.rows || []).filter(r => r.time.startsWith(date));
+    if (!rows.length) return null;
+    const yagis = rows.reduce((a, r) => a + (Number.isFinite(r.precip) ? r.precip : 0), 0);
+    return { lo: enKucuk(rows, 'air'), hi: enBuyuk(rows, 'air'), ruzgar: enBuyuk(rows, 'wind'), hamle: enBuyuk(rows, 'gust'), dalga: enBuyuk(rows, 'wave'), dalgaTahmini: rows.some(r => r.waveEstimated && Number.isFinite(r.wave)), yagis: Math.round(yagis * 10) / 10, kod: enBuyuk(rows, 'code') ?? 0 };
+}
+
+/** Firtina penceresi (stormAhead) secilen gune deger mi? */
+export const firtinaGunde = (storm, date) => Boolean(storm && date && storm.from.slice(0, 10) <= date && storm.to.slice(0, 10) >= date);
