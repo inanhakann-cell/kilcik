@@ -101,9 +101,10 @@ const loading = new Map();
 export function loadPack(lat, lon, salt) {
     const key = `wx:${lat.toFixed(3)},${lon.toFixed(3)},${salt ? 1 : 0}`;
     // Sunucuda istekler arasi soz paylasilmaz.
-    if (SERVER) return fetchPack(lat, lon, salt);
+    // Paket konumunu tasir: tur listesi denize gore suzulur (activity.js).
+    if (SERVER) return fetchPack(lat, lon, salt).then(p => ({ ...p, lat, lon }));
     if (!loading.has(key)) loading.set(key, fetchPack(lat, lon, salt).finally(() => loading.delete(key)));
-    return loading.get(key);
+    return loading.get(key).then(p => ({ ...p, lat, lon }));
 }
 async function fetchPack(lat, lon, salt) {
     const key = `wx:${lat.toFixed(3)},${lon.toFixed(3)},${salt ? 1 : 0}`;

@@ -307,6 +307,30 @@ export function kiyiWhy(name, f, o = {}) {
     return out.join(' · ');
 }
 
+// Kenar ve yapi etkisi (genel kiyi balikciligi bilgisi; olculen veriye uygulanir, olcum yoksa etkisiz):
+// - Sev: 200 m icinde derinligin hizla degistigi kenar; avci baliklar ve kaya baliklari kenarda yemlenir.
+// - Yapi: mendirek ve mahmuz tas bloklari yapay kayalik gibi davranir (yosun, midye, yengec); iskele golge ve isik verir.
+//   Kumsal: kum dipte yemlenen turler. Carpanlar kucuk tutuldu; hava ve saat etkisinin onune gecmez.
+const KENAR = { 'Levrek': 0.06, 'Lüfer / Çinekop': 0.06, 'Karagöz / Sargoz': 0.05, 'Mercan': 0.05, 'Eşkina': 0.05, 'Minekop': 0.04, 'Kalamar': 0.05, 'Palamut': 0.04, 'Kolyoz': 0.03, 'Melanurya': 0.04, 'Akya': 0.05, 'İskorpit': 0.03, 'Ahtapot': 0.03 };
+const YAPI = {
+    'Karagöz / Sargoz': { Mendirek: 1.1, Mahmuz: 1.1, İskele: 1.05 }, 'Melanurya': { Mendirek: 1.08, Mahmuz: 1.06, Burun: 1.04 }, 'Eşkina': { Mendirek: 1.08, Mahmuz: 1.06 },
+    'Levrek': { Mendirek: 1.05, Burun: 1.05, Mahmuz: 1.04 }, 'Lüfer / Çinekop': { Burun: 1.06, Mendirek: 1.05 }, 'Kefal': { İskele: 1.08, Mendirek: 1.05 },
+    'Kalamar': { İskele: 1.06, Mendirek: 1.06 }, 'Zargana': { İskele: 1.04, Burun: 1.03 }, 'Mırmır': { Sahil: 1.08 }, 'Çipura': { Sahil: 1.05 }, 'Minekop': { Sahil: 1.05 },
+    'Akya': { Burun: 1.06, Sahil: 1.03 }, 'Barbunya / Tekir': { Sahil: 1.05 }, 'Sarpa': { Mendirek: 1.08, Mahmuz: 1.06 },
+    'İskorpit': { Mendirek: 1.12, Mahmuz: 1.1, İskele: 1.04 }, 'Ahtapot': { Mendirek: 1.12, Mahmuz: 1.1, İskele: 1.05 }
+};
+const YAPI_AD = { Mendirek: 'mendirek taşları yapay kayalık', Mahmuz: 'mahmuz taşları yapay kayalık', İskele: 'iskele gölgesi ve ayakları', Burun: 'burun, akıntı ve açık su', Sahil: 'kumsal' };
+const sevVar = f => Number.isFinite(f?.maxNear) && Number.isFinite(f?.change);
+// Dere/nehir agzi (OpenStreetMap): haliç seven turler tatli su karisiminda yemlenir; son 48 saatte yagmur varsa bulanik su etkisi artar.
+// Adli kucuk dereler yazin kuru olabilir: yagmur yoksa etkisi dusuk tutulur.
+const DERE = { 'Levrek': 0.08, 'Kefal': 0.1, 'Çipura': 0.06, 'Mırmır': 0.04, 'Minekop': 0.04, 'Akya': 0.06 };
+function dereEtki(name, f, o) {
+    const k = DERE[name];
+    if (!k || !Number.isFinite(f?.dere) || f.dere > 2500) return 0;
+    const yakin = f.dere <= 1000 ? 1 : 0.5, yagmur = Number.isFinite(o?.yagis) && o.yagis >= 5;
+    return k * yakin * (yagmur ? 1.5 : f.nehir ? 1 : 0.25);
+}
+
 export function habitatFit(name, f, bottom, o) {
     const y = YASAM[name];
     if (!y) return kiyiFit(name, f, o);
@@ -319,6 +343,12 @@ export function habitatFit(name, f, bottom, o) {
         x *= d >= a && d <= b ? 1.08 : d < a ? Math.max(0.85, 1 - (a - d) / 60) : Math.max(0.85, 1 - (d - b) / 100);
     }
     if (y.acik && f?.openness >= 0.65) x *= 1.08;
+    const k = KENAR[name];
+    if (k && sevVar(f)) x *= f.change >= 6 ? 1 + k : f.change <= 1 ? 1 - k / 2 : 1;
+    // Dip turu bilinmiyorsa puruzlu dip kaya isaretidir.
+    if (!sinif && y.dip.includes('kaya') && f?.rough >= 1.5) x *= 1.05;
+    x *= YAPI[name]?.[o?.tur] || 1;
+    x *= 1 + dereEtki(name, f, o);
     return x;
 }
 
@@ -330,6 +360,10 @@ export function habitatWhy(name, f, bottom, o) {
     if (sinif) out.push(`dip ${DIP_AD[sinif]}${!y?.dip.length ? '' : y.dip.includes(sinif) ? ' (sever)' : y.ikinci?.includes(sinif) ? '' : ' (pek sevmez)'}`);
     if (Number.isFinite(f?.maxNear) && f.maxNear > 0) out.push(`200 m içinde ${f.maxNear.toFixed(0)} m derinlik`);
     else if (f?.atisYok) out.push('200 m içinde derinlik ölçümü yok');
+    if (KENAR[name] && sevVar(f) && f.change >= 6) out.push(`${f.change.toFixed(0)} m şev (kenarda yemlenir)`);
+    if (y && !sinif && y.dip.includes('kaya') && f?.rough >= 1.5) out.push('düzensiz (kayalık olabilir) dip');
+    if (YAPI[name]?.[o?.tur]) out.push(`${YAPI_AD[o.tur]} (sever)`);
+    if (dereEtki(name, f, o) > 0) out.push(`${f.nehir ? 'nehir' : 'dere'} ağzı ${f.dere < 1000 ? `${Math.round(f.dere / 50) * 50} m` : `${(f.dere / 1000).toFixed(1)} km`}${Number.isFinite(o?.yagis) && o.yagis >= 5 ? ', yağmur sonrası bulanık su' : ''} (sever)`);
     return out.join(' · ');
 }
 

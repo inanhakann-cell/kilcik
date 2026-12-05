@@ -16,7 +16,7 @@ import { clip, simplify } from './geo.js';
 const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 // bonus: yapinin kiyi avi icin genel elverisliligi
 const KINDS = {
-    breakwater: ['Mendirek', 6], groyne: ['Mahmuz', 5], pier: ['İskele', 4], cape: ['Burun', 5], fishing: ['İşaretli olta yeri', 6]
+    breakwater: ['Mendirek', 6], groyne: ['Mahmuz', 5], pier: ['İskele', 4], cape: ['Burun', 5], fishing: ['İşaretli olta yeri', 6], beach: ['Sahil', 2]
 };
 export const distanceKm = (a, b, c, d) => {
     const r = x => x * Math.PI / 180;
@@ -32,44 +32,58 @@ export async function cachedPlaces(lat, lon, km = 25, home = { lat, lon }) {
     return c ? { list: await onSameLand(home, c.list), fresh: Date.now() - c.at < 7 * 86400000 } : null;
 }
 
-/** Deniz kiyisindaki mendirek, iskele, burun ve olta yerleri; en elverisli ve yakin olanlar. */
+/** Deniz kiyisindaki mendirek, iskele, burun, olta yeri ve sahiller; en elverisli ve yakin olanlar.
+    Genis aramada (Turkiye karolari) cevredeki tum karolar okunur, harita sunucusu gerekmez. */
 export async function findPlaces(lat, lon, km = 25, limit = 10, home = { lat, lon }) {
     // Biga disinda once bolgenin kiyi cizgisi, yer adlari ve dip verisi indirilir.
     await loadRegion(lat, lon).catch(() => null);
     const around = `(around:${km * 1000},${lat},${lon})`;
-    const region = regionData(lat, lon, km);
+    const wide = km > 30 ? await wideTiles(lat, lon, km).catch(() => null) : null;
+    const region = wide || regionData(lat, lon, km);
     const r = region ? {
-        elements: region.structures.filter(x => !x.x && distanceKm(lat, lon, x.a, x.o) <= km).map(x => {
-            const [, type, id] = x.id.split('_');
-            const tags = x.k === 'cape' ? { natural: 'cape' } : x.k === 'fishing' ? { leisure: 'fishing' } : { man_made: x.k };
-            return { type, id, lat: x.a, lon: x.o, tags: { ...tags, name: x.n } };
+        elements: region.structures.filter(x => !x.x && !x.ay && KINDS[x.k] && distanceKm(lat, lon, x.a, x.o) <= km).map(x => {
+            const tags = x.k === 'cape' ? { natural: 'cape' } : x.k === 'fishing' ? { leisure: 'fishing' } : x.k === 'beach' ? { natural: 'beach' } : { man_made: x.k };
+            return { key: x.id, lat: x.a, lon: x.o, d: x.d, op: x.op, ch: x.ch, pr: x.pr, dg: x.dg, dgn: x.dgn, tags: { ...tags, name: x.n } };
         })
     } : await overpass(`[out:json][timeout:25];(nwr["man_made"~"^(pier|breakwater|groyne)$"]${around};node["natural"="cape"]${around};nwr["leisure"="fishing"]${around};);out center 200;`);
-    const all = r.elements.map(e => {
+    const score = p => p.bonus + p.named * 3 - p.km / 8 - (p.ceza || 0);
+    const base = r.elements.map(e => {
         const t = e.tags || {};
-        const kind = t.leisure === 'fishing' ? 'fishing' : t.natural === 'cape' ? 'cape' : t.man_made;
+        const kind = t.leisure === 'fishing' ? 'fishing' : t.natural === 'cape' ? 'cape' : t.natural === 'beach' ? 'beach' : t.man_made;
         const p = e.center || e;
         if (!KINDS[kind] || !Number.isFinite(p.lat) || t.access === 'private') return null;
         const [label, bonus] = KINDS[kind];
-        return { id: `osm_${e.type}_${e.id}`, name: t.name ? `${t.name} (${label.toLocaleLowerCase('tr-TR')})` : label, kind: label, bonus, lat: Number(p.lat.toFixed(5)), lon: Number(p.lon.toFixed(5)), named: Boolean(t.name), water: 'tuzlu', km: distanceKm(lat, lon, p.lat, p.lon) };
-    }).filter(Boolean).map(p => ({ ...p, ceza: ulasimCezasi(ulasim(p.lat, p.lon, p.id)) })).filter(p => p.ceza < 100)
-        // Karadan ulasimi zayif yerler (yol yok, falez, kapali alan) geriye duser; acikta olanlar hic onerilmez.
-        .sort((a, b) => (b.bonus + b.named * 3 - b.km / 5 - b.ceza) - (a.bonus + a.named * 3 - a.km / 5 - a.ceza));
+        const name = !t.name ? label : kind === 'beach' ? (/sahil/i.test(t.name) ? t.name : `${t.name} sahili`) : `${t.name} (${label.toLocaleLowerCase('tr-TR')})`;
+        return { id: e.key || `osm_${e.type}_${e.id}`, name, kind: label, bonus, lat: Number(p.lat.toFixed(5)), lon: Number(p.lon.toFixed(5)), named: Boolean(t.name), water: 'tuzlu', km: distanceKm(lat, lon, p.lat, p.lon), ...(e.d !== undefined ? { d: e.d, op: e.op, ...(e.ch !== undefined ? { ch: e.ch, pr: e.pr } : {}), ...(e.dg !== undefined ? { dg: e.dg, dgn: e.dgn } : {}) } : {}) };
+    }).filter(Boolean).sort((a, b) => score(b) - score(a));
+    // Karadan ulasimi zayif yerler (yol yok, falez, kapali alan) geriye duser; acikta olanlar hic onerilmez.
+    // Hesap agir oldugu icin yalniz one cikan adaylara bakilir.
+    const all = base.slice(0, Math.max(200, limit * 10))
+        .map(p => ({ ...p, ceza: ulasimCezasi(wide ? ulasimVeri(wide, p.lat, p.lon, p.id) : ulasim(p.lat, p.lon, p.id)) }))
+        .filter(p => p.ceza < 100).sort((a, b) => score(b) - score(a));
     // Arada deniz olan adalar onerilmez; kiyi cizgisi alinamazsa eleme yapilmaz.
-    let reachable = all;
-    if (landPack(lat, lon)) reachable = await onSameLand(home, all);
+    let reachable = all, lands = null;
+    if (wide) lands = landmasses(toPoints(wide.ways));
+    else if (landPack(lat, lon)) reachable = await onSameLand(home, all);
     else {
         const ways = await coastline(lat, lon, km).catch(() => null);
         if (ways) reachable = sameLand(landmasses(ways), home, all);
     }
+    const homeLand = lands && islandAt(lands, home.lat, home.lon);
+    // Genis aramada yerler kiyiya yayilsin: birbirine 2 km'den yakin iki yer, bir turden 5'ten fazla yer alinmaz.
+    const gap = wide ? 2 : 0.8, perKind = wide ? 5 : 6;
     const list = [];
     for (const p of reachable) {
         if (list.length >= limit) break;
-        if (list.some(q => distanceKm(p.lat, p.lon, q.lat, q.lon) < 0.8) || list.filter(q => q.kind === p.kind).length >= 6) continue;
+        if (list.some(q => distanceKm(p.lat, p.lon, q.lat, q.lon) < gap) || list.filter(q => q.kind === p.kind).length >= perKind) continue;
+        if (lands) { const island = islandAt(lands, p.lat, p.lon); if (island !== null && island !== homeLand) continue; }
         // Ic sulardaki yapilari ele: cevresinde deniz seviyesinde su olmali.
         const shore = await shoreInfo(p.lat, p.lon).catch(() => null);
         if (shore && !shore.wetShare) continue;
-        if (!p.named) p.name = `${p.kind} · ${p.km.toFixed(1)} km`;
+        // Adsiz yer: genis aramada en yakin yerlesimin adi verilir (5 km icinde), yoksa uzaklik.
+        const koy = wide && !p.named ? wide.settlements.map(([n, a, o]) => ({ n, km: distanceKm(p.lat, p.lon, a, o) })).filter(x => x.km <= 5).sort((x, y) => x.km - y.km)[0] : null;
+        if (koy) { p.name = `${koy.n} yakını ${p.kind.toLocaleLowerCase('tr-TR')}`; p.named = true; }
+        else if (!p.named) p.name = `${p.kind} · ${p.km.toFixed(1)} km`;
         list.push(p);
     }
     await cacheSet(placeKey(lat, lon, km), { at: Date.now(), list });
@@ -182,6 +196,18 @@ async function fetchTiles(lat, lon) {
     for (let a = Math.floor(box[0]); a <= Math.floor(box[2]); a++) for (let o = Math.floor(box[1]); o <= Math.floor(box[3]); o++) names.push(`${a}_${o}`);
     const tiles = await Promise.all(names.filter(n => tileIndex.tiles.includes(n)).map(n => getJson(`data/tr/${n}.json`, 45000)));
     return { ...mergeTiles(tiles, box), at: Date.now() };
+}
+
+/** Genis arama icin noktanin km cevresine giren tum Turkiye karolari, tek veri olarak; kapsam disinda null. */
+async function wideTiles(lat, lon, km) {
+    tileIndex ||= await getJson('data/tr/dizin.json');
+    const dy = km / 111.32, dx = km / (111.32 * Math.cos(lat * Math.PI / 180));
+    const box = [lat - dy, lon - dx, lat + dy, lon + dx];
+    const names = [];
+    for (let a = Math.floor(box[0]); a <= Math.floor(box[2]); a++) for (let o = Math.floor(box[1]); o <= Math.floor(box[3]); o++) names.push(`${a}_${o}`);
+    const have = names.filter(n => tileIndex.tiles.includes(n));
+    if (!have.length) return null;
+    return mergeTiles(await Promise.all(have.map(n => getJson(`data/tr/${n}.json`, 45000))), box);
 }
 
 async function fetchSediment(box) {
@@ -415,5 +441,5 @@ export function derinlikVeri(d, lat, lon) {
     const m = (a, o) => Math.hypot((a - lat) * 111320, (o - lon) * 111320 * Math.cos(lat * Math.PI / 180));
     const s = d.structures.filter(x => x.d !== undefined && m(x.a, x.o) <= 40).sort((x, y) => m(x.a, x.o) - m(y.a, y.o))[0];
     if (!s) return null;
-    return s.d < 0 ? { maxNear: null, openness: s.op / 100, atisYok: true } : { maxNear: s.d, openness: s.op / 100 };
+    return s.d < 0 ? { maxNear: null, openness: s.op / 100, atisYok: true } : { maxNear: s.d, openness: s.op / 100, ...(s.ch !== undefined ? { change: s.ch } : {}), ...(s.pr !== undefined ? { rough: s.pr } : {}), ...(s.dg !== undefined ? { dere: s.dg, nehir: Boolean(s.dgn) } : {}) };
 }

@@ -37,7 +37,7 @@ export function turPuani(x, ad) {
     const f = x.fish.find(f => f.name === ad && !f.closed);
     if (!f || x.old || x.plan.score === null) return null;
     const yer = yerler.get(yerKey(x.p));
-    const ort = { ay: Number((x.date || new Date().toISOString()).slice(5, 7)), lat: x.p.lat, lon: x.p.lon };
+    const ort = { ay: Number((x.date || new Date().toISOString()).slice(5, 7)), lat: x.p.lat, lon: x.p.lon, tur: x.p.kind };
     const tur = Math.max(0, Math.min(95, f.score + (habitatFit(ad, yer?.f, yer?.bottom, ort) - 1) * 70));
     return { f, val: Math.max(0, Math.min(99, Math.round((x.plan.score + tur) / 2))), neden: habitatWhy(ad, yer?.f, yer?.bottom, ort) };
 }
@@ -67,7 +67,7 @@ export function aylarYazi(aylar) {
 }
 export const puansiz = ad => !turSirasi(ad).length;
 export const yerSirasi = ad => (snapshot()?.items || []).map(x => {
-    const yer = yerler.get(yerKey(x.p)), ort = { ay: Number((x.date || new Date().toISOString()).slice(5, 7)), lat: x.p.lat, lon: x.p.lon };
+    const yer = yerler.get(yerKey(x.p)), ort = { ay: Number((x.date || new Date().toISOString()).slice(5, 7)), lat: x.p.lat, lon: x.p.lon, tur: x.p.kind };
     return yer ? { x, fit: habitatFit(ad, yer.f, yer.bottom, ort), neden: habitatWhy(ad, yer.f, yer.bottom, ort) } : null;
 }).filter(Boolean).sort((a, b) => b.fit - a.fit);
 export const uyumAd = f => (f >= 1.15 ? ['uygun', 'ok'] : f >= 1 ? ['orta', 'warn'] : ['zayıf', 'mute']);

@@ -11,7 +11,7 @@ import { contextFor, planFor, datesOf, solunarFor, icsFile } from '../planner.js
 import { ruleFor, ruleText, inClosedSeason } from '../legal.js';
 import { ask } from '../ai.js';
 import { shareCard } from '../share.js';
-import { speciesActivity, ownEvidence } from '../activity.js';
+import { speciesActivity, ownEvidence, nearEvidence } from '../activity.js';
 import { seenNearby, islandWarning } from '../places.js';
 import * as extras from '../extras.js';
 import * as nobet from '../nobet.js';
@@ -206,7 +206,7 @@ function paintConfidence() {
 
 function activityHtml(count) {
     const { d, pack, plan, ctx } = result;
-    const evidence = { seen: ctx.salt ? result.seen : {}, own: ownEvidence(app.state.catches, d.lat, d.lon, Number(d.date.slice(5, 7))) };
+    const evidence = { seen: ctx.salt ? result.seen : {}, own: ownEvidence(app.state.catches, d.lat, d.lon, Number(d.date.slice(5, 7))), near: nearEvidence(app.state.catches, d.lat, d.lon, Number(d.date.slice(5, 7))) };
     const all = speciesActivity(pack, plan.hours, { salt: ctx.salt, evidence });
     // Hedef tur en uste alinir.
     all.sort((a, b) => Number(b.name === d.species) - Number(a.name === d.species));

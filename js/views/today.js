@@ -7,8 +7,10 @@
 import * as C from '../core.js';
 import * as api from '../api.js';
 import { contextFor, planFor, datesOf } from '../planner.js';
-import { speciesActivity, ownEvidence } from '../activity.js';
-import { findPlaces, cachedPlaces, coastPlaces, onSameLand, loadRegion, seenNearby, distanceKm, nearNames, nearLine } from '../places.js';
+import { speciesActivity, ownEvidence, nearEvidence } from '../activity.js';
+import { findPlaces, cachedPlaces, coastPlaces, onSameLand, loadRegion, seenNearby, distanceKm, nearNames, nearLine, gomuluDerinlik } from '../places.js';
+import { uyarla, gomuluOzellik } from '../yer-uyum.js';
+import { habitat } from '../region.js';
 import { SPECIES, SAMPLE_SPOTS } from '../species.js';
 import { ruleFor, inClosedSeason, ruleText } from '../legal.js';
 import { cacheGet, cacheSet } from '../store.js';
@@ -40,6 +42,27 @@ let busy = false;
 let queued = false;
 let progress = '';
 let choosing = false;   // bolge secme kutusu acik mi
+// Meralar en yakin kiyinin 90 km cevresinden aranir; en elverisli 20 yer icin canli hava alinir.
+const ARAMA_KM = 90, ARAMA_SAYI = 20;
+// Dip turu (kiyi gozlemi, tortu haritasi, habitat servisi); yavas servis 4 sn'den fazla beklenmez, yer basina bir kez sorulur.
+const dipler = new Map();
+const dipAl = p => {
+    const k = `${p.lat},${p.lon}`;
+    if (!dipler.has(k)) dipler.set(k, Promise.race([habitat(p.lat, p.lon, true), new Promise(ok => setTimeout(() => ok(null), 4000))]).catch(() => null));
+    return dipler.get(k);
+};
+// Haftanin en iyi gunleri: her gune en yuksek puanli yer; ayni yer en fazla iki gun (yakin puanli baska yerler de gorunsun).
+function haftaSec(all) {
+    const gun = new Map(), say = new Map();
+    for (const x of [...all].sort((a, b) => b.rank - a.rank)) {
+        if (gun.has(x.date) || (say.get(x.p.id || x.p.name) || 0) >= 2) continue;
+        gun.set(x.date, x);
+        say.set(x.p.id || x.p.name, (say.get(x.p.id || x.p.name) || 0) + 1);
+    }
+    // Yalniz cok az yer varsa bos kalan gunlere yine en iyisi konur.
+    for (const x of [...all].sort((a, b) => b.rank - a.rank)) if (!gun.has(x.date)) gun.set(x.date, x);
+    return [...gun.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
 let places = '';        // son arama sonuclari (yeniden cizimde korunur)
 let searching = '';     // yer aramasi suren bolge
 let searchFailed = '';
@@ -122,7 +145,7 @@ async function compute() {
         await loadRegion(hub.lat, hub.lon, true).catch(() => {});
         await loadRegion(here.lat, here.lon, true).catch(() => {});
         // Yer aramasi yavas olabilir: sonuclar beklemeden gosterilir, yerler gelince yeniden hesaplanir.
-        const cached = await cachedPlaces(hub.lat, hub.lon, 25, here);
+        const cached = await cachedPlaces(hub.lat, hub.lon, ARAMA_KM, here);
         // Deniz bulunamadiysa goldeki iskeleler deniz merasi gibi gosterilmez.
         const found = (hub.none ? [] : cached?.list || []).map(p => {
             const km = distanceKm(here.lat, here.lon, p.lat, p.lon);
@@ -131,12 +154,12 @@ async function compute() {
         const key = `${hub.lat},${hub.lon}`;
         if (!hub.none && !cached?.fresh && searching !== key && searchFailed !== key) {
             searching = key;
-            findPlaces(hub.lat, hub.lon, 25, 10, here)
+            findPlaces(hub.lat, hub.lon, ARAMA_KM, ARAMA_SAYI, here)
                 .then(() => { searching = ''; compute(); }, () => { searching = ''; searchFailed = key; paint(); });
         }
         const saved = app.state.spots.map(s => ({ ...s, mine: true, bonus: 0, km: distanceKm(area.lat, area.lon, s.lat, s.lon) })).filter(s => s.km <= 60);
         const mine = await onSameLand(area, saved);
-        const list = [...mine, ...found.filter(p => !mine.some(m => distanceKm(m.lat, m.lon, p.lat, p.lon) < 0.5))].slice(0, 14);
+        const list = [...mine, ...found.filter(p => !mine.some(m => distanceKm(m.lat, m.lon, p.lat, p.lon) < 0.5))].slice(0, ARAMA_SAYI);
         // Yer listesi cok kisaysa eldeki kiyi cizgisinden en yakin noktalar eklenir (ic noktalar mera sayilmaz).
         if (list.length < 3) {
             const extra = (await coastPlaces(hub.lat, hub.lon, 25, 6, here))
@@ -152,7 +175,7 @@ async function compute() {
         const month = new Date().getMonth() + 1;
         const seen = await seenNearby(hub.lat, hub.lon, month).catch(() => { notes.push('Gözlem kayıtları alınamadı.'); return {}; });
         const items = [];
-        const week = new Map();
+        const week = [];
         let storm = null;
         let stale = 0;
         for (const [n, p] of distinct(list, here).entries()) {
@@ -170,15 +193,24 @@ async function compute() {
                 const ctx = contextFor({ ...p, technique: app.draft.technique }, shore?.bearing ?? null);
                 const dates = datesOf(pack);
                 if (!dates[asked]) { stale++; continue; }
-                const evidence = { seen: salt ? seen : {}, own: ownEvidence(app.state.catches, p.lat, p.lon, month) };
-                dates.slice(0, 7).forEach(date => {
-                    const plan = planFor(pack, ctx, date);
-                    const w = plan.windows[0];
-                    if (w && (!week.has(date) || w.score + p.bonus > week.get(date).rank)) week.set(date, { p, date, w, rank: w.score + p.bonus, confidence: plan.confidence });
+                const evidence = { seen: salt ? seen : {}, own: ownEvidence(app.state.catches, p.lat, p.lon, month), near: nearEvidence(app.state.catches, p.lat, p.lon, month) };
+                // Yerin dibi: karoya gomulu derinlik (200 m atis mesafesi) ve dip turu; olcum yoksa tur puani degismez.
+                const yerF = gomuluOzellik(p) || gomuluDerinlik(p.lat, p.lon);
+                const bottom = await dipAl(p);
+                const ort = (d, pl) => ({ ay: Number(d.slice(5, 7)), su: pl.hours.find(h => Number.isFinite(h.row.sea))?.row.sea, yagis: Math.max(0, ...pl.hours.map(h => h.row.rain || 0)), lat: p.lat, lon: p.lon, tur: p.kind });
+                // Haftanin her gunu: hava penceresi ile o gun o yerde en hareketli turun (saat + dip uyumu) ortalamasi.
+                dates.slice(0, 7).forEach(d => {
+                    const pl = planFor(pack, ctx, d);
+                    const w = pl.windows[0];
+                    if (!w) return;
+                    const top = uyarla(speciesActivity(pack, pl.hours, { salt, evidence }), yerF, bottom, ort(d, pl)).find(f => !f.closed && (!wanted() || f.name === wanted()));
+                    const puan = Math.round(top ? (w.score + top.score) / 2 : w.score);
+                    // Siralama: puan + yer turunun genel elverisliligi (yarisi; tur etkisi zaten puanda) - uzaklik (10 km basina 1).
+                    week.push({ p, date: d, w, top, puan, rank: puan + p.bonus / 2 - (p.km || 0) / 10, confidence: pl.confidence });
                 });
                 const date = dates[asked];
                 const plan = planFor(pack, ctx, date);
-                const fish = speciesActivity(pack, plan.hours, { salt, evidence });
+                const fish = uyarla(speciesActivity(pack, plan.hours, { salt, evidence }), yerF, bottom, ort(date, plan));
                 // Hedef balik secildiyse siralama ve ana kart ona gore yapilir.
                 const top = fish.find(f => !f.closed && (!wanted() || f.name === wanted()));
                 const rank = plan.allUnsafe || !plan.windows.length ? -1 : plan.score * 0.5 + (top?.score || 0) * 0.5 + p.bonus + Math.min(8, Object.values(evidence.own).reduce((a, b) => a + b, 0) * 2) - p.km / 10;
@@ -194,7 +226,7 @@ async function compute() {
         if (stale) notes.push(`${stale} yer için güncel veri alınamadı.`);
         // Hesap sirasinda bolge degistiyse eski sonuc gosterilmez.
         if (area !== here) { queued = true; return; }
-        result = { items: items.sort((a, b) => b.rank - a.rank), week: [...week.values()].sort((a, b) => a.date.localeCompare(b.date)), at: Date.now(), day: asked, notes, storm, shared: result?.shared };
+        result = { items: items.sort((a, b) => b.rank - a.rank), week: haftaSec(week), at: Date.now(), day: asked, notes, storm, shared: result?.shared };
         // Ortak ozet beklemeden gelir; sunucu yavassa ekran gecikmez.
         const mineResult = result;
         ortak.summary(here.lat, here.lon).then(shared => { if (shared && result === mineResult) { result.shared = shared; paint(); } });
@@ -213,7 +245,7 @@ async function offlineDownload() {
     area ||= (await cacheGet('area')) || defaultArea();
     const hub = await api.searchHub(area.lat, area.lon);
     await loadRegion(area.lat, area.lon).catch(() => {});
-    if (!hub.none) await findPlaces(hub.lat, hub.lon, 25, 10, area).catch(() => {});
+    if (!hub.none) await findPlaces(hub.lat, hub.lon, ARAMA_KM, ARAMA_SAYI, area).catch(() => {});
     while (busy) await new Promise(done => setTimeout(done, 300));
     await compute();
     let saved = result?.items.filter(x => !x.old).length || 0;
@@ -265,7 +297,7 @@ function placeRow(item) {
     return `<button type="button" class="satir yer" ${mera.attr(p, item.date)}><span><b>${esc(p.name)}</b><small>${p.km.toFixed(1)} km · ${w ? span(w.from, w.to) : 'saat yok'}${best ? ` · ${esc(best.name)}` : ''}</small><small class="${cls}">${word}</small></span>${pill(plan.score)}<i class="ok-isareti" aria-hidden="true">›</i></button>`;
 }
 
-const weekCard = () => `<section class="card"><h2>Bu hafta en iyi günler</h2>${result.week.map(x => `<button type="button" class="window" ${mera.attr(x.p, x.date)}><b>${esc(dayName(x.date))}</b><span class="pill ${x.w.peak.safety.level === 'go' ? grade(x.w.score)[1] : 'warn'}">${grade(x.w.score)[0]}</span><small>${esc(x.p.name)} · ${span(x.w.from, x.w.to)}${x.w.peak.safety.level === 'go' ? '' : ' · dikkat'}</small></button>`).join('') || '<p>Güvenli pencere yok.</p>'}<p class="mute">İleri günlerin tahmin güveni düşer.</p></section>`;
+const weekCard = () => `<section class="card"><h2>Bu hafta en iyi günler</h2>${result.week.map(x => `<button type="button" class="window" ${mera.attr(x.p, x.date)}><b>${esc(dayName(x.date))}</b><span class="pill ${x.w.peak.safety.level === 'go' ? grade(x.puan)[1] : 'warn'}">${grade(x.puan)[0]}</span><small>${esc(x.p.name)} · ${x.top ? `${esc(x.top.name)} ${span(x.top.from, x.top.to)}` : span(x.w.from, x.w.to)}${x.w.peak.safety.level === 'go' ? '' : ' · dikkat'}</small>${x.top?.yer ? `<small class="mute">${esc(x.top.yer)}</small>` : ''}</button>`).join('') || '<p>Güvenli pencere yok.</p>'}<p class="mute">Puan: o günün hava penceresi ile o yerde en hareketli türün (saat, su sıcaklığı, sezon, dip ve derinlik uyumu) ortalaması. İleri günlerin tahmin güveni düşer.</p></section>`;
 
 /** Son indirilen internetsiz paket; hava tahmini 24 saat gecerlidir. */
 function packRow() {
