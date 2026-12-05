@@ -9,7 +9,7 @@ import { validCoord } from '../core.js';
 import * as explore from './explore.js';
 import * as extras from '../extras.js';
 import * as guide from '../guide.js';
-import { islandWarning, nearLine, structuresIn, loadRegion, distanceKm } from '../places.js';
+import { islandWarning, nearLine, structuresIn, loadRegion, distanceKm, ulasimSatiri } from '../places.js';
 import * as mera from '../mera.js';
 import * as hareket from '../hareket.js';
 import * as katman from '../katman.js';
@@ -83,7 +83,9 @@ function ensureMap() {
     $('#map-slot').append(host);
     map = L.map(host, { zoomControl: !PHONE.matches, zoomSnap: 0.5, minZoom: 4.5 }).setView([38.9, 33.2], PHONE.matches ? 5 : 6.5);
     const esri = name => `https://server.arcgisonline.com/ArcGIS/rest/services/${name}/MapServer/tile/{z}/{y}/{x}`;
-    bases.uydu = L.layerGroup([L.tileLayer(esri('World_Imagery'), { maxZoom: 18, detectRetina: true, keepBuffer: 1, attribution: 'Uydu © Esri' }), L.tileLayer(esri('Reference/World_Boundaries_and_Places'), { minZoom: 8, maxZoom: 18, opacity: 0.9, keepBuffer: 1 })]).addTo(map);
+    // Uydu: once az parcali (hizli) katman gelir; retina ekranda net katman ustune yuklenip resmi keskinlestirir.
+    const uyduNet = L.Browser.retina ? [L.tileLayer(esri('World_Imagery'), { maxZoom: 19, maxNativeZoom: 18, detectRetina: true, keepBuffer: 0 })] : [];
+    bases.uydu = L.layerGroup([L.tileLayer(esri('World_Imagery'), { maxZoom: 19, maxNativeZoom: 18, keepBuffer: 1, attribution: 'Uydu © Esri' }), ...uyduNet, L.tileLayer(esri('Reference/World_Boundaries_and_Places'), { minZoom: 8, maxZoom: 18, opacity: 0.9, keepBuffer: 1 })]).addTo(map);
     bases.harita = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
     bases.deniz = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenSeaMap' }).addTo(map);
     marks = L.layerGroup().addTo(map);
@@ -116,7 +118,7 @@ function popupFor(lat, lon, name, extra = '') {
         <button class="btn" data-p="save">Noktayı kaydet</button>
         <button class="btn" data-p="log">Buraya av ekle</button>
         <button class="btn" data-p="send">Arkadaşıma gönder</button>
-        <a class="btn" href="${mapsUrl(lat, lon)}" target="_blank" rel="noopener">Yol tarifi</a>${nearLine(lat, lon)}${islandWarning(lat, lon)}${dipLine(lat, lon)}`;
+        <a class="btn" href="${mapsUrl(lat, lon)}" target="_blank" rel="noopener">Yol tarifi</a>${nearLine(lat, lon)}${islandWarning(lat, lon)}${ulasimSatiri(lat, lon)}${dipLine(lat, lon)}`;
     box.addEventListener('click', async e => {
         const act = e.target.dataset?.p;
         const named = name === 'Seçilen nokta' ? '' : name;
@@ -163,7 +165,7 @@ function drawMarks() {
 
 // Meranin olculen dibi (kiyi gozlemi / EMODnet tortu ve habitat haritasi) ve derinligi (EMODnet Bathymetry).
 const yerler = new Map();
-const yerKey = p => `yer:${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+const yerKey = p => `yer2:${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;   // yer2: derinlik yalniz 200 m atis mesafesinde
 const sinirli = (job, ms) => Promise.race([job.catch(() => null), new Promise(ok => setTimeout(() => ok(null), ms))]);
 async function yerYukle(items) {
     await Promise.all(items.map(async x => {
@@ -173,7 +175,7 @@ async function yerYukle(items) {
         if (kayit) return yerler.set(k, kayit);
         const [bottom, g] = await Promise.all([sinirli(habitat(x.p.lat, x.p.lon, true), 20000), sinirli(loadGrid(x.p.lat, x.p.lon, 300), 25000)]);
         const f = g && featuresAt(g, x.p.lat, x.p.lon);
-        const v = { bottom: bottom ? { name: bottom.name } : null, f: f ? { maxNear: f.maxNear, openness: f.openness } : null };
+        const v = { bottom: bottom ? { name: bottom.name } : null, f: f ? { maxNear: f.maxNear, openness: f.openness, atisYok: f.atisYok } : null };
         yerler.set(k, v);
         if (bottom || f) cacheSet(k, v).catch(() => {});
     }));

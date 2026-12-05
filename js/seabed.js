@@ -79,7 +79,8 @@ export function describe(f, mode) {
         if (f.rise >= 2) out.push(`su altı tepesi (çevresinden ${f.rise.toFixed(0)} m sığ)`);
         if (f.change >= 8) out.push(`keskin derinlik kırığı (${f.change.toFixed(0)} m fark)`);
     } else {
-        if (f.maxNear >= 8) out.push(`250-350 m içinde ${f.maxNear.toFixed(0)} m derinliğe iniyor`);
+        if (f.atisYok) out.push('kıyıdan 200 m içinde ölçülmüş derinlik yok');
+        else if (f.maxNear >= 8) out.push(`kıyıdan 200 m içinde ${f.maxNear.toFixed(0)} m derinliğe iniyor`);
         if (f.change >= 5) out.push(`derinlik kırığı (${f.change.toFixed(0)} m fark)`);
         if (f.openness >= 0.65) out.push('burun / açık suya çıkıntı');
         else if (f.openness <= 0.4) out.push('koy içi, korunaklı');
@@ -157,8 +158,10 @@ export function findSpots(g, mode, { center, limit = 8, spacing = 300, mainland 
             const d = f.shore?.dist;
             // Anakara taramasi: en yakin karasi ada veya karsi kiyi olan noktalar atlanir.
             if (onMain && mode !== 'tekne' && f.shore && !onMain(f.shore.r, f.shore.c)) continue;
-            if (mode === 'tekne' ? (d !== undefined && d < 250) || f.depth < 5 || f.depth > 45 : d === undefined || d > 150 || f.maxNear < 2) continue;
-            all.push({ r, c, lat: Number(g.lat(r).toFixed(5)), lon: Number(g.lon(c).toFixed(5)), f, structure: structureScore(f, mode) });
+            if (mode === 'tekne' ? (d !== undefined && d < 250) || f.depth < 5 || f.depth > 45 : d === undefined || d > 150) continue;
+            const ff = mode === 'tekne' ? f : atisaUyarla(f, atis(g, g.lat(f.shore.r), g.lon(f.shore.c)));
+            if (mode !== 'tekne' && !(ff.maxNear >= 2)) continue;
+            all.push({ r, c, lat: Number(g.lat(r).toFixed(5)), lon: Number(g.lon(c).toFixed(5)), f: ff, structure: structureScore(ff, mode) });
         }
     }
     all.sort((a, b) => b.structure - a.structure);
@@ -175,6 +178,26 @@ export function findSpots(g, mode, { center, limit = 8, spacing = 300, mainland 
 }
 
 export const CAST_M = 100;
+export const ATIS_M = 200;   // kiyidan olta atilabilen en uzak mesafe
+/** Duruş noktasindan ATIS_M icindeki su hucreleri (merkezi en fazla ATIS_M + yarim hucre uzakta): en derin, en sig, sayi. */
+export function atis(g, lat, lon, m = ATIS_M) {
+    const y0 = g.lat(0), dy = g.lat(1) - y0, x0 = g.lon(0), dx = g.lon(1) - x0;
+    const r0 = Math.round((lat - y0) / dy), c0 = Math.round((lon - x0) / dx), k = Math.ceil((m + 60) / 85) + 1;
+    let max = -Infinity, min = Infinity, n = 0;
+    for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++) {
+        const v = g.z[r0 + i]?.[c0 + j];
+        if (!isWater(v)) continue;
+        const metre = Math.hypot((g.lat(r0 + i) - lat) * 111320, (g.lon(c0 + j) - lon) * 111320 * Math.cos(lat * Math.PI / 180));
+        if (metre > m + 60) continue;
+        max = Math.max(max, -v); min = Math.min(min, -v); n++;
+    }
+    return n ? { max, min, n } : null;
+}
+/** Derinlik ozelliklerini yalniz atis mesafesine gore duzeltir; mesafede su olcumu yoksa derinlik bilinmez (null). */
+export function atisaUyarla(f, a) {
+    if (!f) return f;
+    return a ? { ...f, maxNear: a.max, change: a.max - a.min, atis: ATIS_M } : { ...f, maxNear: null, change: 0, atis: ATIS_M, atisYok: true };
+}
 const move = (lat, lon, bearing, m) => ({ lat: lat + (m * Math.cos(bearing * Math.PI / 180)) / 111320, lon: lon + (m * Math.sin(bearing * Math.PI / 180)) / (111320 * Math.cos(lat * Math.PI / 180)) });
 const metresBetween = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lon - b.lon) * 111320 * Math.cos(a.lat * Math.PI / 180));
 
@@ -209,12 +232,12 @@ export function coastSpots(g, ways, { center, limit = 80, spacing = 1800, mainla
                 });
                 if (!main) continue;
                 let water = null;
-                for (let d = CAST_M; d <= 900 && !water; d += 100) {
+                for (let d = CAST_M; d <= ATIS_M && !water; d += 50) {
                     const [r, c] = cell(move(stand.lat, stand.lon, sea, d));
                     if (inside([r, c]) && isWater(g.z[r][c])) water = { r, c, d };
                 }
                 if (!water) continue;
-                const f = { ...analyseCell(g, water.r, water.c), seaward: sea };
+                const f = { ...atisaUyarla(analyseCell(g, water.r, water.c), atis(g, stand.lat, stand.lon)), seaward: sea };
                 const cast = move(stand.lat, stand.lon, sea, CAST_M);
                 all.push({
                     lat: Number(cast.lat.toFixed(5)), lon: Number(cast.lon.toFixed(5)), f, dataAt: water.d, structure: structureScore(f, 'kiyi'),
@@ -280,7 +303,7 @@ export function kiyiWhy(name, f, o = {}) {
     const k = KIYI[name];
     if (!k || !o.ay) return '';
     const l = k.ay[o.ay - 1], out = [l === 2 ? 'bu ay kıyıda yoğun' : l === 0 ? 'bu ay çoğu kıyıdan uzak' : 'bu ay kıyıda var'];
-    if (ustSoguk(k, o)) out.push(Number.isFinite(f?.maxNear) && f.maxNear >= 25 ? 'soğukta derine iner, yakında derin su var' : 'soğukta derine iner, burası sığ');
+    if (ustSoguk(k, o)) out.push(!Number.isFinite(f?.maxNear) ? 'soğukta derine iner' : f.maxNear >= 25 ? 'soğukta derine iner, atış mesafesinde derin su var' : 'soğukta derine iner, atış mesafesi sığ');
     return out.join(' · ');
 }
 
@@ -305,7 +328,8 @@ export function habitatWhy(name, f, bottom, o) {
     const kw = kiyiWhy(name, f, o);
     if (kw) out.push(kw);
     if (sinif) out.push(`dip ${DIP_AD[sinif]}${!y?.dip.length ? '' : y.dip.includes(sinif) ? ' (sever)' : y.ikinci?.includes(sinif) ? '' : ' (pek sevmez)'}`);
-    if (Number.isFinite(f?.maxNear) && f.maxNear > 0) out.push(`yakında ${f.maxNear.toFixed(0)} m derinlik`);
+    if (Number.isFinite(f?.maxNear) && f.maxNear > 0) out.push(`200 m içinde ${f.maxNear.toFixed(0)} m derinlik`);
+    else if (f?.atisYok) out.push('200 m içinde derinlik ölçümü yok');
     return out.join(' · ');
 }
 
@@ -316,7 +340,7 @@ export function featuresAt(g, lat, lon) {
     for (let k = 0; k <= 6; k++) {
         let best = null;
         around(g, r0, c0, k, (v, i, j) => { if (isWater(v) && (!best || i * i + j * j < best[2])) best = [r0 + i, c0 + j, i * i + j * j]; });
-        if (best) return analyseCell(g, best[0], best[1]);
+        if (best) return atisaUyarla(analyseCell(g, best[0], best[1]), atis(g, lat, lon));
     }
     return null;
 }

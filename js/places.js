@@ -52,7 +52,9 @@ export async function findPlaces(lat, lon, km = 25, limit = 10, home = { lat, lo
         if (!KINDS[kind] || !Number.isFinite(p.lat) || t.access === 'private') return null;
         const [label, bonus] = KINDS[kind];
         return { id: `osm_${e.type}_${e.id}`, name: t.name ? `${t.name} (${label.toLocaleLowerCase('tr-TR')})` : label, kind: label, bonus, lat: Number(p.lat.toFixed(5)), lon: Number(p.lon.toFixed(5)), named: Boolean(t.name), water: 'tuzlu', km: distanceKm(lat, lon, p.lat, p.lon) };
-    }).filter(Boolean).sort((a, b) => (b.bonus + b.named * 3 - b.km / 5) - (a.bonus + a.named * 3 - a.km / 5));
+    }).filter(Boolean).map(p => ({ ...p, ceza: ulasimCezasi(ulasim(p.lat, p.lon, p.id)) })).filter(p => p.ceza < 100)
+        // Karadan ulasimi zayif yerler (yol yok, falez, kapali alan) geriye duser; acikta olanlar hic onerilmez.
+        .sort((a, b) => (b.bonus + b.named * 3 - b.km / 5 - b.ceza) - (a.bonus + a.named * 3 - a.km / 5 - a.ceza));
     // Arada deniz olan adalar onerilmez; kiyi cizgisi alinamazsa eleme yapilmaz.
     let reachable = all;
     if (landPack(lat, lon)) reachable = await onSameLand(home, all);
@@ -360,4 +362,47 @@ export async function seenNearby(lat, lon, month) {
 }
 
 /** Haritada gosterilecek iskele, mendirek, burun ve olta yerleri (yasak alandakiler haric). */
-export const structuresIn = (south, west, north, east) => detailed.flatMap(d => d.structures || []).filter(x => !x.x && x.a >= south && x.a <= north && x.o >= west && x.o <= east);
+export const structuresIn = (south, west, north, east) => detailed.flatMap(d => d.structures || []).filter(x => !x.x && !x.ay && x.a >= south && x.a <= north && x.o >= west && x.o <= east);
+
+/**
+ * Karadan ulasim (OpenStreetMap): en yakin yol/patika, aciktaki yapi, falez ve kapali alan.
+ * Yol bilgisi bilinmiyorsa (karo disi ya da eski veri) null doner; olculmeyen ulasim uydurulmaz.
+ */
+export function ulasim(lat, lon, id = '') {
+    const d = regionData(lat, lon);
+    if (!d) return null;
+    const m = (a, o) => Math.hypot((a - lat) * 111320, (o - lon) * 111320 * Math.cos(lat * Math.PI / 180));
+    const s = (id && d.structures.find(x => x.id === id)) || d.structures.filter(x => x.y !== undefined && m(x.a, x.o) <= 40).sort((x, y) => m(x.a, x.o) - m(y.a, y.o))[0];
+    const yasak = (d.restricted || []).filter(r => r.bounds ? lat >= r.bounds.minlat && lat <= r.bounds.maxlat && lon >= r.bounds.minlon && lon <= r.bounds.maxlon : m(r.lat, r.lon) <= 60)
+        .map(r => (r.tags.military || r.tags.landuse === 'military' ? 'askeri alan' : r.tags.leisure === 'marina' ? 'marina' : /harbour|port/.test(`${r.tags.landuse} ${r.tags.industrial} ${r.tags['seamark:type']}`) ? 'liman' : 'sanayi alanı'))[0] || null;
+    const falez = (d.shore || []).some(x => x.t === 'cliff' && x.p.some((p, i) => {
+        const q = x.p[i + 1] || p, steps = Math.max(1, Math.ceil(m(q[0], q[1]) / 25));
+        for (let k = 0; k <= steps; k++) if (m(p[0] + (q[0] - p[0]) * k / steps, p[1] + (q[1] - p[1]) * k / steps) <= 60) return true;
+        return false;
+    }));
+    if (!s?.y && s?.y !== 0 && !yasak && !falez) return null;
+    return { yol: s && s.y !== undefined ? s.y : null, patika: Boolean(s?.yp), acikta: Boolean(s?.ay), falez, yasak };
+}
+/** Ulasimi zayif yerleri oneride geriye iten ceza (0: sorun yok). Bilinmiyorsa 0. */
+export function ulasimCezasi(u) {
+    if (!u) return 0;
+    if (u.acikta) return 100;
+    return (u.yol === null ? 0 : u.yol >= 999 ? 30 : u.yol > 300 ? 10 : u.yol > 150 ? 4 : 0) + (u.falez ? 6 : 0) + (u.yasak ? 15 : 0);
+}
+/** Mera ekranlarindaki tek satir. */
+export function ulasimSatiri(lat, lon, id = '') {
+    const u = ulasim(lat, lon, id);
+    if (!u) return '';
+    const bit = [];
+    let sinif = 'near';
+    if (u.acikta) { bit.push('Yapı kıyıya bağlı değil (açıkta). <b>Karadan ulaşılamaz.</b>'); sinif = 'warn'; }
+    else if (u.yol !== null) {
+        const tur = u.patika ? 'patika / toprak yol' : 'yol';
+        if (u.yol <= 150) bit.push(`Karadan ulaşım: en yakın ${tur} <b>${u.yol} m</b>.`);
+        else if (u.yol < 999) { bit.push(`En yakın ${tur} <b>${u.yol} m</b>; yürüyüş gerekir.`); sinif = 'warn'; }
+        else { bit.push('Haritada 600 m içinde yol veya patika yok. <b>Karadan ulaşılamayabilir.</b>'); sinif = 'warn'; }
+    }
+    if (u.falez) { bit.push('Kıyı falez (dik kayalık): inmek tehlikeli olabilir.'); sinif = 'warn'; }
+    if (u.yasak) { bit.push(`${u.yasak[0].toLocaleUpperCase('tr-TR')}${u.yasak.slice(1)} içinde: giriş yasak olabilir.`); sinif = 'warn'; }
+    return `<p class="${sinif}">${bit.join(' ')} <small class="mute">(OpenStreetMap; eksik olabilir)</small></p>`;
+}

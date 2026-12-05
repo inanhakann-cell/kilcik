@@ -77,13 +77,13 @@ export function shoreAt(d, lat, lon, max = SHORE_M) {
     return { label, name, bonus, metres: Math.round(best) };
 }
 
-/** Acikta (kiyidan ~400 m) tortu: noktanin kendisi kiyida ise cevresindeki ilk deniz alani. */
+/** Atis mesafesinde (kiyidan en fazla ~200 m) tortu: noktanin kendisi kiyida ise cevresindeki ilk deniz alani. */
 export function offshoreAt(d, lat, lon) {
     const direct = sedimentAt(d, lat, lon);
     if (direct) return direct;
-    for (const r of [0.002, 0.004]) {
+    for (const r of [0.0009, 0.0018]) {   // ~100 m ve ~200 m
         for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-            const hit = sedimentAt(d, lat + dy * r, lon + dx * r * 1.3);
+            const k = dy && dx ? 0.71 : 1, hit = sedimentAt(d, lat + dy * r * k, lon + dx * r * k * 1.3);
             if (hit) return hit;
         }
     }

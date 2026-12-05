@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 74, date: '05.12.2026', title: 'Karadan ulaşım ve atış mesafesindeki dip',
+        items: ['Mera sayfasında “Karadan ulaşım” satırı: en yakın yol veya patika kaç metre, kıyı falez mi, liman veya askeri alan içinde mi. Bilgi OpenStreetMap’ten, eksik olabilir.', 'Kıyıya bağlı olmayan (açıktaki) iskele ve dalgakıranlar artık önerilmez; yolu uzak yerler listede geriye düşer.', 'Dip ve derinlik yalnız kıyıdan 200 m içine (olta atış mesafesi) göre hesaplanır; daha açıktaki derin su puanı etkilemez.', 'Uydu haritası yaklaşınca daha hızlı gelir: önce hafif resim, ardından net resim yüklenir.']
+    },
+    {
         v: 73, date: '04.12.2026', title: 'Bildirimler kapalıysa hatırlatma',
         items: ['Bildirimleri açmadıysan Bugün ekranında küçük bir kart çıkar; tek dokunuşla açabilirsin.', 'İzin daha önce reddedildiyse kart, telefon ayarlarından nasıl açılacağını yazar.', '“Şimdi değil” dersen birkaç gün sonra, en fazla üç kez hatırlatır.']
     },

@@ -22,7 +22,7 @@ export function coastalOnly(g, settlements) {
     });
 }
 
-export const PROFILE_M = [100, 250, 500, 1000];
+export const PROFILE_M = [50, 100, 150, 200];   // kiyidan olta atis mesafesi
 
 /** Denize dogru verilen mesafelerdeki derinlik (m); karaya denk gelirse null. */
 export function depthProfile(g, spot) {
