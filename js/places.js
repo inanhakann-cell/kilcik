@@ -9,7 +9,7 @@ import { cacheGet, cacheSet } from './store.js';
 import { LATIN } from './species.js';
 import { esc } from './ui.js';
 import { landmasses, islandAt, sameLand } from './islands.js';
-import { addDip, covering } from './dip.js';
+import { addDip, covering, dipIzgaradan } from './dip.js';
 import { clip, simplify } from './geo.js';
 
 // Ucretsiz sunucular sik sik dolu olur; ilk yanit veren kullanilir.
@@ -358,9 +358,11 @@ export async function restrictedAreas(lat, lon, km) {
     const local = await bundled(lat, lon, km - 1);
     const around = `(around:${Math.round(km * 1000)},${lat},${lon})`;
     const known = local?.restricted || regionData(lat, lon, km - 1)?.restricted;
-    const r = known ? { elements: known } : await overpass(`[out:json][timeout:25];(nwr["landuse"~"^(industrial|military|harbour|port)$"]${around};nwr["military"]${around};nwr["leisure"="marina"]${around};nwr["seamark:type"="harbour"]${around};nwr["industrial"="port"]${around};);out tags bb 300;`);
+    return alanlar(known || (await overpass(`[out:json][timeout:25];(nwr["landuse"~"^(industrial|military|harbour|port)$"]${around};nwr["military"]${around};nwr["leisure"="marina"]${around};nwr["seamark:type"="harbour"]${around};nwr["industrial"="port"]${around};);out tags bb 300;`)).elements);
+}
+function alanlar(elements) {
     const kind = t => (t.military || t.landuse === 'military' ? 'askeri alan' : t.leisure === 'marina' ? 'marina' : /harbour|port/.test(`${t.landuse} ${t.industrial} ${t['seamark:type']}`) ? 'liman' : 'sanayi alanı');
-    return r.elements.map(e => {
+    return elements.map(e => {
         const b = e.bounds || (e.lat !== undefined ? { minlat: e.lat, maxlat: e.lat, minlon: e.lon, maxlon: e.lon } : null);
         return b && { ...b, kind: kind(e.tags || {}) };
     }).filter(Boolean);
@@ -462,4 +464,29 @@ export async function batikVerisi(lat, lon, km = 10) {
     const out = { at: Date.now(), emodnet: a.value || [], osm: b.value || [], eksik: [a.status === 'rejected' && 'EMODnet', b.status === 'rejected' && 'OpenStreetMap'].filter(Boolean) };
     if (!out.eksik.length) await cacheSet(key, out);
     return out;
+}
+
+/**
+ * Tekne & Bot icin uygulamayla gelen veri (tools/batik-gom.mjs, dip-gom.mjs): kiyi cizgisi, kapali alanlar, batiklar ve dip turu.
+ * Karolarda yoksa (kapsam disi veya eski karo) null; o zaman canli sorgu yapilir.
+ */
+const karolar = new Map();
+const karoAl = n => { if (!karolar.has(n)) karolar.set(n, getJson(`data/tr/${n}.json`, 45000).catch(err => { karolar.delete(n); throw err; })); return karolar.get(n); };
+export async function tekneVerisi(lat, lon, km) {
+    tileIndex ||= await getJson('data/tr/dizin.json');
+    const dy = km / 111.32, dx = km / (111.32 * Math.cos(lat * Math.PI / 180));
+    const box = [lat - dy, lon - dx, lat + dy, lon + dx];
+    const names = [];
+    for (let a = Math.floor(box[0]); a <= Math.floor(box[2]); a++) for (let o = Math.floor(box[1]); o <= Math.floor(box[3]); o++) names.push(`${a}_${o}`);
+    if (!names.includes(`${Math.floor(lat)}_${Math.floor(lon)}`) || !tileIndex.tiles.includes(`${Math.floor(lat)}_${Math.floor(lon)}`)) return null;
+    const tiles = await Promise.all(names.filter(n => tileIndex.tiles.includes(n)).map(karoAl));
+    if (tiles.some(t => !t.batik || !t.dipIzgara)) return null;
+    const m = mergeTiles(tiles, box);
+    const ic = x => inBox(box, x.lat, x.lon);
+    return {
+        ways: toPoints(m.ways),
+        alanlar: alanlar(m.restricted),
+        batik: tiles.flatMap(t => t.batik).filter(ic),
+        dip: (la, lo) => dipIzgaradan(tiles.find(t => la >= t.box[0] && la < t.box[2] && lo >= t.box[1] && lo < t.box[3]), la, lo)
+    };
 }

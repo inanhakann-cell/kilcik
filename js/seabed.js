@@ -259,9 +259,65 @@ export function coastSpots(g, ways, { center, limit = 80, spacing = 1800, mainla
     return out;
 }
 
+// ---- Uygulamayla gelen derinlik (tools/derinlik-gom.mjs): Turkiye kiyilari 0,25 derecelik parcalar, EMODnet ile ayni izgara ----
+const PER = 960, PN = 240;
+let derinDizin = null;
+const parcalar = new Map();
+const dizinAl = () => (derinDizin ||= fetch('data/derinlik/dizin.json').then(r => (r.ok ? r.json() : null)).then(d => d && { bitti: new Set(d.bitti), parca: new Set(d.parca) }).catch(() => (derinDizin = null)));
+async function parcaAl(ad) {
+    if (!parcalar.has(ad)) parcalar.set(ad, (async () => {
+        const url = `data/derinlik/${ad}.bin`;
+        // Cihazda kalici saklanir: bir kez inen bolge internetsiz de acilir.
+        const kutu = await caches.open('derinlik-karo').catch(() => null);
+        let res = await kutu?.match(url).catch(() => null);
+        if (!res) {
+            res = await fetch(url);
+            if (!res.ok) throw new Error('derinlik parcasi yok');
+            await kutu?.put(url, res.clone()).catch(() => {});
+        }
+        let buf = new Uint8Array(await res.arrayBuffer());
+        // Sunucu sikistirmayi kendisi acmis olabilir: gzip imzasi varsa acilir.
+        if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+        const d = new Int16Array(buf.buffer, buf.byteOffset, PN * PN);
+        const z = new Int16Array(PN * PN);
+        for (let r = 0; r < PN; r++) { let v = 0; for (let c = 0; c < PN; c++) { v = (v + d[r * PN + c]) << 16 >> 16; z[r * PN + c] = v; } }
+        return z;
+    })().catch(err => { parcalar.delete(ad); throw err; }));
+    return parcalar.get(ad);
+}
+/** Kapsamdaysa izgarayi uygulama verisinden kurar (loadGrid ile ayni bicim); degilse null. */
+export async function yerelGrid(s, w, n, e) {
+    if (typeof DecompressionStream === 'undefined' || typeof caches === 'undefined') return null;
+    const dz = await dizinAl();
+    if (!dz) return null;
+    const r0 = Math.floor(s * PER), r1 = Math.floor(n * PER), c0 = Math.floor(w * PER), c1 = Math.floor(e * PER);
+    const ad = (gr, gc) => { const a = Math.floor(gr / PER), o = Math.floor(gc / PER); return [`${a}_${o}`, `${a}_${o}_${Math.floor((gr - a * PER) / PN)}${Math.floor((gc - o * PER) / PN)}`]; };
+    const gerek = new Map();
+    for (let gr = r0; gr <= r1 + PN; gr += PN) for (let gc = c0; gc <= c1 + PN; gc += PN) {
+        const [k, p] = ad(Math.min(gr, r1), Math.min(gc, c1));
+        if (!dz.bitti.has(k)) return null;
+        gerek.set(p, dz.parca.has(p));
+    }
+    const yuk = new Map(await Promise.all([...gerek].map(async ([p, var_]) => [p, var_ ? await parcaAl(p) : null])));
+    const z = [];
+    for (let gr = r1; gr >= r0; gr--) {
+        const satir = [];
+        for (let gc = c0; gc <= c1; gc++) {
+            const t = yuk.get(ad(gr, gc)[1]);
+            if (!t) { satir.push(10); continue; }   // su hucresi olmayan parca: kara
+            const v = t[(PN - 1 - (gr % PN)) * PN + (gc % PN)];
+            satir.push(v === -32768 ? NaN : v / 10);
+        }
+        z.push(satir);
+    }
+    return { z, rows: z.length, cols: z[0].length, lat: r => (r1 - r + 0.5) / PER, lon: c => (c0 + c + 0.5) / PER, yerel: true };
+}
+
 export async function loadGrid(lat, lon, radiusM) {
     const dLat = radiusM / 111320 + 7 * CELL;
     const dLon = radiusM / (111320 * Math.cos(lat * Math.PI / 180)) + 7 * CELL;
+    const yerel = await yerelGrid(lat - dLat, lon - dLon, lat + dLat, lon + dLon).catch(() => null);
+    if (yerel) return yerel;
     const url = `https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(${(lat - dLat).toFixed(4)},${(lat + dLat).toFixed(4)})&subset=Long(${(lon - dLon).toFixed(4)},${(lon + dLon).toFixed(4)})&format=text/plain`;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 90000);

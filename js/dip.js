@@ -111,3 +111,25 @@ export const dipLine = (lat, lon) => {
     const text = dipText(lat, lon);
     return text ? `<p class="dip">Dip (yaklaşık): <b>${text.replace(/[<>&"]/g, ' ')}</b></p>` : '';
 };
+
+// Uygulamayla gelen dip turu izgarasi (tools/dip-gom.mjs): deger = sinif + 8 * katman, satirlar sira-uzunluk kodlu.
+const OLCEK = ['1:100.000', '1:250.000', 'kaba harita (1:1.000.000)'];
+const cozulmus = new WeakMap();
+/** Karodaki izgaradan noktanin dip turu: { name, bonus, scale } veya null (olculmemis). */
+export function dipIzgaradan(t, lat, lon) {
+    const g = t?.dipIzgara;
+    if (!g) return null;
+    const r = Math.floor((lat - t.box[0]) * g.n), c = Math.floor((lon - t.box[1]) * g.n);
+    if (r < 0 || r >= g.n || c < 0 || c >= g.n) return null;
+    let satirlar = cozulmus.get(g);
+    if (!satirlar) cozulmus.set(g, (satirlar = []));
+    if (!satirlar[r]) {
+        const out = new Uint8Array(g.n), x = g.r[r];
+        for (let i = 0, k = 0; i < x.length; i += 2) { out.fill(x[i], k, k + x[i + 1]); k += x[i + 1]; }
+        satirlar[r] = out;
+    }
+    const v = satirlar[r][c], sinif = v & 7;
+    if (!sinif) return null;
+    const [, name, bonus] = SEDIMENT[sinif - 1];
+    return { name, bonus, scale: OLCEK[v >> 3] };
+}

@@ -6,12 +6,13 @@
 // Tekne & Bot: bota cikilir mi, bot meralari (dip yapilari puanli), hedef baliga gore siralama, suruklenme simulasyonu,
 // derinlik egrileri, batik/kaya/resif. Bot meralari ve tekne noktalari yalniz bu ekranin haritasinda; kiyi haritasina karismaz.
 // Veriler: Open-Meteo (hava, dalga, yuzey akintisi), EMODnet Bathymetry (derinlik) ve Geology (dip turu), EMODnet tarihi batiklar,
-// OpenStreetMap/OpenSeaMap. Tarama sonucu bellekte ve cihazda saklanir; dip turu nokta basina 30 gun saklanir.
+// OpenStreetMap/OpenSeaMap. Turkiye kiyilarinda bunlarin hepsi uygulamayla gelir (places.js tekneVerisi, seabed.js yerelGrid); canli yalniz hava.
+// Tarama sonucu bellekte ve cihazda saklanir; dip turu nokta basina 30 gun saklanir.
 import { app, esc, toast, persist, uid, chips, grade } from '../ui.js';
 import { cacheGet, cacheSet } from '../store.js';
 import * as api from '../api.js';
 import { loadGrid, substrate } from '../seabed.js';
-import { coastline, batikVerisi, restrictedAreas, nearRestricted } from '../places.js';
+import { coastline, batikVerisi, restrictedAreas, nearRestricted, tekneVerisi } from '../places.js';
 import { kiyiyaGore } from '../nokta-olcu.js';
 import { kenarlar } from '../deniz.js';
 import * as T from '../tekne.js';
@@ -61,7 +62,7 @@ function ozet() {
     const [b, ...diger] = bot.gunler;
     const [yazi, cls] = KARAR[b.karar], k = b.enKotu || {};
     const dalga = Number.isFinite(k.dalga) ? `${virgul(k.dalga)} m` : '--';
-    const kos = kosul ? [Number.isFinite(kosul.su) ? `su ${virgul(kosul.su)} °C` : null, Number.isFinite(kosul.akinti) ? `akıntı ${virgul(kosul.akinti)} dm` : null, kosul.bulanik === true ? 'su bulanık olabilir' : kosul.bulanik === false ? 'su berrak' : null].filter(Boolean).join(' · ') : '';
+    const kos = kosul ? [Number.isFinite(kosul.su) ? `su ${virgul(kosul.su)} °C` : null, Number.isFinite(kosul.akinti) ? `akıntı ${virgul(Math.round(kosul.akinti * 18.52) / 10)} km/sa` : null, kosul.bulanik === true ? 'su bulanık olabilir' : kosul.bulanik === false ? 'su berrak' : null].filter(Boolean).join(' · ') : '';
     return `<section class="card tk-ozet"><div class="row between"><h2>Bugün bota: <span class="${cls}">${yazi}</span></h2></div>
         <p>${b.pencere ? `En iyi ${saat(b.pencere.from)}–${saat(b.pencere.to)} · ` : ''}rüzgar en çok ${kmh(k.ruzgar)}, hamle ${kmh(k.hamle)}, dalga ${dalga}${b.nedenler?.length && b.karar !== 'uygun' ? ` · <span class="bad">${esc(b.nedenler.join(', '))}</span>` : ''}</p>
         <p class="mute">${diger.map((g, i) => `${GUN[i + 1] || `${g.date.slice(8, 10)}.${g.date.slice(5, 7)}`}: <span class="${KARAR[g.karar][1]}">${KARAR[g.karar][0]}</span>${g.pencere ? ` ${saat(g.pencere.from)}–${saat(g.pencere.to)}` : ''}`).join(' · ')}${kos ? `<br>${esc(kos)}` : ''}</p>
@@ -244,7 +245,8 @@ async function dipTuru(lat, lon) {
     const key = `dipturu:${lat.toFixed(3)},${lon.toFixed(3)}`;
     const c = await cacheGet(key).catch(() => null);
     if (c && Date.now() - c.at < 30 * 864e5) return c.v;
-    const v = await substrate(lat, lon).catch(() => undefined);
+    // EMODnet Geology bazen cok yavas: 8 sn icinde gelmezse o nokta icin dip turu 'veri yok' sayilir (saklanmaz).
+    const v = await Promise.race([substrate(lat, lon).catch(() => undefined), new Promise(r => setTimeout(() => r(undefined), 8000))]);
     if (v !== undefined) await cacheSet(key, { at: Date.now(), v }).catch(() => {});
     return v ?? null;
 }
@@ -264,8 +266,10 @@ async function tara(root, zorla = false) {
     const m = radius * 1000;
     // Liste yalniz derinlik ve kiyi cizgisini bekler (kiyi en cok 8 sn); batik ve yasak alan (Overpass) gelince eklenir.
     const bekle = ms => new Promise(r => setTimeout(() => r(null), ms));
-    const bP = batikVerisi(area.lat, area.lon, radius), yP = restrictedAreas(area.lat, area.lon, radius + 1);
-    const [g, ways] = await Promise.allSettled([loadGrid(area.lat, area.lon, m), Promise.race([coastline(area.lat, area.lon, radius + 1), bekle(8000)])]);
+    // Turkiye kiyilarinda derinlik, kiyi, kapali alan, batik ve dip turu uygulamayla gelir; yalniz kapsam disinda canli sorulur.
+    const yerel = await tekneVerisi(area.lat, area.lon, radius + 1).catch(() => null);
+    const bP = yerel ? null : batikVerisi(area.lat, area.lon, radius), yP = yerel ? null : restrictedAreas(area.lat, area.lon, radius + 1);
+    const [g, ways] = await Promise.allSettled([loadGrid(area.lat, area.lon, m), yerel ? yerel.ways : Promise.race([coastline(area.lat, area.lon, radius + 1), bekle(8000)])]);
     if (anahtar() !== key) return;
     if (g.status === 'rejected') { ham = { error: g.reason?.message || 'Derinlik verisi alınamadı.' }; mesgul = ''; return tazele(root); }
     const yakin = (p, q) => Math.hypot((p.lat - q.lat) * 111320, (p.lon - q.lon) * 111320 * Math.cos(p.lat * Math.PI / 180));
@@ -274,12 +278,29 @@ async function tara(root, zorla = false) {
         batik: kayitli().some(e => yakin(e, x) <= 500), yasak: [], dip: undefined
     }));
     ham = { at: Date.now(), list, engeller: null, g: g.value };
-    const ekler = Promise.allSettled([bP, yP]).then(([b, yas]) => {
-        if (anahtar() !== key || ham?.list !== list) return;
+    if (yerel) {
+        ham.engeller = { list: yerel.batik, eksik: [] };
+        const bilinen = [...yerel.batik, ...kayitli()];
+        list.forEach(x => {
+            const d = yerel.dip(x.lat, x.lon);
+            Object.assign(x, { batik: bilinen.some(e => yakin(e, x) <= 500), yasak: nearRestricted(yerel.alanlar, x.lat, x.lon), dip: d?.name || null, dipBonus: d?.bonus || 0 });
+        });
+        mesgul = '';
+        taramalar.set(key, ham);
+        cacheSet(`tekne:${key}`, { at: ham.at, list, engeller: ham.engeller }).catch(() => {});
+        return tazele(root);
+    }
+    // Overpass bazen dakikalarca bekletir: 25 sn sonra liste beklemez, veri sonradan gelirse yine eklenir.
+    const kaydet = () => { taramalar.set(key, ham); cacheSet(`tekne:${key}`, { at: ham.at, list, engeller: ham.engeller?.list ? ham.engeller : null }).catch(() => {}); };
+    const sure = setTimeout(() => { if (ham?.list === list && !ham.engeller) { ham.engeller = { error: 'Batık ve yasak alan verisi geç geliyor (OpenStreetMap yoğun). Gelince listeye eklenir.' }; if (anahtar() === key) tazele(root); } }, 25000);
+    Promise.allSettled([bP, yP]).then(([b, yas]) => {
+        clearTimeout(sure);
+        if (ham?.list !== list) return;
         ham.engeller = b.status === 'fulfilled' ? { list: [...T.emodnetBatik(b.value.emodnet), ...T.osmEngel(b.value.osm)], eksik: b.value.eksik } : { error: 'Batık verisi alınamadı (bağlantı).' };
         const bilinen = [...(ham.engeller.list || []), ...kayitli()];
         list.forEach(x => { x.batik = bilinen.some(e => yakin(e, x) <= 500); x.yasak = yas.status === 'fulfilled' ? nearRestricted(yas.value, x.lat, x.lon) : []; });
-        tazele(root);
+        if (!mesgul) kaydet();
+        if (anahtar() === key) tazele(root);
     });
     // Yapilar hemen gosterilir. Dip turu en guclu 18 yapi icin, ayni anda 6 istekle sorulur; her 6 sonucta liste tazelenir.
     mesgul = 'Dip türü alınıyor…'; tazele(root);
@@ -295,12 +316,8 @@ async function tara(root, zorla = false) {
         }
     }));
     if (anahtar() !== key) return;
-    mesgul = 'Batık ve yasak alanlar alınıyor…'; tazele(root);
-    await ekler;
-    if (anahtar() !== key) return;
     mesgul = '';
-    taramalar.set(key, ham);
-    cacheSet(`tekne:${key}`, { at: ham.at, list, engeller: ham.engeller }).catch(() => {});
+    kaydet();
     tazele(root);
 }
 

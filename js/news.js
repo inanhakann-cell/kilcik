@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 83, date: '05.12.2026', title: 'Tekne & Bot: deniz dibi verisi uygulamada',
+        items: ['Türkiye kıyılarında derinlik, dip türü (kaya, kum, çamur), batıklar, kıyı çizgisi ve yasak alanlar artık uygulamayla geliyor: tarama birkaç saniyede biter, bir kez bakılan bölge internetsiz de açılır. Canlı çekilen yalnız hava ve deniz durumu.', 'Tarama “Batık ve yasak alanlar alınıyor” yazısında takılı kalmıyor; bu veri geç gelirse liste beklemeden açılır, gelince eklenir.', 'Akıntı km/sa olarak yazılır.']
+    },
+    {
         v: 82, date: '05.12.2026', title: 'Tekne & Bot yenilendi',
         items: [
             'Üstte özet: bugün bota çıkılır mı, en iyi saat, sonraki günler.',
