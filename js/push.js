@@ -32,7 +32,7 @@ const duyuruPart = () => `<section class="duyuru-kutu"><h3>📣 Duyuru gönder (
     <label>Başlık<input id="duyuru-baslik" maxlength="80" placeholder="Örn. Yeni: hangi sahte, hangi renk? 🎣"></label>
     <label>Metin<textarea id="duyuru-metin" maxlength="300" rows="3" placeholder="Kısa ve net yazın."></textarea></label>
     <label>Dokununca açılacak sayfa<select id="duyuru-sayfa">${SAYFA.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
-    <div class="row wrap"><button type="button" class="btn primary" data-act="duyurugonder">Herkese gönder</button></div>
+    <div class="row wrap"><button type="button" class="btn primary" data-act="duyurugonder">Herkese gönder</button><button type="button" class="btn" data-act="hatalar">Hata kayıtları</button></div><div id="hata-liste"></div>
     <p class="mute">Bildirim izni verenlerin hepsine en geç 10 dakikada bir kez gider. Günde bir duyuru sözü için aynı gün ikincisinde ayrıca sorulur.</p></section>`;
 // Yonetici bolumu yalniz sunucunun tanidigi cihazda cizilir; baska cihazda hicbir iz yoktur.
 const YON_UC = 'kilcik-yonetici-uc';   // sunucunun tanidigi son bildirim adresi (yalniz yoneticide yazilir)
@@ -217,6 +217,16 @@ export function prompt() {
 export const actions = {
     pushsound: () => ses.play(),
     duyurugonder: () => duyuruGonder(),
+    // Son 7 gunun hata kayitlari (yalniz yonetici cihazi; kisisel bilgi icermez).
+    hatalar: async () => {
+        const kutu = document.getElementById('hata-liste');
+        try {
+            const sub = await current();
+            if (!sub) throw new Error('Önce bildirimlere izin verin.');
+            const { hatalar = [] } = await post('/hatalar', { endpoint: sub.endpoint });
+            kutu.innerHTML = hatalar.length ? `<ul class="hata-liste">${hatalar.slice(0, 40).map(h => `<li><small>${esc(h.t.replace('T', ' '))} · ${esc(h.c)} · ${esc(h.s || '-')} · ${esc(h.v || '-')}</small><br>${esc(h.m)}${h.y ? `<br><small class="mute">${esc(h.y)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="ok">Son 7 günde hata kaydı yok.</p>';
+        } catch (err) { kutu.innerHTML = `<p class="warn">Alınamadı: ${esc(err.message)}</p>`; }
+    },
     pushlevel: (v, root) => { level = v; paint(root); },
     pushon: async (v, root) => { await subscribe(level); paint(root); },
     pushtest: async () => {

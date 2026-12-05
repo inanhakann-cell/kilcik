@@ -368,8 +368,9 @@ export const structuresIn = (south, west, north, east) => detailed.flatMap(d => 
  * Karadan ulasim (OpenStreetMap): en yakin yol/patika, aciktaki yapi, falez ve kapali alan.
  * Yol bilgisi bilinmiyorsa (karo disi ya da eski veri) null doner; olculmeyen ulasim uydurulmaz.
  */
-export function ulasim(lat, lon, id = '') {
-    const d = regionData(lat, lon);
+export const ulasim = (lat, lon, id = '') => ulasimVeri(regionData(lat, lon), lat, lon, id);
+/** Ayni hesap verilen karo verisiyle (test edilebilir). */
+export function ulasimVeri(d, lat, lon, id = '') {
     if (!d) return null;
     const m = (a, o) => Math.hypot((a - lat) * 111320, (o - lon) * 111320 * Math.cos(lat * Math.PI / 180));
     const s = (id && d.structures.find(x => x.id === id)) || d.structures.filter(x => x.y !== undefined && m(x.a, x.o) <= 40).sort((x, y) => m(x.a, x.o) - m(y.a, y.o))[0];
@@ -405,4 +406,14 @@ export function ulasimSatiri(lat, lon, id = '') {
     if (u.falez) { bit.push('Kıyı falez (dik kayalık): inmek tehlikeli olabilir.'); sinif = 'warn'; }
     if (u.yasak) { bit.push(`${u.yasak[0].toLocaleUpperCase('tr-TR')}${u.yasak.slice(1)} içinde: giriş yasak olabilir.`); sinif = 'warn'; }
     return `<p class="${sinif}">${bit.join(' ')} <small class="mute">(OpenStreetMap; eksik olabilir)</small></p>`;
+}
+
+/** Uygulamaya gomulu atis mesafesi derinligi (tools/derinlik-ekle.mjs): meraya 40 m icindeki yapi; yoksa null (ag sorgusuna dusulur). */
+export const gomuluDerinlik = (lat, lon) => derinlikVeri(regionData(lat, lon), lat, lon);
+export function derinlikVeri(d, lat, lon) {
+    if (!d) return null;
+    const m = (a, o) => Math.hypot((a - lat) * 111320, (o - lon) * 111320 * Math.cos(lat * Math.PI / 180));
+    const s = d.structures.filter(x => x.d !== undefined && m(x.a, x.o) <= 40).sort((x, y) => m(x.a, x.o) - m(y.a, y.o))[0];
+    if (!s) return null;
+    return s.d < 0 ? { maxNear: null, openness: s.op / 100, atisYok: true } : { maxNear: s.d, openness: s.op / 100 };
 }
