@@ -10,6 +10,7 @@ import { contextFor, planFor, datesOf } from '../planner.js';
 import { speciesActivity, ownEvidence, nearEvidence } from '../activity.js';
 import { findPlaces, cachedPlaces, coastPlaces, onSameLand, loadRegion, seenNearby, distanceKm, nearNames, nearLine, gomuluDerinlik } from '../places.js';
 import { uyarla, gomuluOzellik } from '../yer-uyum.js';
+import { denizOzeti, yontemPuanlari } from '../ozet.js';
 import { habitat } from '../region.js';
 import { SPECIES, SAMPLE_SPOTS } from '../species.js';
 import { ruleFor, inClosedSeason, ruleText } from '../legal.js';
@@ -219,14 +220,17 @@ async function compute() {
                 const peak = plan.windows[0]?.peak.row;
                 const shoreWind = peak ? C.windToShore(peak.dir, ctx.bearing) : null;
                 const exposure = !peak || !shoreWind ? 0 : shoreWind === 'karşıdan' ? (peak.wind > 15 ? -6 : peak.wind >= 5 ? 3 : 0) : shoreWind === 'yandan' ? 1 : 0;
-                items.push({ p, date, plan, fish, rank: rank < 0 ? rank : rank + exposure, now, shoreWind, old });
+                items.push({ p, date, plan, fish, rank: rank < 0 ? rank : rank + exposure, now, shoreWind, old, pack, ctx });
             } catch { stale++; }
         }
         if (api.limited()) notes.push(api.LIMIT_TEXT);
         if (stale) notes.push(`${stale} yer için güncel veri alınamadı.`);
         // Hesap sirasinda bolge degistiyse eski sonuc gosterilmez.
         if (area !== here) { queued = true; return; }
-        result = { items: items.sort((a, b) => b.rank - a.rank), week: haftaSec(week), at: Date.now(), day: asked, notes, storm, shared: result?.shared };
+        items.sort((a, b) => b.rank - a.rank);
+        // Yonteme gore puan: ilk yerler icin her yontemle ayni gunun plani (yalniz ruzgar ve dalga uygunlugu degisir).
+        for (const it of items.slice(0, 4)) it.yontem = yontemPuanlari(id => planFor(it.pack, { ...it.ctx, technique: id }, it.date), it.fish);
+        result = { items, week: haftaSec(week), at: Date.now(), day: asked, notes, storm, shared: result?.shared };
         // Ortak ozet beklemeden gelir; sunucu yavassa ekran gecikmez.
         const mineResult = result;
         ortak.summary(here.lat, here.lon).then(shared => { if (shared && result === mineResult) { result.shared = shared; paint(); } });
@@ -279,14 +283,35 @@ function hero(item, open) {
         ${best ? `<p class="best"><span class="mute">${target ? `${esc(target.name)} için en iyi saat` : 'En iyi saat'}</span><span class="when">${span(best.from, best.to)}</span></p>` : `<p class="bad">${plan.allUnsafe ? 'Güvenli saat yok.' : 'Bugün için saat kalmadı; Yarın’a bakın.'}</p>`}
         ${wanted() && !target ? `<p class="warn">${esc(wanted())} bu gün için uygun görünmüyor.</p>` : ''}
         ${top.length ? `<p class="ozet"><small>Balık</small><span>${top.map(f => esc(f.name)).join(' · ')}</span></p>` : ''}
+        ${yontemSatir(item)}
         ${now ? `<p class="ozet"><small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : ` · ${now.wave} m dalga`}</span></p>` : ''}
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))} <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar</a></p>` : ''}
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button>${session.active() ? '' : '<button type="button" class="btn" data-act="sesstart">Ava başladım</button>'}</div>
-        ${fold('why', 'Ayrıntı', `${nearLine(p.lat, p.lon)}${floor ? `<p class="mute">Dip: ${esc(floor)}</p>` : ''}${top.length ? `<p><b>Yem:</b> ${esc(top[0].bait)}</p>` : ''}${dipLine(p.lat, p.lon)}${now ? `<h3>Şu an</h3>${conditions(now)}` : ''}<p>Puan <b>${plan.score ?? '--'}/100</b>${plan.windows[1] ? ` · ikinci saat ${span(plan.windows[1].from, plan.windows[1].to)}` : ''}${item.shoreWind ? ` · rüzgar ${item.shoreWind}` : ''}</p><p class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p>${strip(plan)}${factorBars(w)}${tip(p)}
+        ${fold('why', 'Ayrıntı', `${nearLine(p.lat, p.lon)}${floor ? `<p class="mute">Dip: ${esc(floor)}</p>` : ''}${top.length ? `<p><b>Yem:</b> ${esc(top[0].bait)}</p>` : ''}${yontemListe(item)}${dipLine(p.lat, p.lon)}${now ? `<h3>Şu an</h3>${conditions(now)}` : ''}<p>Puan <b>${plan.score ?? '--'}/100</b>${plan.windows[1] ? ` · ikinci saat ${span(plan.windows[1].from, plan.windows[1].to)}` : ''}${item.shoreWind ? ` · rüzgar ${item.shoreWind}` : ''}</p><p class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p>${strip(plan)}${factorBars(w)}${tip(p)}
             ${reason.map(([c, icon, text]) => `<p class="${c}">${icon} ${esc(text)}</p>`).join('')}${fish.slice(0, 8).map(fishRow).join('')}
             <div class="row wrap">${actionsFor(p)}</div>${extras.floorChips(p.lat, p.lon)}
             <p class="mute">Puan, koşulların balığa ne kadar uyduğuna dair kural tabanlı tahmindir; balık garantisi değildir. Avın serbest ve ulaşımın güvenli olduğunu yerinde kontrol edin.</p>`, open, 'sub')}
         ${session.active() ? '' : session.returnBox()}</section>`;
+}
+
+const KARAR_RENK = { evet: 'ok', dikkat: 'warn', hayir: 'bad', bilinmiyor: 'mute' };
+/** "Denize cikilir mi?" karti: hesaplanan yerlerin guvenlik karari ve kiyiya gore ruzgardan. */
+function denizKart() {
+    const o = denizOzeti(result.items, { yarin: day === 1 });
+    const cls = KARAR_RENK[o.karar];
+    const olcu = [o.ruzgar && `Rüzgar ${esc(o.ruzgar)}`, o.dalga !== null && o.dalga !== undefined && `dalga ${o.dalga} m`, o.sayi && `${o.uygun || 0}/${o.sayi} merada güvenli saat var`].filter(Boolean).join(' · ');
+    return `<section class="card deniz-ozet"><p class="etiket ${cls}">Denize çıkılır mı?</p><h2 class="${cls}">${esc(o.baslik)}</h2>${olcu ? `<p class="mute">${olcu}</p>` : ''}
+        ${o.korunakli.length ? `<p>Rüzgar altı (korunaklı): <b>${o.korunakli.map(esc).join(', ')}</b></p>` : o.karar !== 'hayir' && o.karar !== 'bilinmiyor' ? '<p class="mute">Rüzgarın karadan estiği (korunaklı) mera bulunamadı.</p>' : ''}</section>`;
+}
+/** Hero icin en iyi uc yontem; secili yontem isaretlenir. */
+function yontemSatir(item) {
+    const list = (item.yontem || []).filter(y => y.score !== null).slice(0, 3);
+    return list.length ? `<p class="ozet"><small>Yöntem</small><span>${list.map(y => `${esc(y.ad)} <b class="${grade(y.score)[1]}">${y.score}</b>`).join(' · ')}</span></p>` : '';
+}
+function yontemListe(item) {
+    const list = item.yontem || [];
+    if (!list.length) return '';
+    return `<h3>Yönteme göre puan</h3>${list.map(y => `<p>${esc(y.ad)}${y.id === app.draft.technique ? ' <small class="mute">(seçili)</small>' : ''}: ${y.score === null ? '<span class="bad">güvenli saat yok</span>' : `<b class="${grade(y.score)[1]}">${y.score}</b> · ${span(y.from, y.to)}`}${y.turler.length ? ` <small class="mute">${y.turler.map(esc).join(', ')}</small>` : ''}</p>`).join('')}<p class="mute">Yöntem yalnız rüzgar ve dalganın o takıma uygunluğunu değiştirir; saat, ay, basınç ve balık hesabı aynıdır.</p>`;
 }
 
 function placeRow(item) {
@@ -407,6 +432,7 @@ function draw(root) {
     <div class="secici yenili">${chips('day', [['0', 'Bugün'], ['1', 'Yarın'], ['hafta', 'Hafta']], tab)}<button type="button" class="yuvarlak" data-act="refresh" aria-label="Yenile" title="Yenile" ${busy ? 'disabled' : ''}>${simge('yenile', 20)}</button></div>
     ${(result?.notes || []).map(n => `<p class="banner warn">${esc(n)}</p>`).join('')}
     ${searchFailed ? '<p class="banner warn">Yer arama servisi şu an yanıt vermiyor; iskele ve mendirek adları eksik olabilir.</p>' : ''}
+    ${ready && result.items.length && tab !== 'hafta' ? denizKart() : ''}
     <div class="cols"><div>${first && tab !== 'hafta' ? hero(first, open) : body}
     ${tab === 'hafta' ? '' : bestThree()}</div><div>${tiles()}</div></div>
     ${first && tab !== 'hafta' ? body : ''}
