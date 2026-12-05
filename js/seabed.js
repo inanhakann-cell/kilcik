@@ -224,13 +224,16 @@ export function coastSpots(g, ways, { center, limit = 80, spacing = 1800, mainla
                 if (center && metresBetween(stand, center) > center.radius) continue;
                 const [sr, sc] = cell(stand);
                 if (!inside([sr, sc])) continue;
-                let elevation = 0, main = !onMain;
+                let elevation = 0, main = !onMain, land = Infinity;
                 around(g, sr, sc, 6, (v, y, x) => {
                     if (isWater(v)) return;
                     if (onMain && onMain(sr + y, sc + x)) main = true;
+                    if (Math.abs(y) <= 2 && Math.abs(x) <= 2) land = Math.min(land, metresBetween(stand, { lat: g.lat(sr + y), lon: g.lon(sc + x) }));
                     if (Math.abs(y) <= 2 && Math.abs(x) <= 2) elevation = Math.max(elevation, v);
                 });
-                if (!main) continue;
+                // OSM kiyisi derinlik haritasiyla celisiyorsa (yeni dolgu, plan halindeki liman) durus noktasi denizde kalir: alinmaz.
+                // Dogru kiyida en yakin kara hucresi en fazla ~70 m; 110 m'den uzaksa nokta denizdedir.
+                if (!main || land > 110) continue;
                 let water = null;
                 for (let d = CAST_M; d <= ATIS_M && !water; d += 50) {
                     const [r, c] = cell(move(stand.lat, stand.lon, sea, d));
