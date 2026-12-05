@@ -81,6 +81,9 @@ function ensureMap() {
     host.id = 'map';
     $('#map-slot').append(host);
     map = L.map(host, { zoomControl: !PHONE.matches, zoomSnap: 0.5, minZoom: 4.5 }).setView([38.9, 33.2], PHONE.matches ? 5 : 6.5);
+    // Kiyidan mesafe etiketleri yalniz yakindan (cizgi okunacak kadar uzunken) gorunur; uzakta numaralari ortmez.
+    const yakinlik = () => host.classList.toggle('yakin', map.getZoom() >= 15);
+    map.on('zoomend', yakinlik); yakinlik();
     const esri = name => `https://server.arcgisonline.com/ArcGIS/rest/services/${name}/MapServer/tile/{z}/{y}/{x}`;
     // Uydu: once az parcali (hizli) katman gelir; retina ekranda net katman ustune yuklenip resmi keskinlestirir.
     const uyduNet = L.Browser.retina ? [L.tileLayer(esri('World_Imagery'), { maxZoom: 19, maxNativeZoom: 18, detectRetina: true, keepBuffer: 0 })] : [];
@@ -301,14 +304,18 @@ export async function render(root, params = {}) {
 let found = null;
 let shown = [];
 let moved = false;   // kullanici haritayi gezdirdiyse konum korunur
+/** Durus noktasindan balik noktasina metre (5 m'ye yuvarli). */
+const kiyidan = s => Math.round(window.L.latLng(s.stand.lat, s.stand.lon).distanceTo([s.lat, s.lon]) / 5) * 5;
 function mark(spots) {
     shown = spots;
     found?.remove();
     const L = window.L;
     found = L.layerGroup(spots.flatMap((s, i) => [
-        ...(s.stand ? [L.polyline([[s.stand.lat, s.stand.lon], [s.lat, s.lon]], { color: '#fff', weight: 1.5, dashArray: '4 4', interactive: false })] : []),
+        ...(s.stand ? [L.polyline([[s.stand.lat, s.stand.lon], [s.lat, s.lon]], { color: '#fff', weight: 1.5, dashArray: '4 4', interactive: false }),
+            // Cizginin ortasinda duruş noktasindan atis noktasina mesafe (kiyidan kac metre).
+            L.marker([(s.stand.lat + s.lat) / 2, (s.stand.lon + s.lon) / 2], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'kiyi-mesafe', iconSize: null, html: `<span>${kiyidan(s)} m</span>` }) })] : []),
         L.marker([s.lat, s.lon], { icon: L.divIcon({ className: `spotmark ${s.total >= 65 ? '' : s.total >= 45 ? 'mid' : 'low'}`, iconSize: [28, 28], html: `<b>${i + 1}</b>` }) })
-            .bindPopup(popupFor(s.lat, s.lon, s.place || `Tarama ${i + 1}`, `<br>Derinlik ${s.f.depth.toFixed(0)} m`), POP())
+            .bindPopup(popupFor(s.lat, s.lon, s.place || `Tarama ${i + 1}`, `<br>${s.stand ? `Kıyıdan ${kiyidan(s)} m · ` : ''}Derinlik ${s.f.depth.toFixed(0)} m`), POP())
     ])).addTo(map);
 }
 

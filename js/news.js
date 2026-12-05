@@ -10,6 +10,10 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 79, date: '05.12.2026', title: 'Kıyıdan kaç metre?',
+        items: ['Mera taramasında kesikli çizginin yanında artık kıyıdan kaç metre açıkta olduğu yazar (haritaya yakınlaşınca görünür, uzaktan numaraları kapatmaz). Numaralı daireye dokununca balonda da “Kıyıdan 100 m · Derinlik 10 m” yazar.']
+    },
+    {
         v: 78, date: '05.12.2026', title: 'Denize çıkılır mı? ve yönteme göre puan',
         items: ['DENİZE ÇIKILIR MI?: Bugün ekranının başında bölgenin tek satırlık kararı: kaç merada güvenli saat var, şu anki rüzgar ve dalga, rüzgarın karadan estiği korunaklı meralar (uzaklığıyla).', 'YÖNTEME GÖRE PUAN: En iyi merada Spin, Shore jig, Dip / surf, LRF, Şamandıra ve Kalamar (egi) için ayrı puan. Büyük kartta en iyi üçü, “Ayrıntı” içinde hepsi saat ve uygun balıklarla. Yöntem yalnız rüzgar ve dalganın o takıma uygunluğunu değiştirir; böylece genel puanla çelişmez.']
     },

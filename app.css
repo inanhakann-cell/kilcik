@@ -113,6 +113,7 @@ details details,.hero details{margin-top:10px}
 :root[data-text=big]{font-size:19px}:root[data-text=big] body{font-size:18px}
 .card.window{padding:12px 14px;margin-bottom:8px;border:1px solid var(--line);background:var(--card)}
 #map-top .btn{margin-top:4px}.scan{margin:10px 0 0}
+.kiyi-mesafe{width:0;height:0;display:none}.yakin .kiyi-mesafe{display:block}.kiyi-mesafe span{position:absolute;transform:translate(6px,-50%);white-space:nowrap;padding:1px 6px;border-radius:9px;background:#000b;color:#fff;font-size:.72rem;font-weight:600;pointer-events:none}
 .spotmark.mid b{background:var(--warn)}.spotmark.low b{background:#94a3b8}
 .mini td,.mini th{white-space:nowrap}
 #news li{margin:8px 0}
