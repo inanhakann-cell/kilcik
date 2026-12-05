@@ -360,7 +360,7 @@ const SMALL = [['data-nav="noktalar"', 'nokta', 'b', 'Noktalarım', 'Kayıtlı m
 const tiles = () => `<div class="kutular">${TILES.map(([attr, icon, tone, title, text]) => `<button type="button" class="kutu" ${attr}>${icon ? daire(icon, tone) : `<i class="daire yuz">${face(40)}</i>`}<b>${title}</b><small>${text}</small></button>`).join('')}</div>
     <button type="button" class="serit" data-nav="gunluk">${daire('kayit', 'koyu')}<span><b>Av kaydet</b><small>Balığını veya boş dönüşünü günlüğe yaz</small></span><i class="ok-isareti" aria-hidden="true">›</i></button>
     <div class="kutular">${SMALL.map(([attr, icon, tone, title, text]) => `<button type="button" class="kutu yatik" ${attr}>${daire(icon, tone)}<span><b>${title}</b><small>${text}</small></span></button>`).join('')}</div>`;
-const moreList = () => grup('Daha fazlası', satir('data-nav="arsiv"', 'arsiv', 'Av arşivi') + satir('data-nav="planlar"', 'takvim', 'Kayıtlı planlar') + satir('data-nav="takim"', 'canta', 'Takım çantam') + satir('data-nav="rehber"', 'dugum', 'Takım ve düğüm rehberi') + packRow() + satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek'));
+const moreList = () => grup('Daha fazlası', satir('data-nav="tekne"', 'tekne', 'Tekne & Bot') + satir('data-nav="arsiv"', 'arsiv', 'Av arşivi') + satir('data-nav="planlar"', 'takvim', 'Kayıtlı planlar') + satir('data-nav="takim"', 'canta', 'Takım çantam') + satir('data-nav="rehber"', 'dugum', 'Takım ve düğüm rehberi') + packRow() + satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek'));
 
 /** Kilcik'in yanitlari icin son hesap. */
 export const snapshot = () => (result ? { ...result, label: label() } : null);

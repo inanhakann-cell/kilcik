@@ -119,6 +119,7 @@ function popupFor(lat, lon, name, extra = '') {
         <button class="btn" data-p="guide">Noktaya götür</button>
         <button class="btn" data-p="plan">Burada planla</button>
         <button class="btn" data-p="save">Noktayı kaydet</button>
+        <button class="btn" data-p="tekne">Tekne & Bot: burayı tara</button>
         <button class="btn" data-p="log">Buraya av ekle</button>
         <button class="btn" data-p="send">Arkadaşıma gönder</button>
         <a class="btn" href="${mapsUrl(lat, lon)}" target="_blank" rel="noopener">Yol tarifi</a>${nearLine(lat, lon)}${islandWarning(lat, lon)}${ulasimSatiri(lat, lon)}${dipLine(lat, lon)}`;
@@ -134,6 +135,7 @@ function popupFor(lat, lon, name, extra = '') {
         if (act === 'weather') app.go('hava', { point: { lat, lon, name: named || 'Seçilen nokta' } });
         if (act === 'plan') app.go('plan', { draft: { lat, lon, name: named } });
         if (act === 'log') app.go('gunluk', { lat, lon, spot: named });
+        if (act === 'tekne') app.go('tekne', { area: { lat, lon, name: named || 'Seçilen nokta' }, run: true });
         if (act === 'save') {
             const title = window.prompt('Noktanın adı:', named || 'Yeni mera');
             if (!title?.trim()) return;

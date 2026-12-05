@@ -20,6 +20,7 @@ import * as more from './views/more.js';
 import * as archive from './views/archive.js';
 import * as kaptan from './views/kaptan.js';
 import * as rozet from './views/rozet.js';
+import * as tekne from './views/tekne.js';
 import { face, intro } from './maskot.js';
 import { daire } from './simge.js';
 import * as paylasim from './paylasim.js';
@@ -45,12 +46,12 @@ if (window.top !== window.self) {
     throw new Error('cerceve icinde');
 }
 
-const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet };
-const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Menü', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim' };
+const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet, tekne };
+const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Menü', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim', tekne: 'Tekne & Bot' };
 // Her ekranin basligi: simge, ad, tek cumle
-const PAGES = { hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Sahte, takım ve düğüm', 'Hangi balığa hangi sahte, renk ve takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Menü', 'Tüm ekranlar ve tercihler'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'] };
+const PAGES = { hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Sahte, takım ve düğüm', 'Hangi balığa hangi sahte, renk ve takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Menü', 'Tüm ekranlar ve tercihler'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'], tekne: ['tekne', 'Tekne & Bot', 'Bota çıkılır mı, çukur, kırık ve batıklar'] };
 // Telefonda menu altinda duran ekranlar
-const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet'];
+const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet', 'tekne'];
 // Alt cubukta Meralar secili gorunen ekranlar
 const IN_SPOTS = ['kesif', 'harita', 'noktalar'];
 const PHONE = matchMedia('(max-width:899px),(max-height:500px)');

@@ -38,7 +38,8 @@ const D = {
     kalp: 'M12 20S3 14.500 3 8.700A4.700 4.700 0 0 1 12 7a4.700 4.700 0 0 1 9 1.700C21 14.500 12 20 12 20Z',
     kar: 'M12 2v20M3.500 7l17 10M20.500 7l-17 10M9 4l3 3 3-3M9 20l3-3 3 3',
     ampul: 'M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.700.700-1 1.500-1 2H9c0-.500-.300-1.300-1-2Z',
-    menu: 'M4 7h16M4 12h16M4 17h16'
+    menu: 'M4 7h16M4 12h16M4 17h16',
+    tekne: 'M3 14h18l-3 5H6ZM12 14V4l6 8h-6M2 21c2 0 3-1 5-1s3 1 5 1 3-1 5-1 3 1 5 1'
 };
 export const simge = (name, n = 22) => `<svg class="simge" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${D[name]}"/></svg>`;
 export const daire = (name, tone = 'a') => `<i class="daire ${tone}">${simge(name)}</i>`;

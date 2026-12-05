@@ -34,6 +34,14 @@ export const RULES = {
     'Barbunya / Tekir': R(12, KG, null, 'Barbunya (Mullus barbatus) ve tekir (Mullus surmuletus) ikisi de 12 cm.'),
     'Sarpa': R(null, KG, null, 'Tebliğde ayrı satır yok (“Diğer türler”). Başı ve iç organları yenmemeli: halüsinasyon vakaları bildirilmiştir.'),
     'İskorpit': R(null, KG, null, 'Tebliğde ayrı satır yok (“Diğer türler”; lipsöz 15 cm). Dikenleri zehirli: çıplak elle tutmayın.'),
+    'Lagos': R(50, '1 adet', ['06-01', '08-31'], 'Diğer orfoz/lagos türleri (Epinephelus) de 1 adet ve aynı yasak dönem. Orfoz (E. marginatus) tamamen yasak.'),
+    'Sinarit / Sinagrit': R(35, KG),
+    'Sarıağız': R(25, KG),
+    'Mezgit': R(13, KG),
+    'Kırlangıç': R(18, KG),
+    'Berlam / Bakalyaro': R(20, KG),
+    'Kalkan': R(45, '1 adet', ['04-15', '06-15']),
+    'Orfoz': R(null, 'Avlanması tamamen yasak', null, 'Tebliğ Çizelge 1: yakalanırsa canlı olarak denize bırakın.'),
     'Ahtapot': R(null, '1 adet', ['04-15', '10-31'], 'Asgari ağırlık 750 g (boy değil).'),
     'Sazan': R(40, '5 adet', null, INLAND),
     'Turna': R(40, '5 adet', ['12-15', '03-31']),
@@ -67,6 +75,7 @@ export function catchWarnings(species, length, date) {
     const r = ruleFor(species);
     if (!r) return [];
     const out = [];
+    if (/tamamen yasak/.test(r.adet)) out.push(`${r.name}: avlanması tamamen yasak. Balığı canlı bırakın.`);
     if (r.min && length && length < r.min * 0.95) out.push(`${r.name}: ${length} cm yasal asgari ${r.min} cm'nin altında. Balığı geri bırakın.`);
     if (inClosedSeason(r, date)) out.push(`${r.name}: bu tarih av yasağı döneminde.`);
     return out;

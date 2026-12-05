@@ -443,3 +443,23 @@ export function derinlikVeri(d, lat, lon) {
     if (!s) return null;
     return s.d < 0 ? { maxNear: null, openness: s.op / 100, atisYok: true } : { maxNear: s.d, openness: s.op / 100, ...(s.ch !== undefined ? { change: s.ch } : {}), ...(s.pr !== undefined ? { rough: s.pr } : {}), ...(s.dg !== undefined ? { dere: s.dg, nehir: Boolean(s.dgn) } : {}) };
 }
+
+/**
+ * Tekne & Bot: cevredeki batik, su alti kayasi, engel ve resifler (ham veri, tekne.js bicimlendirir).
+ * EMODnet tarihi batiklar (WFS) ve OpenStreetMap/OpenSeaMap seamark. Biri cevap vermezse digeri yine gelir. 1 gun saklanir.
+ */
+export async function batikVerisi(lat, lon, km = 10) {
+    const key = `batik:${lat.toFixed(2)},${lon.toFixed(2)},${km}`;
+    const cached = await cacheGet(key);
+    if (cached && Date.now() - cached.at < 864e5) return cached;
+    const dLat = km / 111.32, dLon = km / (111.32 * Math.cos(lat * Math.PI / 180));
+    const [s, w, n, e] = [lat - dLat, lon - dLon, lat + dLat, lon + dLon].map(v => v.toFixed(3));
+    const emod = getJson(`https://ows.emodnet-humanactivities.eu/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=emodnet:heritageshipwrecks&outputFormat=application/json&bbox=${s},${w},${n},${e},urn:ogc:def:crs:EPSG::4326`, 25000).then(r => r.features || []);
+    const bb = `(${s},${w},${n},${e})`;
+    const osm = overpass(`[out:json][timeout:40];(nwr["seamark:type"~"^(wreck|rock|obstruction)$"]${bb};nwr["historic"="wreck"]${bb};nwr["natural"="reef"]${bb};);out center tags;`).then(r => r.elements || []);
+    const [a, b] = await Promise.allSettled([emod, osm]);
+    if (a.status === 'rejected' && b.status === 'rejected') throw new Error('Batık verisi alınamadı.');
+    const out = { at: Date.now(), emodnet: a.value || [], osm: b.value || [], eksik: [a.status === 'rejected' && 'EMODnet', b.status === 'rejected' && 'OpenStreetMap'].filter(Boolean) };
+    if (!out.eksik.length) await cacheSet(key, out);
+    return out;
+}

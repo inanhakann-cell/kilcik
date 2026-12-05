@@ -401,6 +401,11 @@ export function sanitizeState(s) {
                 photo: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.photo || '') ? x.photo : ''
             };
         }),
+        // Tekne & Bot noktalari kiyi meralarindan ayri tutulur (kiyi haritasinda ve listelerde gorunmez).
+        tekne: list(o.tekne, x => {
+            const c = coordOf(x);
+            return validCoord(c.lat, c.lon) && str(x.name).trim() ? { id: x.id, name: str(x.name, 80), ...c, tur: str(x.tur, 30), note: str(x.note) } : null;
+        }),
         tackle: list(o.tackle, x => (str(x.name).trim() ? { id: x.id, kind: str(x.kind, 30), name: str(x.name, 100), detail: str(x.detail) } : null)),
         plans: list(o.plans, x => {
             const c = coordOf(x);
@@ -428,7 +433,7 @@ export function sanitizeState(s) {
 export function mergeState(current, incoming) {
     const merge = (a, b) => [...new Map([...a, ...b].map(x => [x.id, x])).values()];
     const next = sanitizeState(incoming);
-    return { spots: merge(current.spots, next.spots), catches: merge(current.catches, next.catches), tackle: merge(current.tackle, next.tackle), plans: merge(current.plans, next.plans), marks: merge(current.marks || [], next.marks), floors: merge(current.floors || [], next.floors), settings: current.settings };
+    return { spots: merge(current.spots, next.spots), tekne: merge(current.tekne || [], next.tekne), catches: merge(current.catches, next.catches), tackle: merge(current.tackle, next.tackle), plans: merge(current.plans, next.plans), marks: merge(current.marks || [], next.marks), floors: merge(current.floors || [], next.floors), settings: current.settings };
 }
 
 // v11 / eski surum yedek bicimi
