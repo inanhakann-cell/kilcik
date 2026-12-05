@@ -383,3 +383,39 @@ export function bulanikMi(rows, simdi) {
     const yagis = once.reduce((a, r) => a + (Number.isFinite(r.precip) ? r.precip : 0), 0);
     return dalga >= 1 || yagis >= 5;
 }
+
+// --- Suruklenme simulasyonu -----------------------------------------------------------------
+// Kucuk acik bot ruzgarin yaklasik %3'u hizla ruzgar altina kayar (leeway; arama kurtarma tablolarinda kucuk tekneler %3-5);
+// yuzey akintisi (Open-Meteo / Copernicus) oldugu gibi eklenir. Ruzgar yonu "esdigi yon", akinti yonu "aktigi yon"dur.
+export const LEEWAY = 0.03;
+export function suruklenme(row, dakika = 15) {
+    if (!row || !Number.isFinite(row.wind) || !Number.isFinite(row.dir)) return null;
+    const rad = d => d * Math.PI / 180, w = row.wind * 1.852 * LEEWAY, wd = (row.dir + 180) % 360;
+    let vx = w * Math.sin(rad(wd)), vy = w * Math.cos(rad(wd));
+    const akinti = Number.isFinite(row.current) && Number.isFinite(row.currentDir);
+    if (akinti) { const c = row.current * 1.852; vx += c * Math.sin(rad(row.currentDir)); vy += c * Math.cos(rad(row.currentDir)); }
+    const hiz = Math.hypot(vx, vy);
+    return { hiz: r1(hiz), yon: Math.round((Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360), m: Math.round(hiz * 1000 * dakika / 60), akinti, dakika };
+}
+/** Noktayi yon (derece) dogrultusunda m metre kaydirir. */
+export const kaydir = (p, yon, m) => ({ lat: p.lat + m * Math.cos(yon * Math.PI / 180) / 111320, lon: p.lon + m * Math.sin(yon * Math.PI / 180) / KX(p.lat) });
+export const YON8 = d => ['kuzey', 'kuzeydoğu', 'doğu', 'güneydoğu', 'güney', 'güneybatı', 'batı', 'kuzeybatı'][Math.round((((d % 360) + 360) % 360) / 45) % 8];
+/** Suruklenme icin tek cumle tavsiye (saf). */
+export function suruklenmeTavsiye(s) {
+    if (!s) return 'Rüzgar verisi yok: sürüklenme hesaplanamadı.';
+    const kaynak = s.akinti ? 'rüzgar ve yüzey akıntısı' : 'yalnız rüzgar (akıntı verisi yok)';
+    if (s.hiz < 0.3) return `Neredeyse durgun (${String(s.hiz).replace('.', ',')} km/sa, ${kaynak}): mera üstünde kalırsınız, dikey jig ve dip için ideal.`;
+    const yazi = `Bot ${String(s.hiz).replace('.', ',')} km/sa ${YON8(s.yon)} yönüne sürüklenir (${kaynak}).`;
+    if (s.hiz > 3) return `${yazi} Hızlı: dip takımı dibi tutmaz; demir atın veya motorla konum tutun.`;
+    return `${yazi} Motoru meranın ${YON8(s.yon + 180)} tarafında yaklaşık ${Math.round(s.m / 2 / 10) * 10} m önde kapatın: ${s.dakika} dakikada mera üzerinden geçersiniz.`;
+}
+
+/** Turun etkin dilimleri ile bot icin uygun pencerenin kesisimi (saf). pencere: { from, to } ISO; donus ["HH:MM–HH:MM"]. */
+export function ortakSaatler(zaman, dogus, batis, pencere) {
+    const dk = t => { const m = String(t || '').match(/T(\d\d):(\d\d)/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+    if (!pencere) return [];
+    const a0 = dk(pencere.from), z0 = dk(pencere.to) + 60;
+    return enIyiSaatler(zaman, dogus, batis).map(s => s.split('–').map(x => Number(x.slice(0, 2)) * 60 + Number(x.slice(3))))
+        .map(([a, z]) => [Math.max(a, a0), Math.min(z < a ? z + 1440 : z, z0)]).filter(([a, z]) => z - a >= 30)
+        .map(([a, z]) => [a, z].map(m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`).join('–'));
+}

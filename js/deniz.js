@@ -17,7 +17,7 @@ const trGun = s => `${s.slice(8, 10)}.${s.slice(5, 7)}`;
 // ---------- 1. Derinlik cizgileri (eş derinlik; EMODnet izgarasindan yerinde hesaplanir) ----------
 export const SEVIYE = [[5, '#bdf3ff'], [10, '#62d3f5'], [20, '#2b9bd8'], [50, '#1b5fa8']];
 const izgaralar = new Map();
-function kenarlar(g, d) {   // marching squares: -d seviyesini kesen parcalar
+export function kenarlar(g, d) {   // marching squares: -d seviyesini kesen parcalar
     const out = [], z = g.z, lv = -d, ok = v => Number.isFinite(v) && v < -0.5;
     for (let r = 0; r < g.rows - 1; r++) for (let c = 0; c < g.cols - 1; c++) {
         const a = z[r][c], b = z[r][c + 1], e = z[r + 1][c + 1], f = z[r + 1][c];

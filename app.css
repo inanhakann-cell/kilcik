@@ -474,3 +474,7 @@ body.dinlen :is(.deniz,.firtina,.suluk,.maskot),body.dinlen :is(.deniz,.firtina,
 
 .tekne-harita{height:340px;border-radius:16px;overflow:hidden;margin:12px 0 4px;background:var(--card)}.tekne-engel{display:grid;place-items:center;border-radius:6px;background:#7c2d12;color:#fff;border:2px solid #fff;font-size:14px}
 .tur-ihtimal{margin:6px 0;padding:8px 10px;border-radius:12px;background:var(--field)}.tur-ihtimal summary{cursor:pointer}.tur-ihtimal p{margin:6px 0}
+.tk-ozet h2{margin:0 0 4px}.tk-ozet p{margin:4px 0}.tk-tara p{margin:0 0 8px}.tk-hedef .chips{overflow-x:auto;flex-wrap:nowrap}.tk-hedef .chip{flex:0 0 auto;padding:6px 10px}
+.tk-mera{padding:10px 12px}.tk-mera>summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none}.tk-mera>summary::-webkit-details-marker{display:none}.tk-mera>summary>span{flex:1;display:flex;flex-direction:column;min-width:0}.tk-mera[open]>summary{margin-bottom:8px}
+.tk-no{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--field);flex:0 0 30px}
+.tk-ok span{display:block;color:#fbbf24;font-size:18px;text-shadow:0 0 3px #000}.tk-ipucu{font-weight:700}

@@ -10,6 +10,18 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 82, date: '05.12.2026', title: 'Tekne & Bot yenilendi',
+        items: [
+            'Üstte özet: bugün bota çıkılır mı, en iyi saat, sonraki günler.',
+            'Hedef tür seç: meralar o türe göre sıralanır.',
+            'Sade liste: meraya dokununca ayrıntı açılır, haritada seçilir.',
+            'Sürüklenme: rüzgar ve akıntıya göre botun nereye kayacağı ve motoru nerede kapatacağınız haritada ok ile gösterilir.',
+            'Haritada derinlik eğrileri (10–200 m) ve yer adları.',
+            'Her türde “bugün gidilecek saat”.',
+            'Daha hızlı: liste derinlik gelir gelmez çıkar, aynı yer 6 saat önbellekten anında açılır.'
+        ]
+    },
+    {
         v: 81, date: '05.12.2026', title: 'Yeni bölüm: Tekne & Bot',
         items: ['BOTA ÇIKILIR MI: Bugün, yarın ve ertesi gün için küçük bot (5–7 m) kararı ve gündüzün en iyi saatleri. Rüzgar, hamle ve dalga sınırları ekranda yazar.', 'DİP YAPISI BUL: Seçtiğiniz bölgenin 3, 6 veya 10 km çevresinde çukurları, su altı tepelerini (sığlık) ve ani/katmanlı derinleşmeleri bulur. Her biri için koordinat, kıyıya uzaklık, o derinlikte çıkabilecek balıklar ve “Noktaya götür”. Derinlik EMODnet’ten (yaklaşık 115 m’lik kareler).', 'BATIK VE KAYALAR: Çevredeki kayıtlı batık, su altı kayası ve resifler (EMODnet tarihi batıklar, OpenStreetMap/OpenSeaMap). Bildiğiniz batık veya resifi Tekne & Bot haritasında noktaya dokunup “Batık/resif kaydet” ile ekleyin.', 'BOT MERASI PUANI: Her yer yapı gücü, olta derinliği (10–80 m), kıyıya uzaklık, dip türü (kaya, çakıl, kum, çamur), yakındaki batık/kaya, avı açık türler ve liman/askeri alan yakınlığına göre puanlanır; “Neden burası” satırı gerekçeyi yazar.', 'HANGİ BALIK, NE İHTİMALLE: Her merada türlerin ihtimali (yüksek/orta/düşük) derinlik, dip türü, yapı, batık yakınlığı, mevsim, su sıcaklığı, akıntı ve basınca göre hesaplanır; her türün altında ne yediği, ne zaman aktif olduğu (bugünün en iyi saatleriyle), nerede gezdiği ve yöntem, takım, sahte, aksiyon, yem yazar. Derinlik aralıkları OBIS ve GBIF kayıtlarıyla karşılaştırılıp düzeltildi; mezgit ve kırlangıçta mevsime göre derinlik, sarıağızda bulanık su (dalga/yağış sonrası) hesaba katılır.', 'GÖÇ VE GEÇİŞ: Palamut ve lüferin sonbahar/ilkbahar göç dönemi ve boğazlara yakınsanız “göç yolu üzerindesiniz” uyarısı.', 'AYRI HARİTA: Bot meraları ve kaydettiğiniz tekne noktaları yalnız Tekne & Bot ekranının kendi haritasında görünür; kıyı avı haritasına ve Noktalarım listesine karışmaz.', 'Yeni tekne türleri ve yasal boyları: lagos, sinarit, sarıağız, mezgit, kırlangıç, berlam, kalkan. Orfozun avı tamamen yasaktır.', 'Giriş: Menü → Tekne & Bot veya haritada bir noktaya dokunup “Tekne & Bot: burayı tara”.']
     },
