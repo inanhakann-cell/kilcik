@@ -10,6 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 84, date: '06.12.2026', title: 'Güvenlik ve gizlilik kontrolü',
+        items: [
+            'Uygulamaya bir güvenlik denemesi (sızma testi) yapıldı: ciddi bir açık çıkmadı.',
+            'Ortak av kayıtlarını ve bildirim listesini sahte kayıt veya spam ile doldurmaya karşı koruma güçlendirildi. Böylece topluluk sayıları daha güvenilir kalır ve bildirimler herkese açık olmaya devam eder.',
+            'Kişisel bilgileriniz, kayıtlarınız ve kesin konumunuz yalnız sizin telefonunuzda durur; sunucuya isim veya kimlik gönderilmez.'
+        ]
+    },
+    {
         v: 83, date: '05.12.2026', title: 'Tekne & Bot: deniz dibi verisi uygulamada',
         items: ['Türkiye kıyılarında derinlik, dip türü (kaya, kum, çamur), batıklar, kıyı çizgisi ve yasak alanlar artık uygulamayla geliyor: tarama birkaç saniyede biter, bir kez bakılan bölge internetsiz de açılır. Canlı çekilen yalnız hava ve deniz durumu.', 'Tarama “Batık ve yasak alanlar alınıyor” yazısında takılı kalmıyor; bu veri geç gelirse liste beklemeden açılır, gelince eklenir.', 'Akıntı km/sa olarak yazılır.']
     },
