@@ -84,7 +84,7 @@ const FISHER = `<path d="M-188 186C-176 200-120 212 0 213H262l20 12-20 16H-30C-1
  * Canli deniz: arka plan ve dalgalar cizim.js'te (canvas), sandal ve fener burada (svg).
  * look: { mood, wave (m), rain, phase }; boat: 'buyuk' acilis, 'orta' kutu, 'kucuk' ana ekran, '' yok.
  */
-export function seascape(w, h, { mood = 'gunduz', wave = 0.4, rain = false, phase = 0.5, boat = 'kucuk' } = {}) {
+export function seascape(w, h, { mood = 'gunduz', wave = 0.4, rain = false, phase = 0.5, wind = null, windDir = null, boat = 'kucuk' } = {}) {
     const big = boat === 'buyuk', mid = boat === 'orta';
     const small = boat === 'kucuk';
     const hz = small ? h - 132 : Math.round(h * (big ? 0.5 : 0.56));
@@ -92,7 +92,7 @@ export function seascape(w, h, { mood = 'gunduz', wave = 0.4, rain = false, phas
     const cut = small ? h - 88 : hz + h * (big ? 0.13 : 0.2);
     const bx = big || mid ? w / 2 - 66 * s : w - 338 * s - (w > 500 && h < 300 ? 130 : 4), by = cut - 262 * s;
     const lit = mood === 'gece' || mood === 'altin' || mood === 'firtina';
-    const data = JSON.stringify({ w, h, hz, cut, big, look: { mood, wave, rain, phase } });
+    const data = JSON.stringify({ w, h, hz, cut, big, look: { mood, wave, rain, phase, wind, windDir } });
     return `<div class="deniz ${mood}" data-deniz='${data}' aria-hidden="true"><canvas></canvas><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax slice">
 <g transform="translate(${w * 0.13} ${hz - 18})">${lit ? '<path class="huzme" d="M0-20-150-44v44Z" fill="url(#k-isik)"/><circle cy="-20" r="10" fill="url(#k-hale)"/>' : ''}<path d="M-5 4-3.500-18h7L5 4Z" fill="${mood === 'gece' ? '#8c98ab' : '#f2ede3'}"/><path d="M-4.500-4-4-10h8l.5 6Z" fill="#b23a2b"/><path d="M-3.500-18v-5h7v5Z" fill="#ffe9a0"/><path d="M-4.500-23 0-27l4.500 4Z" fill="#6f2319"/></g>
 ${boat ? `<g transform="translate(${bx} ${by}) scale(${s})"><g class="gelis"><g class="sandal"><ellipse cx="80" cy="304" rx="210" ry="16" fill="#020a14" opacity=".45"/>${FISHER}</g></g></g>` : ''}</svg><canvas class="on"></canvas></div>`;
@@ -107,7 +107,7 @@ export function nowLook(place = null, row = null, now = new Date()) {
     const storm = Boolean(row && (row.code >= 95 || row.wind >= 22));
     return {
         mood: light === 'gece' ? 'gece' : storm ? 'firtina' : rain || (row && row.cloud >= 80) ? 'kapali' : light,
-        wave: row?.wave ?? 0.4, rain, phase: sun ? Math.round(sun.getMoonIllumination(now).phase * 50) / 50 : 0.5
+        wave: row?.wave ?? 0.4, rain, wind: row?.wind ?? null, windDir: row?.dir ?? null, phase: sun ? Math.round(sun.getMoonIllumination(now).phase * 50) / 50 : 0.5
     };
 }
 

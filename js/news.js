@@ -10,6 +10,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 89, date: '06.12.2026', title: 'Canlı deniz gerçek akıntı ve rüzgarla',
+        items: [
+            'Haritadaki balık hareketliliği balonunda su altı sahnesi artık gerçek akıntıyla akıyor: turkuaz çizgiler ve zerreler akıntının yönünde, hızına göre ilerliyor; deniz otları o yöne eğiliyor. Durgun suda çizgi çıkmaz.',
+            'Sahnenin sağ üstünde pusula: turkuaz ok akıntının aktığı, beyaz ok rüzgârın estiği yönü gösterir (kuzey yukarı); yanında km/sa değerleri yazar.',
+            'Ana ekrandaki denizde rüzgâr 11 km/sa üstündeyse yüzeyde rüzgârın gittiği yöne kayan izler var; bulutlar da gerçek rüzgârla kayıyor.',
+            'Puanlama ve güvenlik kararı aynı; balıklar yine temsilidir.'
+        ]
+    },
+    {
         v: 88, date: '06.12.2026', title: 'Akıntı bilgisi ve daha akıcı ekran',
         items: [
             'Ayrıntı → “Şu an” ölçümlerine deniz akıntısı eklendi: hızı (km/sa), aktığı yön ve “yem taşır / güçlü / durgun” notu. Bu veri zaten ücretsiz deniz modelinden geliyordu; artık kıyı avında da görünüyor. Açık deniz tahminidir, koyda farklı olabilir.',

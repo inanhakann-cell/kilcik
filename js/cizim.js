@@ -10,6 +10,9 @@ const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
 const noise = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const num = v => typeof v === 'number' && Number.isFinite(v);
+// Ekranda sag = dogu. Yonun dogu bileseni (derece, kuzeyden saat yonunde).
+const eastOf = deg => Math.sin(deg * Math.PI / 180);
 
 // Pil: dokunulmazsa 15 saniye sonra yavaslar, 60 saniye sonra durur; dokununca, kaydirinca veya geri donunce canlanir.
 const SLOW = 15000, REST = 60000;
@@ -97,9 +100,11 @@ function body(c, w, hz, look, t, big) {
 }
 const puffs = (c, w, hz, look, t, big) => {
     const dim = look.mood === 'kapali' || look.mood === 'firtina', n = dim ? 11 : 5;
+    // Bulutlar gercek ruzgarin gittigi yone, hizina gore kayar (ruzgar 'geldigi yon' olarak gelir).
+    const drift = num(look.wind) && num(look.windDir) ? -eastOf(look.windDir) * (0.5 + look.wind * 0.3) : 1;
     const tone = { gece: [70, 92, 130], altin: [255, 196, 160], firtina: [58, 70, 84], kapali: [205, 214, 220] }[look.mood] || [255, 255, 255];
     for (let i = 0; i < n; i++) {
-        const span = w + 260, cx = ((noise(i + 3) * span + t * (2 + noise(i) * 3)) % span) - 130, cy = hz * (0.06 + noise(i + 9) * 0.5), s = (big ? 1.5 : 0.9) * (0.7 + noise(i + 5) * 0.8);
+        const span = w + 260, cx = ((((noise(i + 3) * span + t * (2 + noise(i) * 3) * drift) % span) + span) % span) - 130, cy = hz * (0.06 + noise(i + 9) * 0.5), s = (big ? 1.5 : 0.9) * (0.7 + noise(i + 5) * 0.8);
         for (let j = 0; j < 5; j++) {
             const x = cx + (j - 2) * 24 * s, y = cy + Math.abs(j - 2) * 4 * s, r = (34 - Math.abs(j - 2) * 6) * s;
             const g = c.createRadialGradient(x, y - r * 0.2, 0, x, y, r);
@@ -157,6 +162,16 @@ export function sea([back, front], w, h, t, look, hz, cut, big) {
             if (a < 0.06) continue;
             c.strokeStyle = night ? `rgba(220,232,255,${a})` : look.mood === 'altin' ? `rgba(255,206,140,${a})` : `rgba(255,252,232,${a})`;
             c.lineWidth = 0.7 + k * 1.1; c.beginPath(); c.moveTo(x, y0 + crest(x) * amp); c.lineTo(x + 4 + k * 14 * v, y0 + crest(x + 4) * amp); c.stroke();
+        }
+    }
+    // Ruzgar izleri: gercek ruzgar 6 kt ustundeyse yuzeyde gittigi yone kayan ince cizgiler ve serpinti.
+    if (num(look.wind) && num(look.windDir) && look.wind >= 6) {
+        const gx = -eastOf(look.windDir), dirx = Math.abs(gx) < 0.15 ? 0.15 * (gx < 0 ? -1 : 1) : gx, n = Math.min(44, Math.round(look.wind * 1.7));
+        for (let i = 0; i < n; i++) {
+            const k = 0.08 + 0.9 * noise(i + 500), y = hz + deep * k ** 1.7 + 2, c = y > cut ? front : back, len = (6 + look.wind * 0.9) * (0.4 + k);
+            const x = ((((noise(i + 501) + t * 0.02 * (0.5 + k) * dirx * (look.wind / 8)) % 1) + 1) % 1) * (w + 60) - 30;
+            c.strokeStyle = `rgba(235,245,255,${(night ? 0.05 : 0.09) + 0.13 * k})`; c.lineWidth = 0.5 + k * 0.9;
+            c.beginPath(); c.moveTo(x, y); c.lineTo(x - len * Math.sign(dirx), y + 0.6); c.stroke();
         }
     }
     const haze = back.createLinearGradient(0, hz - 9, 0, hz + 10), air = hex(sky[2]);
@@ -245,15 +260,50 @@ function rocks(c, w, h, ton, dark, night) {
         for (let k = 2; k < 7; k++) { const [px, py] = pts[k]; c.beginPath(); c.moveTo(px, py + 2); c.lineTo(px + (noise(i + k) - 0.5) * 4, py - 3 - noise(i * k + 9) * 4); c.stroke(); }
     }
 }
-function seagrass(c, w, h, t, night, front) {
+function seagrass(c, w, h, t, night, front, lean = 0) {
     c.lineCap = 'round';
     for (let i = 0; i < (front ? 16 : 26); i++) {
         const x = w * noise(i + (front ? 140 : 170)), tall = h * (front ? 0.3 + noise(i + 3) * 0.25 : 0.18 + noise(i + 4) * 0.14);
         c.strokeStyle = rgb(mix(front ? [52, 124, 62] : [40, 96, 70], [8, 20, 30], night ? 0.6 : front ? 0 : 0.25)); c.lineWidth = front ? 3.2 : 2;
         c.beginPath(); c.moveTo(x, h + 2);
-        for (let q = 1; q <= 5; q++) c.lineTo(x + Math.sin(t * 0.8 + i * 0.7 + q * 0.5) * q * (front ? 1.6 : 1), h - (tall * q) / 5);
+        for (let q = 1; q <= 5; q++) c.lineTo(x + (Math.sin(t * 0.8 + i * 0.7 + q * 0.5) + lean) * q * (front ? 1.6 : 1), h - (tall * q) / 5);
         c.stroke();
     }
+}
+
+// Pusula: gercek akintinin gittigi yon (turkuaz) ve ruzgarin gittigi yon (beyaz); kuzey yukari. Sonar taramasi suslemedir.
+function hud(c, w, h, t, flow, s) {
+    const wind = num(s.wind) && num(s.windDir) ? s.wind * 1.852 : null;
+    if (flow === null && wind === null) return;
+    const r = Math.min(17, h * 0.17), cx = w - r - 9, cy = r + 8;
+    c.save();
+    c.fillStyle = 'rgba(2,14,26,.55)'; c.beginPath(); c.arc(cx, cy, r + 3, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(95,214,207,.55)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(95,214,207,.22)'; c.beginPath(); c.arc(cx, cy, r * 0.55, 0, TAU); c.stroke();
+    if (!still.matches) {
+        const a = (t * 1.3) % TAU, g = c.createConicGradient ? c.createConicGradient(a - 0.9, cx, cy) : null;
+        if (g) { g.addColorStop(0, 'rgba(95,214,207,0)'); g.addColorStop(0.14, 'rgba(95,214,207,.28)'); g.addColorStop(0.145, 'rgba(95,214,207,0)'); g.addColorStop(1, 'rgba(95,214,207,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); }
+    }
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12, q = i % 3 ? 0.88 : 0.78; c.strokeStyle = 'rgba(200,240,240,.4)'; c.beginPath(); c.moveTo(cx + Math.sin(a) * r * q, cy - Math.cos(a) * r * q); c.lineTo(cx + Math.sin(a) * r, cy - Math.cos(a) * r); c.stroke(); }
+    c.fillStyle = 'rgba(220,250,250,.85)'; c.font = '700 7px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('K', cx, cy - r + 5.5);
+    const arrow = (deg, col, len, wide) => {
+        const a = deg * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), tx = cx + dx * len, ty = cy + dy * len;
+        c.strokeStyle = col; c.fillStyle = col; c.lineWidth = wide; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(cx - dx * len * 0.55, cy - dy * len * 0.55); c.lineTo(tx, ty); c.stroke();
+        c.beginPath(); c.moveTo(tx + dx * 3, ty + dy * 3); c.lineTo(tx - dy * 3 - dx * 1.5, ty + dx * 3 - dy * 1.5); c.lineTo(tx + dy * 3 - dx * 1.5, ty - dx * 3 - dy * 1.5); c.fill();
+    };
+    if (wind !== null) arrow(s.windDir + 180, 'rgba(255,255,255,.8)', r * 0.6, 1.1);
+    if (flow !== null && flow >= 0.4) arrow(s.curDir, '#5fd6cf', r * 0.78, 1.8);
+    else if (flow !== null) { c.fillStyle = '#5fd6cf'; c.beginPath(); c.arc(cx, cy, 2.2, 0, TAU); c.fill(); }
+    // Yazi: koyu zemin uzerinde, pusulanin solunda
+    const lines = [];
+    if (flow !== null) lines.push(['#7fe6de', `Akıntı ${flow < 0.4 ? 'durgun' : flow.toFixed(1).replace('.', ',') + ' km/sa'}`]);
+    if (wind !== null) lines.push(['rgba(255,255,255,.88)', `Rüzgar ${Math.round(wind)} km/sa`]);
+    c.font = '650 9px system-ui,sans-serif'; c.textAlign = 'right';
+    const tw = Math.max(...lines.map(([, x]) => c.measureText(x).width)), bx = cx - r - 8;
+    c.fillStyle = 'rgba(2,14,26,.5)'; c.beginPath(); c.roundRect ? c.roundRect(bx - tw - 7, cy - lines.length * 6.5 - 2, tw + 12, lines.length * 13 + 4, 6) : c.rect(bx - tw - 7, cy - lines.length * 6.5 - 2, tw + 12, lines.length * 13 + 4); c.fill();
+    lines.forEach(([col, x], i) => { c.fillStyle = col; c.fillText(x, bx, cy + (i - (lines.length - 1) / 2) * 13); });
+    c.restore();
 }
 
 export function underwater(canvas, state) {
@@ -264,6 +314,9 @@ export function underwater(canvas, state) {
     return loop([canvas], ([c], w, h, t) => {
         const s = state(), tones = WATER[s.part] || WATER.gunduz, night = s.part === 'gece', dark = hex(tones[1]);
         const dt = Math.min(0.1, Math.max(0, t - before)); before = t;
+        // Gercek akinti: hiz (km/sa) ve dogu bileseni. Zerreler, cizgiler ve otlar ona gore akar.
+        const flow = num(s.cur) && num(s.curDir) ? s.cur * 1.852 : null, ex = flow === null ? 1 : eastOf(s.curDir);
+        const drift = flow === null ? 0.006 : ex * (0.004 + flow * 0.03), lean = flow === null ? 0 : ex * Math.min(1.4, flow * 0.9);
         const now = performance.now() / 1000, key = `${s.count}|${s.tick || 0}`;
         if (key !== shown) { if (now - t0 > SW) { prev = target ?? 0; t0 = now; } shown = key; target = s.count; }
         const k = (now - t0) / SW, sweeping = !still.matches && k >= 0 && k < 1, sx = sweeping ? k * (w + 60) - 30 : Infinity;
@@ -287,12 +340,23 @@ export function underwater(canvas, state) {
         if (fl === 'kum' || fl === 'cayir') { c.strokeStyle = `rgba(255,240,200,${night ? 0.06 : 0.16})`; c.lineWidth = 1; for (let i = 0; i < 9; i++) { const y = h - h * (0.035 + i * 0.016); c.beginPath(); for (let x = 0; x <= w; x += 8) c.lineTo(x, y + Math.sin(x * 0.09 + i * 1.7) * 1.4); c.stroke(); } }
         if (fl === 'kaya') rocks(c, w, h, ton, dark, night);
         if (fl === 'camur') { c.fillStyle = `rgba(200,190,150,${night ? 0.08 : 0.16})`; for (let i = 0; i < 60; i++) { const q = 0.6 + noise(i + 90) * 1.6; c.fillRect(((noise(i + 91) + t * 0.004 * q) % 1) * w, noise(i + 92) * h + Math.sin(t * 0.3 + i) * 3, q, q); } }
-        const weeds = front => { for (let i = front ? 0 : 5; i < (front ? 5 : 12); i++) { const x = front ? (i < 3 ? 4 + i * 9 : w - 22 + (i - 3) * 11) : w * noise(i + 70), tall = h * (front ? 0.32 + noise(i) * 0.22 : 0.16 + noise(i) * 0.12); c.strokeStyle = rgb(mix(front ? [30, 92, 66] : [34, 84, 84], hex(tones[2]), night ? 0.72 : front ? 0.25 : 0.5)); c.lineWidth = front ? 3 : 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, h + 2); for (let q = 1; q <= 6; q++) c.lineTo(x + Math.sin(t * 0.9 + i + q * 0.6) * q * (front ? 1.3 : 0.7), h - (tall * q) / 6); c.stroke(); } };
-        if (fl === 'cayir') seagrass(c, w, h, t, night, false);
+        const weeds = front => { for (let i = front ? 0 : 5; i < (front ? 5 : 12); i++) { const x = front ? (i < 3 ? 4 + i * 9 : w - 22 + (i - 3) * 11) : w * noise(i + 70), tall = h * (front ? 0.32 + noise(i) * 0.22 : 0.16 + noise(i) * 0.12); c.strokeStyle = rgb(mix(front ? [30, 92, 66] : [34, 84, 84], hex(tones[2]), night ? 0.72 : front ? 0.25 : 0.5)); c.lineWidth = front ? 3 : 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, h + 2); for (let q = 1; q <= 6; q++) c.lineTo(x + (Math.sin(t * 0.9 + i + q * 0.6) + lean) * q * (front ? 1.3 : 0.7), h - (tall * q) / 6); c.stroke(); } };
+        if (fl === 'cayir') seagrass(c, w, h, t, night, false, lean);
         weeds(false);
         c.fillStyle = 'rgba(225,240,250,.35)';
-        for (let i = 0; i < 34; i++) { const q = 0.4 + noise(i) * 0.9; c.globalAlpha = 0.15 + noise(i + 4) * 0.4; c.fillRect(((noise(i + 2) + t * 0.006 * q) % 1) * w, (noise(i + 6) * h + Math.sin(t * 0.5 + i) * 5), q, q); }
+        for (let i = 0; i < 34; i++) { const q = 0.4 + noise(i) * 0.9; c.globalAlpha = 0.15 + noise(i + 4) * 0.4; c.fillRect(((((noise(i + 2) + t * drift * q) % 1) + 1) % 1) * w, (noise(i + 6) * h + Math.sin(t * 0.5 + i) * 5), q, q); }
         c.globalAlpha = 1;
+        // Akinti cizgileri: akinti guclendikce sayisi ve boyu artar; durgunda hic yok.
+        if (flow !== null && flow >= 0.4) {
+            c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+            const n = Math.min(22, Math.round(flow * 9)), sgn = ex < 0 ? -1 : 1;
+            for (let i = 0; i < n; i++) {
+                const q = 0.6 + noise(i + 210) * 0.8, x = ((((noise(i + 211) + t * drift * 2.4 * q) % 1) + 1) % 1) * (w + 40) - 20, y = h * (0.08 + 0.7 * noise(i + 212)) + Math.sin(t * 0.8 + i) * 2, len = (8 + flow * 16) * q;
+                const g = c.createLinearGradient(x - len * sgn, 0, x, 0); g.addColorStop(0, 'rgba(120,235,225,0)'); g.addColorStop(1, `rgba(150,245,235,${night ? 0.16 : 0.26})`);
+                c.strokeStyle = g; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - len * sgn, y); c.lineTo(x, y); c.stroke();
+            }
+            c.globalCompositeOperation = 'source-over';
+        }
         for (const p of pool) {
             const L = h * (0.28 + p.z * 0.5), road = w + L * 2;
             p.x = (p.x + (dt * p.v * (10 + p.z * 22)) / road) % 1;
@@ -307,7 +371,7 @@ export function underwater(canvas, state) {
             fish(c, kind, L, t * p.v + p.n, dark, (1 - p.z) * 0.5 + (night ? 0.14 : 0));
             c.restore();
         }
-        if (fl === 'cayir') seagrass(c, w, h, t, night, true); else if (fl !== 'camur') weeds(true);
+        if (fl === 'cayir') seagrass(c, w, h, t, night, true, lean); else if (fl !== 'camur') weeds(true);
         for (let i = 0; i < 6; i++) { const q = (noise(i + 60) + t * (0.07 + noise(i) * 0.06)) % 1, x = w * noise(i + 33) + Math.sin(t * 2 + i) * 3, y = h * (1 - q), r = 1 + noise(i + 5) * 1.8; c.strokeStyle = `rgba(230,245,255,${0.5 * (1 - q)})`; c.lineWidth = 0.7; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); }
         if (sweeping) {
             const col = hex(s.color || '#3ddc84'), fade = Math.min(1, (1 - k) * 4, k * 8);
@@ -319,6 +383,7 @@ export function underwater(canvas, state) {
             c.globalCompositeOperation = 'source-over';
         }
         const v = c.createRadialGradient(w / 2, h * 0.42, h * 0.35, w / 2, h / 2, w * 0.66); v.addColorStop(0, 'rgba(0,8,18,0)'); v.addColorStop(1, 'rgba(0,8,18,.34)'); c.fillStyle = v; c.fillRect(0, 0, w, h);
+        hud(c, w, h, t, flow, s);
     });
 }
 

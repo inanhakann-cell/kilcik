@@ -50,7 +50,7 @@ function show(box, hours, i, today) {
     $('.duzey').textContent = h.level ? h.level.toLocaleUpperCase('tr-TR') : 'VERİ YOK';
     $('.duzey').style.color = COLOR[h.level];
     $('.vakit').textContent = `${i === 0 ? 'Şu saat' : when(h.time, today)}${h.score === null ? '' : ` · ${h.score}/100`}`;
-    Object.assign(box.su, { tick: i, count: SHOAL[h.level], color: COLOR[h.level], part: box.dataset.vakit, names: h.fish.map(f => f.name) });
+    Object.assign(box.su, { tick: i, count: SHOAL[h.level], color: COLOR[h.level], part: box.dataset.vakit, names: h.fish.map(f => f.name), cur: h.cur, curDir: h.curDir, wind: h.wind, windDir: h.windDir });
     // Balik gostergesi: puan kadar balik seviyenin renginde yanar; yalniz degisince yeniden cizilir.
     const lit = h.score === null ? 0 : Math.max(1, Math.round((h.score / 100) * 6)), key = `${lit}${h.level}`, row = $('.balik-sira');
     if (row.dataset.k !== key) { row.dataset.k = key; row.style.setProperty('--c', COLOR[h.level]); row.innerHTML = Array.from({ length: 6 }, (_, n) => `<svg viewBox="0 -9 36 18"${n < lit ? ` class="yanik" style="--i:${n}"` : ''}><path transform="matrix(-1 0 0 1 35 0)" d="${FISH}"/><circle cx="28.500" cy="-1.600" r="1.400"/></svg>`).join(''); }

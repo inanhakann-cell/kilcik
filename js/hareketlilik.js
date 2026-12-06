@@ -18,6 +18,8 @@ export function hourly(pack, hours, { salt, own = {}, limit = 24 }) {
     return hours.filter(h => h.score !== null).slice(0, limit).map(h => {
         const fish = speciesActivity(pack, [{ ...h, safety: { ...h.safety, level: 'go' } }], { salt, evidence: { own } }).filter(f => !f.closed);
         const score = overall(fish);
-        return { time: h.row.time, score, level: score === null ? '' : levelOf(score), fish: fish.slice(0, 3), safety: h.safety, part: dayPart(pack, h.row.time), wave: h.row.wave ?? null };
+        return { time: h.row.time, score, level: score === null ? '' : levelOf(score), fish: fish.slice(0, 3), safety: h.safety, part: dayPart(pack, h.row.time), wave: h.row.wave ?? null,
+            // Sahne icin gercek akinti (kt, gittigi yon) ve ruzgar (kt, geldigi yon); puana etkisi yok.
+            cur: h.row.current ?? null, curDir: h.row.currentDir ?? null, wind: h.row.wind ?? null, windDir: h.row.dir ?? null };
     });
 }
