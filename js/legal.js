@@ -52,10 +52,12 @@ export const RULES = {
     'Tatlı su kefali': R(20, KG, null, 'Akarsularda (orman içi hariç) zaman yasağı yok; göllerde bölgeye göre değişir.')
 };
 
+const ruleKeys = new Map();   // ad -> kural anahtari (sonuc ayni, her cagrida tum liste taranmaz)
 export function ruleFor(name) {
     const q = String(name || '').trim().toLocaleLowerCase('tr-TR');
     if (!q) return null;
-    const key = Object.keys(RULES).find(k => k.toLocaleLowerCase('tr-TR').split(' / ').includes(q) || k.toLocaleLowerCase('tr-TR') === q);
+    if (!ruleKeys.has(q)) ruleKeys.set(q, Object.keys(RULES).find(k => k.toLocaleLowerCase('tr-TR').split(' / ').includes(q) || k.toLocaleLowerCase('tr-TR') === q) || null);
+    const key = ruleKeys.get(q);
     return key ? { name: key, ...RULES[key] } : null;
 }
 

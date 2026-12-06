@@ -10,6 +10,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 90, date: '06.12.2026', title: 'Daha hızlı açılış, akan akıntı haritası',
+        items: [
+            'Açılış çok daha hızlı: çevredeki meralar sıralanırken yapılan ağır bir hesap hızlandırıldı (sonuç aynı); ekranın donması büyük ölçüde bitti.',
+            'Haritada çok yakınlaşınca çıkan gri “veri yok” karoları düzeltildi; en yakında uydu görüntüsü biraz büyütülerek gösterilir.',
+            'Katmanlar → Akıntı oklarında artık okların altında gerçek akıntıyla akan çizgiler var. Yön gerçektir; hız, görünsün diye büyütülmüştür.',
+            'iPhone’da ana ekrandan açarken KILÇIK açılış ekranı görünür.',
+            'Puanlama ve güvenlik kararı aynı.'
+        ]
+    },
+    {
         v: 89, date: '06.12.2026', title: 'Canlı deniz gerçek akıntı ve rüzgarla',
         items: [
             'Haritadaki balık hareketliliği balonunda su altı sahnesi artık gerçek akıntıyla akıyor: turkuaz çizgiler ve zerreler akıntının yönünde, hızına göre ilerliyor; deniz otları o yöne eğiliyor. Durgun suda çizgi çıkmaz.',

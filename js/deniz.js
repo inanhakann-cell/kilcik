@@ -82,6 +82,40 @@ async function izgaraAl(b) {
     return [].concat(r).map((x, i) => ({ lat: pts[i][0], lon: pts[i][1], hiz: x.current?.ocean_current_velocity, yon: x.current?.ocean_current_direction, sst: x.current?.sea_surface_temperature }));
 }
 const akintiRenk = v => (v < 0.5 ? '#9fd8ff' : v < 1.5 ? '#3fb6ff' : v < 3 ? '#ffd23f' : '#ff7043');
+
+// Akan cizgiler (leaflet-velocity, CSIRO lisansi): ayni Open-Meteo akintisi daha sik izgarada; yon gercek, hiz gorunsun diye buyutulur.
+let akisYuk = null;
+const akisKutuphane = () => akisYuk || (akisYuk = new Promise((ok, no) => {
+    if (L().velocityLayer) return ok();
+    const s = document.createElement('script'); s.src = 'vendor/leaflet-velocity/leaflet-velocity.min.js'; s.onload = ok; s.onerror = () => { akisYuk = null; no(); }; document.head.append(s);
+}));
+const akisBellek = new Map();
+function akisIzgara(b) {
+    const y = v => Math.round(v * 20) / 20, key = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(y).join(',');
+    if (!akisBellek.has(key)) {
+        if (akisBellek.size > 20) akisBellek.delete(akisBellek.keys().next().value);
+        akisBellek.set(key, akisAl(b).catch(e => { akisBellek.delete(key); throw e; }));
+    }
+    return akisBellek.get(key);
+}
+async function akisAl(b) {
+    const N = 6, pad = 0.08, la = [b.getSouth(), b.getNorth()], lo = [b.getWest(), b.getEast()];
+    const s = la[0] - (la[1] - la[0]) * pad, n = la[1] + (la[1] - la[0]) * pad, w = lo[0] - (lo[1] - lo[0]) * pad, e = lo[1] + (lo[1] - lo[0]) * pad;
+    const dy = (n - s) / (N - 1), dx = (e - w) / (N - 1), pts = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) pts.push([n - j * dy, w + i * dx]);   // kuzeyden guneye, batidan doguya
+    const r = [].concat(await getJson(`https://marine-api.open-meteo.com/v1/marine?latitude=${pts.map(p => p[0].toFixed(3))}&longitude=${pts.map(p => p[1].toFixed(3))}&current=ocean_current_velocity,ocean_current_direction`));
+    const u = [], v = [];
+    let dolu = 0;
+    r.forEach(x => {
+        const hiz = x.current?.ocean_current_velocity, yon = x.current?.ocean_current_direction;   // km/sa, gittigi yon
+        if (!Number.isFinite(hiz) || !Number.isFinite(yon)) { u.push(null); v.push(null); return; }
+        const ms = hiz / 3.6, a = yon * Math.PI / 180;
+        u.push(ms * Math.sin(a)); v.push(ms * Math.cos(a)); dolu++;
+    });
+    if (!dolu) return null;
+    const head = k => ({ parameterCategory: 2, parameterNumber: k, nx: N, ny: N, lo1: w, la1: n, dx, dy, refTime: new Date().toISOString(), forecastTime: 0 });
+    return [{ header: head(2), data: u }, { header: head(3), data: v }];
+}
 export function akinti(map, durum) {
     const grup = L().layerGroup();
     let is = 0;
@@ -100,9 +134,22 @@ export function akinti(map, durum) {
             durum(bos === izgara.length ? 'Bu alanda akıntı verisi yok (kara ya da çok kıyı).' : '');
         } catch { if (mine === is) durum('Akıntı verisi alınamadı.'); }
     };
-    const sonra = bekle(ciz);
-    grup.on('add', () => { map.on('moveend', sonra); ciz(); });
-    grup.on('remove', () => { map.off('moveend', sonra); grup.clearLayers(); durum(''); });
+    // Oklarin altinda akan turkuaz cizgiler
+    let akis = null, kez = 0;
+    const akisCiz = async () => {
+        const mine = ++kez;
+        try {
+            await akisKutuphane();
+            const veri = await akisIzgara(map.getBounds());
+            if (mine !== kez || !map.hasLayer(grup)) return;
+            if (!veri) { if (akis) { map.removeLayer(akis); akis = null; } return; }
+            if (akis) akis.setData(veri);
+            else akis = L().velocityLayer({ data: veri, displayValues: false, maxVelocity: 0.8, velocityScale: 0.12, particleAge: 70, particleMultiplier: 1 / 220, lineWidth: 1.6, frameRate: 20, opacity: 0.9, colorScale: ['#9fe9e2', '#5fd6cf', '#2fb9c9', '#ffd23f', '#ff7043'] }).addTo(map);
+        } catch { /* akan cizgi olmazsa oklar yeter */ }
+    };
+    const sonra = bekle(() => { ciz(); akisCiz(); });
+    grup.on('add', () => { map.on('moveend', sonra); ciz(); akisCiz(); });
+    grup.on('remove', () => { kez++; map.off('moveend', sonra); grup.clearLayers(); if (akis) { map.removeLayer(akis); akis = null; } durum(''); });
     return grup;
 }
 

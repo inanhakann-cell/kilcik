@@ -87,7 +87,8 @@ function ensureMap() {
     map.on('zoomend', yakinlik); yakinlik();
     const esri = name => `https://server.arcgisonline.com/ArcGIS/rest/services/${name}/MapServer/tile/{z}/{y}/{x}`;
     // Uydu: once az parcali (hizli) katman gelir; retina ekranda net katman ustune yuklenip resmi keskinlestirir.
-    const uyduNet = L.Browser.retina ? [L.tileLayer(esri('World_Imagery'), { maxZoom: 19, maxNativeZoom: 18, detectRetina: true, keepBuffer: 0 })] : [];
+    // Keskin (retina) katman bir ust seviyeyi ister; Esri'de 19 cogu yerde yok (gri 'veri yok' karosu), bu yuzden en fazla 18 istenir.
+    const uyduNet = L.Browser.retina ? [L.tileLayer(esri('World_Imagery'), { maxZoom: 19, maxNativeZoom: 17, detectRetina: true, keepBuffer: 0 })] : [];
     bases.uydu = L.layerGroup([L.tileLayer(esri('World_Imagery'), { maxZoom: 19, maxNativeZoom: 18, keepBuffer: 1, attribution: 'Uydu © Esri' }), ...uyduNet, L.tileLayer(esri('Reference/World_Boundaries_and_Places'), { minZoom: 8, maxZoom: 18, opacity: 0.9, keepBuffer: 1 })]).addTo(map);
     bases.harita = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
     bases.deniz = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenSeaMap' }).addTo(map);

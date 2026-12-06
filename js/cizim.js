@@ -33,12 +33,24 @@ for (const type of ['pointerdown', 'scroll', 'keydown', 'pointermove']) addEvent
 document.addEventListener('visibilitychange', () => { if (!document.hidden) stir(); });
 stir();
 
+// Acilis: sayfa yuklenip tarayici bosalana kadar sahneler tek kare durur, sonra canlanir (ilk acilis hizli olsun).
+let acik = false;
+const acil = () => { if (acik) return; acik = true; loops.forEach(wake => wake()); };
+const bosta = () => (window.requestIdleCallback ? requestIdleCallback(acil, { timeout: 2500 }) : setTimeout(acil, 1200));
+if (document.readyState === 'complete') setTimeout(bosta, 600); else addEventListener('load', () => setTimeout(bosta, 600), { once: true });
+
 /** Canvaslari ekran yogunlugunda cizer. draw(baglamlar, en, boy, saniye). */
 export function loop(list, draw, fps = 30) {
     const host = list[0];
     let seen = true, raf = 0, wait = 0, last = 0, w = 0, h = 0;
     const ctx = list.map(c => c.getContext('2d'));
+    // Boyut her karede okunmaz (her okuma sayfa yerlesimini zorlar); yalniz boyut degisince olculur.
+    let olc = true;
+    const ro = window.ResizeObserver ? new ResizeObserver(() => { olc = true; }) : null;
+    ro?.observe(host);
     const size = () => {
+        if (!olc && w && h) return true;
+        olc = !ro;
         const d = Math.max(1, Math.min(2, devicePixelRatio || 1, Math.sqrt(620000 / (host.clientWidth * host.clientHeight || 1)))), nw = host.clientWidth, nh = host.clientHeight;
         if (!nw || !nh) return false;
         if (nw !== w || nh !== h) { w = nw; h = nh; list.forEach((c, i) => { c.width = Math.round(w * d); c.height = Math.round(h * d); ctx[i].setTransform(d, 0, 0, d, 0, 0); }); }
@@ -46,13 +58,13 @@ export function loop(list, draw, fps = 30) {
     };
     const frame = now => {
         raf = 0;
-        if (!host.isConnected) { loops.delete(stirred); return io.disconnect(); }
+        if (!host.isConnected) { loops.delete(stirred); ro?.disconnect(); return io.disconnect(); }
         const r = rate(fps);
         if (r && now - last >= 1000 / r - 4 && size()) { last = now; draw(ctx, w, h, now / 1000); }
         go();
     };
     const go = () => {
-        if (raf || wait || !seen || document.hidden || still.matches) return;
+        if (raf || wait || !seen || document.hidden || still.matches || !acik) return;
         const r = rate(fps);
         if (!r) return;
         // Yavas donemde her ekran karesinde uyanmamak icin zamanlayici kullanilir.
@@ -394,7 +406,7 @@ function wake(box) {
     loop(list, (ctx, w, h, t) => {
         const k = Math.max(w / o.w, h / o.h), y = v => h - (o.h - v) * k;
         sea(ctx, w, h, t, o.look, y(o.hz), y(o.cut), o.big);
-    });
+    }, 20);
 }
 const scan = node => { if (node.nodeType !== 1) return; if (node.matches('.deniz[data-deniz]:not(.uyandi)')) wake(node); node.querySelectorAll?.('.deniz[data-deniz]:not(.uyandi)').forEach(wake); };
 new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true });

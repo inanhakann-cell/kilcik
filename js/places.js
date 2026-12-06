@@ -396,6 +396,12 @@ export const structuresIn = (south, west, north, east) => detailed.flatMap(d => 
  * Karadan ulasim (OpenStreetMap): en yakin yol/patika, aciktaki yapi, falez ve kapali alan.
  * Yol bilgisi bilinmiyorsa (karo disi ya da eski veri) null doner; olculmeyen ulasim uydurulmaz.
  */
+const kutular = new WeakMap();
+const falezKutu = x => {
+    let k = kutular.get(x);
+    if (!k) { let a1 = 90, o1 = 180, a2 = -90, o2 = -180; for (const [a, o] of x.p) { if (a < a1) a1 = a; if (a > a2) a2 = a; if (o < o1) o1 = o; if (o > o2) o2 = o; } k = [a1, o1, a2, o2]; kutular.set(x, k); }
+    return k;
+};
 export const ulasim = (lat, lon, id = '') => ulasimVeri(regionData(lat, lon), lat, lon, id);
 /** Ayni hesap verilen karo verisiyle (test edilebilir). */
 export function ulasimVeri(d, lat, lon, id = '') {
@@ -404,8 +410,13 @@ export function ulasimVeri(d, lat, lon, id = '') {
     const s = (id && d.structures.find(x => x.id === id)) || d.structures.filter(x => x.y !== undefined && m(x.a, x.o) <= 40).sort((x, y) => m(x.a, x.o) - m(y.a, y.o))[0];
     const yasak = (d.restricted || []).filter(r => r.bounds ? lat >= r.bounds.minlat && lat <= r.bounds.maxlat && lon >= r.bounds.minlon && lon <= r.bounds.maxlon : m(r.lat, r.lon) <= 60)
         .map(r => (r.tags.military || r.tags.landuse === 'military' ? 'askeri alan' : r.tags.leisure === 'marina' ? 'marina' : /harbour|port/.test(`${r.tags.landuse} ${r.tags.industrial} ${r.tags['seamark:type']}`) ? 'liman' : 'sanayi alanı'))[0] || null;
-    const falez = (d.shore || []).some(x => x.t === 'cliff' && x.p.some((p, i) => {
-        const q = x.p[i + 1] || p, steps = Math.max(1, Math.ceil(m(q[0], q[1]) / 25));
+    // Uzaktaki falezler once kutu ile elenir (sonuc ayni, hesap cok daha az): 60 m'den yakin nokta kutunun icinde olmak zorunda.
+    const pa = 60 / 111320, po = 60 / (111320 * Math.cos(lat * Math.PI / 180));
+    const yakin = (a1, o1, a2, o2) => lat >= Math.min(a1, a2) - pa && lat <= Math.max(a1, a2) + pa && lon >= Math.min(o1, o2) - po && lon <= Math.max(o1, o2) + po;
+    const falez = (d.shore || []).some(x => x.t === 'cliff' && yakin(...falezKutu(x)) && x.p.some((p, i) => {
+        const q = x.p[i + 1] || p;
+        if (!yakin(p[0], p[1], q[0], q[1])) return false;
+        const steps = Math.max(1, Math.ceil(m(q[0], q[1]) / 25));
         for (let k = 0; k <= steps; k++) if (m(p[0] + (q[0] - p[0]) * k / steps, p[1] + (q[1] - p[1]) * k / steps) <= 60) return true;
         return false;
     }));

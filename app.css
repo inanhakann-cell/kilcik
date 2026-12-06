@@ -478,3 +478,4 @@ body.dinlen :is(.deniz,.firtina,.suluk,.maskot),body.dinlen :is(.deniz,.firtina,
 .tk-mera{padding:10px 12px}.tk-mera>summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none}.tk-mera>summary::-webkit-details-marker{display:none}.tk-mera>summary>span{flex:1;display:flex;flex-direction:column;min-width:0}.tk-mera[open]>summary{margin-bottom:8px}
 .tk-no{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--field);flex:0 0 30px}
 .tk-ok span{display:block;color:#fbbf24;font-size:18px;text-shadow:0 0 3px #000}.tk-ipucu{font-weight:700}
+.velocity-overlay{position:absolute;z-index:1;pointer-events:none}
