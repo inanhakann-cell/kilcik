@@ -327,6 +327,15 @@ export function stormAhead(pack, nowMs = Date.now(), hours = 48) {
     return { from: bad[0].time, to: bad[bad.length - 1].time, wind: top('wind'), gust: top('gust'), wave: top('wave') || null, thunder: bad.some(r => r.code >= 95) };
 }
 
+/** Yalniz secilen gune ait firtina penceresi (o gunun satirlari; bugun icin gecmis saatler atlanir). */
+export function stormOn(pack, date, nowMs = Date.now()) {
+    if (!pack?.rows?.length || !date) return null;
+    const rows = pack.rows.filter(r => r.time.startsWith(date));
+    if (!rows.length) return null;
+    const start = Math.max(nowMs, toMs(`${date}T00:00`, pack.offset));
+    return stormAhead({ ...pack, rows }, start, 48);
+}
+
 /** stormAhead sonucunun sozlu parcalari. */
 export const stormParts = s => [`rüzgar ${kmh(s.wind)}`, `hamle ${kmh(s.gust)}`, s.wave >= 1.5 ? `dalga ${s.wave} m` : '', s.thunder ? 'gök gürültülü fırtına' : ''].filter(Boolean);
 /** 0: sakin, 1: sert hava, 2: gok gurultulu firtina. */

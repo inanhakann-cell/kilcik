@@ -40,13 +40,12 @@ function body() {
     const [word, cls] = old ? [`${Math.max(1, Math.round(ageH))} saatlik eski tahmin: güvenlik kararı yok`, 'mute'] : { go: ['Gidilir', 'ok'], caution: ['Gidilir, dikkatli ol', 'warn'], nogo: ['Gitme', 'bad'], unknown: ['Karar yok', 'mute'] }[level];
     const first = date === dates[0];
     const row = first ? pack.rows.find(r => r.time.startsWith(C.localIso(Date.now(), pack.offset).slice(0, 13))) : w?.peak.row;
-    const storm = C.stormAhead(pack);
     const open = opened(box);
     const going = gidis.same(p.lat, p.lon);
     const followed = takip.on(p.lat, p.lon);
     const saved = mine();
     return `<div class="gunler" role="group" aria-label="Gün">${dates.map(chip).join('')}</div>
-        ${firtina.card(storm, pack.offset)}
+        ${firtina.panel(pack, date, pack.offset, date === dates[1])}
         <section class="card"><div class="bas"><div><p class="etiket ${cls}">${word}</p><h2>${w ? `${span(w)}` : plan.allUnsafe ? 'Güvenli saat yok' : 'Uygun saat kalmadı'}</h2><p class="mute">${w ? `En iyi saat · şans <b class="${grade(plan.score)[1]}">${grade(plan.score)[0]}</b>` : 'Başka bir gün seçin.'}${plan.windows[1] ? `<br>İkinci saat ${span(plan.windows[1])}` : ''}</p></div>${bucket(plan.score)}</div>
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))}</p>` : ''}</section>
         ${plan.hours.length ? `<section class="card"><h2>Saat saat</h2>${strip(plan)}</section>` : ''}

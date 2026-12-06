@@ -440,7 +440,7 @@ function draw(root) {
     ${donus.tripCard()}
     ${gidis.card(session.active())}
     ${session.active() ? session.card() : ''}
-    ${firtina.card(result?.storm)}
+    ${tab === 'hafta' ? firtina.card(result?.storm) : (first ? firtina.panel(first.pack, first.date, first.pack.offset, day === 1) : '')}
     <div class="secici yenili">${chips('day', [['0', 'Bugün'], ['1', 'Yarın'], ['hafta', 'Hafta']], tab)}<button type="button" class="yuvarlak" data-act="refresh" aria-label="Yenile" title="Yenile" ${busy ? 'disabled' : ''}>${simge('yenile', 20)}</button></div>
     ${(result?.notes || []).map(n => `<p class="banner warn">${esc(n)}</p>`).join('')}
     ${searchFailed ? '<p class="banner warn">Yer arama servisi şu an yanıt vermiyor; iskele ve mendirek adları eksik olabilir.</p>' : ''}

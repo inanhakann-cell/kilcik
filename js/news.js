@@ -10,6 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 86, date: '06.12.2026', title: 'Fırtına kartı artık güne göre',
+        items: [
+            'Bugün / Yarın’a bastığınızda üstteki büyük hava kartı da artık o güne göre değişiyor: o gün fırtına varsa “Fırtına riski”, sakinse “Günün havası” olarak o günün en sert rüzgar, hamle ve dalgasını gösterir.',
+            'Başka bir yakın günde fırtına varsa kartın altında küçük bir uyarı kalır (“… için fırtına bekleniyor; o güne bakın”), böylece yaklaşan fırtınayı kaçırmazsınız.',
+            'Aynı değişiklik mera sayfasında da geçerli. Hafta görünümünde kart yine önümüzdeki 48 saati gösterir.'
+        ]
+    },
+    {
         v: 85, date: '06.12.2026', title: 'Dalganın geldiği yön',
         items: [
             'Artık dalganın ve ölü dalganın kıyıya göre nereden geldiğini de gösteriyoruz: “karşıdan (açık)”, “korunaklı” ya da “yandan”. Bugün ve Mera ekranındaki “Dalga” kutusunda, Planla ayrıntısında “Dalga kıyıya göre” satırında görünür.',

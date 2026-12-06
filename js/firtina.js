@@ -5,6 +5,7 @@
  * translate or use it for training. Respect the copyright notice. */
 // Firtina uyarisi karti: renk ve hareket tahmindeki ruzgar, hamle, dalga ve gok gurultusune gore.
 import * as C from './core.js';
+import { gunHavasi } from './ozet.js';
 import { esc, windColor, WARNINGS_URL } from './ui.js';
 
 const day = t => new Date(`${t.slice(0, 10)}T12:00`).toLocaleDateString('tr-TR', { weekday: 'long' });
@@ -36,5 +37,23 @@ export function card(s, offset = 10800) {
     return `<section class="firtina" style="--f:${color}" aria-label="Fırtına riski">${drawing(s)}<div class="fbas">${icon(s)}<div><h2>Fırtına riski</h2><p>${time}</p></div></div>
         <div class="olcu">${cell('Rüzgar', kmh(s.wind), 'km/sa', windColor(s.wind))}${cell('Hamle', kmh(s.gust), 'km/sa', windColor(s.gust))}${s.wave ? cell('Dalga', s.wave.toFixed(1).replace('.', ','), 'metre', '#5fd6cf') : ''}</div>
         ${s.thunder ? '<p class="gok">Gök gürültülü sağanak bekleniyor: oltayı bırakın, kıyıdan uzaklaşın.</p>' : ''}
+        <p class="alt"><span>KILÇIK’ın tahminidir</span><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmî uyarılar ›</a></p></section>`;
+}
+
+/** Secilen gune ait kart: o gun firtinaliysa firtina karti; degilse o gunun sakin hava ozeti.
+ *  Baska bir yakin gun (48 sa) firtinaliysa altina kucuk bir uyari satiri eklenir. */
+export function panel(pack, date, offset = 10800, yarin = false) {
+    if (!pack?.rows?.length || !date) return '';
+    const s = C.stormOn(pack, date, Date.now());
+    if (s) return card(s, offset);
+    const g = gunHavasi(pack, date);
+    if (!g) return '';
+    const other = C.stormAhead(pack);
+    const heads = other ? `<p class="gok">${esc(day(other.from))} ${esc(C.hhmm(other.from))} için fırtına bekleniyor; o güne bakın.</p>` : '';
+    const mild = { wind: g.ruzgar || 0, gust: g.hamle || 0, wave: g.dalga || 0, thunder: false };
+    const kmh = kt => Math.round((kt || 0) * 1.852);
+    return `<section class="firtina sakin" style="--f:#2ea3ef" aria-label="${yarin ? 'Yarının havası' : 'Günün havası'}">${drawing(mild)}<div class="fbas">${icon(mild)}<div><h2>${yarin ? 'Yarının havası' : 'Günün havası'}</h2><p>En sert değerler</p></div></div>
+        <div class="olcu">${cell('Rüzgar', kmh(g.ruzgar), 'km/sa', windColor(g.ruzgar || 0))}${cell('Hamle', kmh(g.hamle), 'km/sa', windColor(g.hamle || 0))}${g.dalga ? cell('Dalga', g.dalga.toFixed(1).replace('.', ','), 'metre', '#5fd6cf') : ''}</div>
+        ${heads}
         <p class="alt"><span>KILÇIK’ın tahminidir</span><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmî uyarılar ›</a></p></section>`;
 }
