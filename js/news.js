@@ -10,6 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 87, date: '06.12.2026', title: 'Hafta listesi daha okunur',
+        items: [
+            'Bu hafta en iyi günler artık en iyi günden sıralı geliyor ve her günün 100 üzerinden gerçek puanı yazıyor; en üstteki güne ★ işareti koyduk. Böylece günler birbirine yakın çıktığında en iyisini seçmek kolaylaşır.',
+            '“Çok iyi / iyi” rozetinin rengini düzelttik: artık her zaman o günün puanına göre renkleniyor, bir daha sarı zeminde “çok iyi” görünmez.',
+            'Denize çıkmanın riskli olduğu günlerde “dikkat” uyarısı ayrı ve sarı olarak gösteriliyor; rozetin rengiyle karışmıyor.'
+        ]
+    },
+    {
         v: 86, date: '06.12.2026', title: 'Fırtına kartı artık güne göre',
         items: [
             'Bugün / Yarın’a bastığınızda üstteki büyük hava kartı da artık o güne göre değişiyor: o gün fırtına varsa “Fırtına riski”, sakinse “Günün havası” olarak o günün en sert rüzgar, hamle ve dalgasını gösterir.',

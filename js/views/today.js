@@ -333,7 +333,11 @@ function placeRow(item) {
     return `<button type="button" class="satir yer" ${mera.attr(p, item.date)}><span><b>${esc(p.name)}</b><small>${p.km.toFixed(1)} km · ${w ? span(w.from, w.to) : 'saat yok'}${best ? ` · ${esc(best.name)}` : ''}</small><small class="${cls}">${word}</small></span>${pill(plan.score)}<i class="ok-isareti" aria-hidden="true">›</i></button>`;
 }
 
-const weekCard = () => `<section class="card"><h2>Bu hafta en iyi günler</h2>${result.week.map(x => `<button type="button" class="window" ${mera.attr(x.p, x.date)}><b>${esc(dayName(x.date))}</b><span class="pill ${x.w.peak.safety.level === 'go' ? grade(x.puan)[1] : 'warn'}">${grade(x.puan)[0]}</span><small>${esc(x.p.name)} · ${x.top ? `${esc(x.top.name)} ${span(x.top.from, x.top.to)}` : span(x.w.from, x.w.to)}${x.w.peak.safety.level === 'go' ? '' : ' · dikkat'}</small>${x.top?.yer ? `<small class="mute">${esc(x.top.yer)}</small>` : ''}</button>`).join('') || '<p>Güvenli pencere yok.</p>'}<p class="mute">Puan: o günün hava penceresi ile o yerde en hareketli türün (saat, su sıcaklığı, sezon, dip ve derinlik uyumu) ortalaması. İleri günlerin tahmin güveni düşer.</p></section>`;
+const weekCard = () => {
+    // En iyi günden sirali: ayni haftada gunler cogu kez hep "cok iyi" cikar; gercek sayi ve sira ayirt eder.
+    const list = [...result.week].sort((a, b) => b.puan - a.puan);
+    return `<section class="card"><h2>Bu hafta en iyi günler</h2><p class="mute week-sira">En iyi günden sıralı · puan 100 üzerinden.</p>${list.map((x, i) => `<button type="button" class="window" ${mera.attr(x.p, x.date)}><b>${i === 0 ? '★ ' : ''}${esc(dayName(x.date))}</b><span class="pill ${grade(x.puan)[1]}">${grade(x.puan)[0]} · ${x.puan}</span><small>${esc(x.p.name)} · ${x.top ? `${esc(x.top.name)} ${span(x.top.from, x.top.to)}` : span(x.w.from, x.w.to)}${x.w.peak.safety.level === 'go' ? '' : ' · <b class="warn">dikkat</b>'}</small>${x.top?.yer ? `<small class="mute">${esc(x.top.yer)}</small>` : ''}</button>`).join('') || '<p>Güvenli pencere yok.</p>'}<p class="mute">Puan: o günün hava penceresi ile o yerde en hareketli türün (saat, su sıcaklığı, sezon, dip ve derinlik uyumu) ortalaması. Aynı sezonda günler birbirine yakın çıkabilir; sayı ve sıralama en iyisini seçmeyi kolaylaştırır. İleri günlerin tahmin güveni düşer.</p></section>`;
+};
 
 /** Son indirilen internetsiz paket; hava tahmini 24 saat gecerlidir. */
 function packRow() {
