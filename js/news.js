@@ -10,6 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 88, date: '06.12.2026', title: 'Akıntı bilgisi ve daha akıcı ekran',
+        items: [
+            'Ayrıntı → “Şu an” ölçümlerine deniz akıntısı eklendi: hızı (km/sa), aktığı yön ve “yem taşır / güçlü / durgun” notu. Bu veri zaten ücretsiz deniz modelinden geliyordu; artık kıyı avında da görünüyor. Açık deniz tahminidir, koyda farklı olabilir.',
+            'Çevredeki yerler yüklenirken ekranın takılması azaldı: liste dolarken çizim tek seferde yapılıyor, açılış daha akıcı.',
+            'Puanlama ve güvenlik kararı aynı; sadece gösterim ve hız iyileştirildi.'
+        ]
+    },
+    {
         v: 87, date: '06.12.2026', title: 'Hafta listesi daha okunur',
         items: [
             'Bu hafta en iyi günler artık en iyi günden sıralı geliyor ve her günün 100 üzerinden gerçek puanı yazıyor; en üstteki güne ★ işareti koyduk. Böylece günler birbirine yakın çıktığında en iyisini seçmek kolaylaşır.',

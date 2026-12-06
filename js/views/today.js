@@ -108,7 +108,15 @@ let left = 0, sent = 0;
 document.addEventListener('submit', e => { if (e.target.matches(SES)) sent = Date.now(); }, true);
 document.addEventListener('focusout', e => { if (e.target.closest?.(SES)) { left = Date.now(); setTimeout(() => paint(), 1300); } });
 const typing = () => document.activeElement?.closest?.(SES) || Date.now() - left < 1200;
-const paint = () => { if (visible() && !typing()) draw(document.getElementById('view-bugun')); };
+// Yerler yuklenirken paint() cok kez cagrilir; ayni kareye toplayip tek cizim yapariz (daha akici).
+let paintPlan = false;
+const paintNow = () => { if (visible() && !typing()) draw(document.getElementById('view-bugun')); };
+const paint = () => {
+    if (paintPlan) return;
+    paintPlan = true;
+    const run = () => { paintPlan = false; paintNow(); };
+    (typeof requestAnimationFrame === 'function') ? requestAnimationFrame(run) : setTimeout(run, 16);
+};
 const wanted = () => app.pref.species || '';
 
 function defaultArea() {
