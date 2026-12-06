@@ -34,7 +34,7 @@ const levelOf = item => (item.old ? 'unknown' : item.plan.windows[0] ? item.plan
 
 /**
  * items: today.compute sonucu (rank sirali). Donus: { karar: 'evet'|'dikkat'|'hayir'|'bilinmiyor', baslik, ruzgar, dalga, korunakli: [ad], en: item|null, sayi }
- * Korunakli: ruzgar karadan (arkadan) esen ve guvenli saati olan yerler; dalga orada kirilir.
+ * Korunakli: ruzgar karadan (arkadan) esen, dalga karsidan gelmeyen ve guvenli saati olan yerler; dalga orada kirilir.
  */
 export function denizOzeti(items, { yarin = false, storm = null } = {}) {
     const taze = items.filter(x => !x.old);
@@ -47,7 +47,7 @@ export function denizOzeti(items, { yarin = false, storm = null } = {}) {
     const en = taze.find(x => ['go', 'caution'].includes(levelOf(x))) || null;
     // Ruzgar: bugun icin simdiki saat, yarin icin en iyi yerin en iyi saati.
     const row = (!yarin && taze[0].now) || en?.plan.windows[0]?.peak.row || taze[0].now || null;
-    const korunakli = taze.filter(x => x.shoreWind === 'arkadan' && ['go', 'caution'].includes(levelOf(x))).slice(0, 3).map(x => (Number.isFinite(x.p.km) ? `${x.p.name} (${Math.round(x.p.km)} km)` : x.p.name));
+    const korunakli = taze.filter(x => x.shoreWind === 'arkadan' && x.shoreWave !== 'karşıdan' && ['go', 'caution'].includes(levelOf(x))).slice(0, 3).map(x => (Number.isFinite(x.p.km) ? `${x.p.name} (${Math.round(x.p.km)} km)` : x.p.name));
     const baslik = karar === 'evet' ? (yarin ? 'Evet, yarın kıyıdan çıkılır.' : 'Evet, bugün kıyıdan çıkılır.')
         : karar === 'dikkat' ? (firtina ? 'Fırtına riski var: yalnız güvenli saatlerde, dikkatli çıkın.' : 'Çıkılır ama dikkatli olun.') : (yarin ? 'Hayır, yarın kıyı güvenli görünmüyor.' : 'Hayır, bugün kıyı güvenli görünmüyor.');
     return {

@@ -35,7 +35,7 @@ export async function getJson(url, ms = 15000, retry = true) {
 
 const at = (lat, lon) => `latitude=${lat}&longitude=${lon}`;
 const WX = 'temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,visibility,precipitation,cloud_cover';
-const SEA = 'wave_height,wave_period,swell_wave_height,sea_surface_temperature,ocean_current_velocity,ocean_current_direction,sea_level_height_msl';
+const SEA = 'wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,sea_surface_temperature,ocean_current_velocity,ocean_current_direction,sea_level_height_msl';
 
 function build(w, m) {
     const hw = w.hourly;
@@ -55,6 +55,7 @@ function build(w, m) {
             humidity: num(hw.relative_humidity_2m?.[i], 0), pressure: num(hw.pressure_msl?.[i]), code: num(hw.weather_code?.[i], 0),
             visibility: num(hw.visibility?.[i], 0), precip: num(hw.precipitation?.[i]), cloud: num(hw.cloud_cover?.[i], 0),
             period: num(s('wave_period')), swell: num(s('swell_wave_height'), 2), sea: num(s('sea_surface_temperature')),
+            waveDir: waveEstimated ? null : num(s('wave_direction'), 0), swellDir: num(s('swell_wave_direction'), 0),
             current: cur === null ? null : num(cur * 0.539957, 2), currentDir: num(s('ocean_current_direction'), 0), level: num(s('sea_level_height_msl'), 2)
         };
     });

@@ -46,6 +46,14 @@ export function windToShore(windDir, bearing) {
     return d <= 60 ? 'karşıdan' : d >= 120 ? 'arkadan' : 'yandan';
 }
 
+// Dalga ve olu dalga yonu de "geldigi yon"dur (Open-Meteo, meteorolojik kural), ruzgarla ayni.
+// Denizden (kiyinin baktigi yonden) geliyorsa kiyiyi doverek "acik"; karadan geliyorsa "korunakli".
+export function waveShelter(waveDir, bearing) {
+    const rel = windToShore(waveDir, bearing);
+    if (!rel) return null;
+    return { rel, exposed: rel === 'karşıdan', label: rel === 'karşıdan' ? 'karşıdan (açık)' : rel === 'arkadan' ? 'korunaklı' : 'yandan' };
+}
+
 /** Kiyi boyunca esen ruzgarin yuzey suyunu aciga mi kiyiya mi tasidigi (kaba Ekman tahmini). */
 export function upwelling(windDir, windKt, bearing, lat) {
     if (!isNum(windDir) || !isNum(windKt) || !isNum(bearing) || !isNum(lat)) return null;

@@ -10,6 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 85, date: '06.12.2026', title: 'Dalganın geldiği yön',
+        items: [
+            'Artık dalganın ve ölü dalganın kıyıya göre nereden geldiğini de gösteriyoruz: “karşıdan (açık)”, “korunaklı” ya da “yandan”. Bugün ve Mera ekranındaki “Dalga” kutusunda, Planla ayrıntısında “Dalga kıyıya göre” satırında görünür.',
+            '“Denize çıkılır mı?” kartındaki korunaklı yerler, artık yalnız rüzgara değil dalganın geldiği yöne göre de seçiliyor: dalgayı tam karşıdan yiyen yerler korunaklı sayılmaz.',
+            'Veri yine ücretsiz Open-Meteo deniz modelinden; açık deniz tahminidir, koy içinde farklı olabilir.'
+        ]
+    },
+    {
         v: 84, date: '06.12.2026', title: 'Güvenlik ve gizlilik kontrolü',
         items: [
             'Uygulamaya bir güvenlik denemesi (sızma testi) yapıldı: ciddi bir açık çıkmadı.',

@@ -51,7 +51,7 @@ function body() {
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))}</p>` : ''}</section>
         ${plan.hours.length ? `<section class="card"><h2>Saat saat</h2>${strip(plan)}</section>` : ''}
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button><button type="button" class="btn" data-m="git" ${w || going ? '' : 'disabled'}>${going ? '✓ Gidiyorum' : 'Buraya gidiyorum'}</button></div>
-        ${row ? `<section class="card"><h2>${first ? 'Şu an burada' : `O gün ${C.hhmm(row.time)}`}</h2>${conditions(row)}</section>` : ''}
+        ${row ? `<section class="card"><h2>${first ? 'Şu an burada' : `O gün ${C.hhmm(row.time)}`}</h2>${conditions(row, ctx.bearing)}</section>` : ''}
         ${fish.length ? `<section class="card"><h2>Balık ve yem</h2>${fish.slice(0, 3).map(fishRow).join('')}${fish.length > 3 ? fold('mera-balik', 'Diğer balıklar', fish.slice(3, 9).map(fishRow).join(''), open, 'sub') : ''}</section>` : ''}
         ${w ? `<section class="card">${fold('mera-neden', `Neden ${w.peak.score} puan?`, factorBars(w), open, 'sub ilk')}</section>` : ''}
         <div class="grup">${push.offered() ? satir('data-m="takip"', 'zil', followed ? 'Bildirim açık: kapat' : 'Puan yükselince haber ver', followed ? 'Yarın puanı 80+ ise 19:15’te haber gelir' : 'Yarın 80+ ve güvenliyse akşam 19:15’te') : ''}

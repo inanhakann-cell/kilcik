@@ -124,6 +124,7 @@ function metrics() {
         ['Kıyıya göre rüzgar', C.windToShore(r.dir, ctx.bearing) || '--', ctx.bearing === null ? 'Kıyı yönü bu noktada belirlenemedi.' : `Deniz yaklaşık ${C.dirCode(ctx.bearing)} yönünde (yükseklik modelinden tahmin).`],
         ...(ctx.salt ? [
             ['Dalga', show(r.wave, ' m') + (r.waveEstimated ? ' (tahmin)' : ''), 'Açık deniz model değeri; koy içinde farklı olabilir.'],
+            ['Dalga kıyıya göre', Number.isFinite(r.waveDir) ? (C.waveShelter(r.waveDir, ctx.bearing)?.label || C.dirCode(r.waveDir)) : '--', ctx.bearing === null ? 'Kıyı yönü bu noktada belirlenemedi.' : 'Dalganın geldiği yön: karşıdan = kıyıyı döver (açık), korunaklı = karadan/yandan gelir.'],
             ['Dalga periyodu', show(r.period, ' sn'), 'Uzun periyot, kıyıda daha güçlü ve seyrek büyük dalga demektir.'],
             ['Ölü dalga', show(r.swell, ' m'), 'Uzaktaki fırtınadan gelen dalga.'],
             ['Su sıcaklığı', show(r.sea, ' °C'), 'Deniz yüzeyi.'],

@@ -19,7 +19,10 @@ export const strip = plan => `<div class="hours${plan.hours.length <= 12 ? ' eti
 /** Kilcik'in puan gostergesi: icindeki su, puan kadar yukselir. */
 export const bucket = s => `<span class="suluk ${grade(s)[1]}" style="--p:${s ?? 0}" role="img" aria-label="Av puanı ${s ?? 'yok'}"><b>${s ?? '--'}</b><small>/100</small></span>`;
 export const tile = (title, value, note = '') => `<div class="olcum"><small>${title}</small><b>${value}</b><small>${note}</small></div>`;
-export const conditions = r => `<div class="olcumler">${tile('Rüzgar', C.kmh(r.wind), C.windName(r.dir))}${tile('Hamle', C.kmh(r.gust))}${r.wave == null ? '' : tile('Dalga', `${r.wave} m`)}${r.sea == null ? '' : tile('Su', `${r.sea}°C`)}${r.air == null ? '' : tile('Hava', `${r.air}°C`)}${r.pressure == null ? '' : tile('Basınç', Math.round(r.pressure), 'hPa')}${r.cloud == null ? '' : tile('Bulut', `%${r.cloud}`)}${tile('Ay', C.moonName(window.SunCalc.getMoonIllumination(new Date()).phase))}</div>`;
+export const conditions = (r, bearing = null) => {
+    const ws = bearing != null && Number.isFinite(r.waveDir) ? C.waveShelter(r.waveDir, bearing) : null;
+    return `<div class="olcumler">${tile('Rüzgar', C.kmh(r.wind), C.windName(r.dir))}${tile('Hamle', C.kmh(r.gust))}${r.wave == null ? '' : tile('Dalga', `${r.wave} m`, ws ? ws.label : '')}${r.sea == null ? '' : tile('Su', `${r.sea}°C`)}${r.air == null ? '' : tile('Hava', `${r.air}°C`)}${r.pressure == null ? '' : tile('Basınç', Math.round(r.pressure), 'hPa')}${r.cloud == null ? '' : tile('Bulut', `%${r.cloud}`)}${tile('Ay', C.moonName(window.SunCalc.getMoonIllumination(new Date()).phase))}</div>`;
+};
 // Yer turune gore genel balikcilik bilgisi
 export const TIPS = [[/iskele/i, 'İskelede gece ışık küçük yemi toplar; ışık-gölge çizgisini ve ayak diplerini deneyin.'], [/mendirek|dalgakıran/i, 'Mendirekte taş diplerini ve uç kısmı deneyin; ıslak kayaya basmayın.'], [/burun/i, 'Burunda akıntının döndüğü köşeyi arayın; dalgaya sırtınızı dönmeyin.'], [/kumsal|plaj/i, 'Kumsalda rengi koyu çukurları ve kırılan dalganın arkasını arayın.'], [/mahmuz|set/i, 'Taş setin iki yanındaki sakin suyu deneyin.']];
 export const tip = p => { const t = TIPS.find(([r]) => r.test(`${p.kind || ''} ${p.name}`)); return t ? `<p class="ipucu">${t[1]}</p>` : ''; };
