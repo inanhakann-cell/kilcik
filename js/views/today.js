@@ -69,33 +69,58 @@ let searching = '';     // yer aramasi suren bolge
 let searchFailed = '';
 let follow = true;        // acilista konum izlenir; elle bolge secilince o oturumda durur
 let locating = null;      // suren konum okumasi
-let noFix = false;        // konum okunamadi
+let noFix = false;        // konum okunamadi: false, 'izin' (izin kapali) ya da 'yok' (telefon yer bulamadi)
 
 const MOVED_KM = 3;
+
+/** Okunan konumu bolgeye uygular; yer degistiyse true. */
+async function konumUygula(p) {
+    const prev = area || await cacheGet('area');
+    if (prev?.gps && distanceKm(prev.lat, prev.lon, p.lat, p.lon) < MOVED_KM) { area = prev; push.areaChanged(prev); return false; }
+    area = { lat: p.lat, lon: p.lon, name: 'Konumum', gps: true };
+    result = null;
+    await cacheSet('area', area);
+    await cacheSet('weather:point', area);
+    push.areaChanged(area);
+    return true;
+}
+
+let gpsDeniyor = false;
+/** Hizli okuma tutmazsa GPS ile arka planda bir kez daha, daha uzun beklenir (iPhone'da hizli okuma sik sik bos doner). */
+function gpsIleDene() {
+    if (gpsDeniyor) return;
+    gpsDeniyor = true;
+    locate({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 })
+        .then(async p => { noFix = false; if (!follow) return; await konumUygula(p); result = null; compute(); })
+        .catch(e => { if (e?.code === 1) noFix = 'izin'; })
+        .finally(() => { gpsDeniyor = false; });
+}
 
 /** Telefonun konumunu okur; yer degistiyse bolgeyi tasir. Degisiklik olduysa true. */
 export function followLocation() {
     follow = true;
     locating ||= (async () => {
         try {
-            const p = await locate({ enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
+            const p = await locate({ enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+            const vardi = noFix;
             noFix = false;
-            const prev = area || await cacheGet('area');
             if (!follow) return false;
-            if (prev?.gps && distanceKm(prev.lat, prev.lon, p.lat, p.lon) < MOVED_KM) { area = prev; push.areaChanged(prev); return false; }
-            area = { lat: p.lat, lon: p.lon, name: 'Konumum', gps: true };
-            result = null;
-            await cacheSet('area', area);
-            await cacheSet('weather:point', area);
-            push.areaChanged(area);
-            return true;
-        } catch { noFix = true; return false; } finally { locating = null; }
+            const moved = await konumUygula(p);
+            if (vardi) result = null;   // eski uyari ekrandan kalksin
+            return moved || Boolean(vardi);
+        } catch (e) {
+            noFix = e?.code === 1 ? 'izin' : 'yok';
+            if (noFix === 'yok') gpsIleDene();
+            return false;
+        } finally { locating = null; }
     })();
     return locating;
 }
 
 const label = () => {
     const name = (area?.name || 'Bölge').replace(/^Konumumun çevresi$/, 'Konumum').replace(/ çevresi$/, '');
+    // Konum o an okunamadiysa 'Konumum' yerine durust ad
+    if (noFix && area?.gps) return `Son konum${nearNames(area.lat, area.lon, 1)[0] ? ` · ${nearNames(area.lat, area.lon, 1)[0].name}` : ''}`;
     const near = area?.gps && nearNames(area.lat, area.lon, 1)[0];
     return near ? `${name} · ${near.name}` : name;
 };
@@ -146,7 +171,7 @@ async function compute() {
         area ||= (await cacheGet('area')) || defaultArea();
         const here = area;
         const notes = [];
-        if (noFix && follow) notes.push('Konum okunamadı; son bölge gösteriliyor. Telefonda konum iznini açın.');
+        if (noFix && follow) notes.push(noFix === 'izin' ? 'Konum izni kapalı; son bölge gösteriliyor. Telefon ayarlarından KILÇIK (Safari) için konum iznini açın.' : 'Telefon şu an yerinizi bulamadı; son bilinen konum gösteriliyor. Uygulamaya dönünce yeniden denenir.');
         // Deniz uzaktaysa arama en yakin kiyidan yapilir; uzakliklar yine bulundugunuz yerden olculur.
         const hub = await api.searchHub(here.lat, here.lon);
         if (hub.none) notes.push('160 km içinde deniz kıyısı bulunamadı.');
@@ -476,7 +501,7 @@ export function autoRefresh() {
     let left = 0;
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) left = Date.now();
-        else if (left && Date.now() - left > 15 * 60000) followLocation().then(moved => { if (moved) compute(); });
+        else if (left && (noFix || Date.now() - left > 15 * 60000)) followLocation().then(moved => { if (moved) compute(); });
     });
     const tick = () => { if (!document.hidden && navigator.onLine && visible() && !busy && (!result || Date.now() - result.at > REFRESH_MS)) compute(); };
     // Sicaklik 15 dakikada bir, uygulama ekrandayken yenilenir.

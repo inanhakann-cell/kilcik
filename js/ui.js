@@ -78,7 +78,7 @@ export const locate = (options = {}) => new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error('Bu cihazda konum desteklenmiyor.'));
     navigator.geolocation.getCurrentPosition(
         p => resolve({ lat: Number(p.coords.latitude.toFixed(5)), lon: Number(p.coords.longitude.toFixed(5)), accuracy: Math.round(p.coords.accuracy) }),
-        () => reject(new Error('Konum alınamadı. Konum iznini kontrol edin.')),
+        e => reject(Object.assign(new Error(e?.code === 1 ? 'Konum izni kapalı. Telefon ayarlarından konum iznini açın.' : 'Konum şu an alınamadı (telefon yeri bulamadı). Biraz sonra tekrar deneyin.'), { code: e?.code || 0 })),
         { enableHighAccuracy: true, timeout: 12000, ...options });
 });
 

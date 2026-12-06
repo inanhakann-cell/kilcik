@@ -10,6 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 91, date: '06.12.2026', title: 'Konum daha güvenilir',
+        items: [
+            'Konum ilk denemede alınamazsa uygulama arka planda GPS ile bir kez daha, daha uzun dener; bulununca ekran kendiliğinden güncellenir.',
+            'İzin açıkken artık “konum iznini açın” yazmaz: izin kapalıysa bunu, telefon yeri bulamadıysa “son bilinen konum gösteriliyor” der.',
+            'Konum o an okunamadıysa başlıkta “Konumum” yerine “Son konum” yazar; uygulamaya dönünce hemen yeniden denenir.'
+        ]
+    },
+    {
         v: 90, date: '06.12.2026', title: 'Daha hızlı açılış, akan akıntı haritası',
         items: [
             'Açılış çok daha hızlı: çevredeki meralar sıralanırken yapılan ağır bir hesap hızlandırıldı (sonuç aynı); ekranın donması büyük ölçüde bitti.',
