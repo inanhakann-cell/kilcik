@@ -88,6 +88,7 @@ app.go = (name, params = {}, fromHistory = false) => {
     }
     document.querySelectorAll('[data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === current || (b.dataset.nav === 'daha' && IN_MORE.includes(current)) || (b.matches('nav [data-nav="kesif"]') && IN_SPOTS.includes(current) && PHONE.matches) ? 'page' : 'false'));
     $('#back').hidden = depth === 0;
+    $('#hizli').hidden = !['bugun', 'hava', 'tekne', 'kesif'].includes(current);
     $('#baslik').textContent = TITLES[current] || '';
     $('#bar').hidden = current === 'bugun';
     document.body.classList.toggle('harita-acik', current === 'harita');

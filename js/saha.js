@@ -78,3 +78,51 @@ export function yakit(g) {
         yazi: `${f(temel)} L gerekir, %${pay} paylı ${f(gerekli)} L. Depoda ${f(depo)} L: ${kalan >= 0 ? `${f(kalan)} L artar` : `${f(-kalan)} L eksik`}. Payla güvenli uzaklık yaklaşık ${f(menzil)} km.`
     };
 }
+
+// ---- Saha gostergeleri: saf SVG/HTML uretir (ekranlar yalniz yerlestirir) ----
+const rot = d => ((d % 360) + 360) % 360;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const nokta = (cx, cy, r, d) => [cx + r * Math.sin(rot(d) * Math.PI / 180), cy - r * Math.cos(rot(d) * Math.PI / 180)];
+
+/** Ruzgar yonu + kiyi siperligi pusulasi. dir: ruzgarin GELDIGI yon; bearing: kiyinin denize baktigi yon (yay = acik deniz tarafi). */
+export function pusulaSvg(dir, bearing) {
+    const c = 42, hasDir = isNum(dir), hasBr = isNum(bearing);
+    const [ax, ay] = hasBr ? nokta(c, c, 34, bearing - 60) : [0, 0], [bx, by] = hasBr ? nokta(c, c, 34, bearing + 60) : [0, 0];
+    const yay = hasBr ? `<path class="yay" d="M${ax.toFixed(1)} ${ay.toFixed(1)} A34 34 0 0 1 ${bx.toFixed(1)} ${by.toFixed(1)}" fill="none" stroke-width="5" stroke-linecap="round"/>` : '';
+    const [fx, fy] = hasDir ? nokta(c, c, 30, dir) : [c, c], [tx, ty] = hasDir ? nokta(c, c, 8, dir) : [c, c];
+    const ok = hasDir ? `<path class="ok-r" d="M${fx.toFixed(1)} ${fy.toFixed(1)} L${tx.toFixed(1)} ${ty.toFixed(1)}" stroke-width="3.5" stroke-linecap="round" fill="none"/><circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="4" fill="var(--bad)"/>` : '';
+    return `<svg viewBox="0 0 84 84" role="img" aria-label="Rüzgar yönü ve siperlik"><circle cx="42" cy="42" r="38" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="42" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">K</text>${yay}${ok}</svg>`;
+}
+
+/** Son saatlerin basinc cizgisi (hPa). values: sayilar; bos/tek nokta ise ''. */
+export function mikroSvg(values, w = 120, h = 36) {
+    const v = (values || []).filter(isNum);
+    if (v.length < 2) return '';
+    const lo = Math.min(...v), hi = Math.max(...v), span = Math.max(hi - lo, 2);
+    const pts = v.map((x, i) => `${(i / (v.length - 1) * (w - 4) + 2).toFixed(1)},${(h - 4 - (x - lo) / span * (h - 8)).toFixed(1)}`).join(' ');
+    return `<svg class="mikro" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Basınç çizgisi"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+
+/** Saatlik ruzgar cetveli: yatay kayar; her hucrede saat, yon oku (ruzgarin esis yonu), km/sa. donus: "HH:MM" isaretler. */
+export function cetvelHtml(rows, from, { donus = '', adet = 24, sinir = [20, 35] } = {}) {
+    const i0 = Math.max(0, rows.findIndex(r => r.time >= from.slice(0, 13)));
+    const hucre = rows.slice(i0, i0 + adet).filter(r => isNum(r.wind)).map(r => {
+        const km = Math.round(r.wind * 1.852), sinif = km >= sinir[1] ? 'bad' : km >= sinir[0] ? 'warn' : 'ok';
+        const ok = isNum(r.dir) ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(rot(r.dir + 180))}deg)"><path d="M12 3v18M12 3l-5 6M12 3l5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '';
+        const saat = r.time.slice(11, 16);
+        return `<div class="${sinif}${donus && saat.slice(0, 2) === donus.slice(0, 2) ? ' donus' : ''}"><small>${esc(saat)}</small>${ok}<b>${km}</b></div>`;
+    });
+    return hucre.length ? `<div class="cetvel" role="list" aria-label="Saatlik rüzgar">${hucre.join('')}</div>` : '';
+}
+
+const KARAR_YAZI = { go: ['ÇIKILIR', 'ok'], caution: ['DİKKATLİ', 'warn'], nogo: ['ÇIKILMAZ', 'bad'], uygun: ['ÇIKILIR', 'ok'], dikkat: ['DİKKATLİ', 'warn'], gitme: ['ÇIKILMAZ', 'bad'] };
+/** Ekranin ustundeki tek satirlik karar seridi. seviye: go|caution|nogo|uygun|dikkat|gitme; parcalar: kisa yazilar. */
+export function seritHtml(seviye, parcalar = []) {
+    const [yazi, sinif] = KARAR_YAZI[seviye] || ['VERİ YOK', 'mute'];
+    return `<div class="durum-serit ${sinif}" role="status"><b>${yazi}</b>${parcalar.filter(Boolean).map(p => `<span>${esc(p)}</span>`).join('')}</div>`;
+}
+
+/** Dalga boyuna gore denizci deyimi (m). */
+export const denizHali = m => (!isNum(m) ? '' : m < 0.15 ? 'yatık' : m < 0.5 ? 'çırpıntı' : m < 1 ? 'dalgalı' : m < 1.5 ? 'kabarık' : 'sert deniz');
+/** Pencere baslangic saatine gore etiket: sabah suyu / akşam üstü / en iyi. from: "YYYY-MM-DDTHH:MM". */
+export const saatEtiketi = from => { const h = Number(String(from).slice(11, 13)); return h >= 4 && h < 10 ? 'sabah suyu' : h >= 16 && h < 21 ? 'akşam üstü' : 'en iyi'; };

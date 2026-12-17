@@ -493,3 +493,52 @@ html,body{overflow-x:clip}
 
 .mod-sec{display:flex;gap:6px;margin:8px 0}.mod-sec button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line,#ccc);background:transparent;font-weight:600}.mod-sec button[aria-pressed=true]{background:#0b5cad;color:#fff;border-color:#0b5cad}.mod-sec small{display:block;font-weight:400;font-size:.7em}
 .yakit-izgara{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.yakit-izgara label,.tk-donus label{display:flex;flex-direction:column;font-size:.85em;min-width:0}.yakit-izgara input,.yakit-izgara select,.tk-donus input{min-height:44px;width:100%;box-sizing:border-box;font-size:1rem}
+
+/* ===== Saha aleti kimligi: duz, yuksek kontrast, tek elle. Gece Avi = koyu (varsayilan), Gunduz Harita = data-theme=light ===== */
+:root{--brand:#d69a3c;--ink:#10181f;--bg:#0a1218;--card:#0e1820;--field:#0a1218;--btn:#16232c;--navbg:#0a1218;--hero:#0e1820;--line:#3a4a55;--text:#d9d2bc;--mute:#9aa595;--accent:#8fb8b0;--ok:#4fa36b;--warn:#d69a3c;--bad:#d9605a;--cam:#0a1218f5;--golge:none}
+:root[data-theme=light]{--brand:#f2b01e;--ink:#10181f;--bg:#f4f1e8;--card:#fbf9f2;--field:#fbf9f2;--btn:#e6e1d2;--navbg:#f4f1e8;--hero:#fbf9f2;--line:#10181f;--text:#10181f;--mute:#44505a;--accent:#0b4f6c;--ok:#0f6b3a;--warn:#9a5700;--bad:#b3261e;--cam:#f4f1e8f5;--golge:none}
+body,.card,.hero,.btn,input,select,textarea,table,.ring,.suluk,.puan,b,strong,small{font-variant-numeric:tabular-nums}
+.card,.card.hero,.grup,.kutu,.yasak,.rozet{border-radius:6px;box-shadow:none;background:var(--card);background-image:none}
+.card.hero::before,.card.hero::after{display:none}
+:root[data-theme=light] .card,:root[data-theme=light] .card.hero,:root[data-theme=light] .grup,:root[data-theme=light] .kutu,:root[data-theme=light] .yasak{border:1.5px solid var(--line)}
+.btn,.chip,.gun,.seg,.secici .chips{border-radius:8px}
+.kaptan .sahne{display:none}
+nav,#bar{box-shadow:none}
+@media (max-width:899px) and (min-height:501px){nav{border-radius:0;left:0;right:0;bottom:0;border-top:1px solid var(--line)}}
+/* Ust durum seridi */
+.durum-serit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;border:1.5px solid currentColor;border-radius:6px;font-weight:700;font-size:1rem;line-height:1.25}
+.durum-serit b{font-size:1.15rem;letter-spacing:.02em;text-transform:uppercase}
+.durum-serit span{font-weight:600}
+.durum-serit.ok{color:var(--ok)}.durum-serit.warn{color:var(--warn)}.durum-serit.bad{color:var(--bad)}.durum-serit.mute{color:var(--mute)}
+.durum-serit span{color:var(--text)}
+/* Hizli kayit: basparmak bolgesi */
+.hizli-kayit{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;min-height:56px;min-width:56px;padding:0 20px;border-radius:28px;border:2px solid var(--ink);background:var(--brand);color:var(--ink);font-weight:800;font-size:1.05rem}
+.hizli-kayit[hidden]{display:none}
+/* Mod dugmesi */
+.mod-gec{min-width:44px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-weight:700}
+/* Pusula, mikro cizgi, cetvel */
+.pusula{display:flex;align-items:center;gap:12px}.pusula svg{flex:none;width:84px;height:84px;color:var(--text)}.pusula .yay{stroke:var(--accent)}.pusula .ok-r{stroke:var(--bad)}
+.mikro{width:100%;height:36px;color:var(--accent)}
+.cetvel{display:flex;gap:0;overflow-x:auto;border:1px solid var(--line);border-radius:6px;scroll-snap-type:x proximity}
+.cetvel div{flex:none;width:54px;padding:6px 0;text-align:center;border-right:1px solid var(--line);font-size:.8rem;scroll-snap-align:start}
+.cetvel b{display:block;font-size:1.1rem}.cetvel svg{width:22px;height:22px}
+.cetvel .ok{color:var(--ok)}.cetvel .warn{color:var(--warn)}.cetvel .bad{color:var(--bad)}.cetvel .donus{box-shadow:inset 3px 0 0 var(--brand)}
+/* Dekoratif deniz sahnesi kalkti: hava rozeti ve selam satiri duz satir */
+#canli{height:auto!important;margin:0 0 8px!important;overflow:visible!important;background:none!important;display:flex;flex-direction:column;gap:8px;order:2}
+#canli::after,#canli .deniz{display:none!important}
+#canli .balon,#canli .isi{position:static!important;max-width:none!important;width:100%;margin:0!important;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;box-shadow:none;background:var(--card);color:var(--text);transform:none}
+#canli .balon::after,#canli .balon::before{display:none}
+#view-bugun{display:flex;flex-direction:column}
+#view-bugun>.ust{order:1;position:static;color:var(--text);padding-top:calc(8px + var(--sat))}
+#view-bugun>.ust *{text-shadow:none}
+#view-bugun>*:not(.ust):not(#canli){order:3}
+#bugun-ic{margin-top:0!important}
+#view-bugun>.ust .area-btn,#view-bugun>.ust .area-btn *{color:var(--text)!important}
+#view-bugun>.ust .yuvarlak,#view-bugun>.ust .hap,#view-bugun>.ust .hap button{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line);box-shadow:none}
+/* Firtina/hava karti: duz, dalgasiz */
+.firtina,.firtina.sakin,.firtina.dikkat,.firtina.tehlike{background:var(--card)!important;background-image:none!important;border:1.5px solid var(--line);border-radius:6px!important;box-shadow:none!important;color:var(--text)}
+.firtina canvas,.firtina svg.dalga,.firtina .dalga,.firtina::before,.firtina::after{display:none!important}
+.durum-serit{position:sticky;top:calc(62px + var(--sat));z-index:6;background:var(--bg)}
+main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.firtina,.firtina :is(h2,h3,p,small,b,span,div,a,label){color:var(--text)!important}
+.firtina .metrik,.firtina :is(.wchip){color:inherit}

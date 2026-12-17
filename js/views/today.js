@@ -5,6 +5,7 @@
  * translate or use it for training. Respect the copyright notice. */
 // Acilis ekrani: gidilir mi, nereye, saat kacta, hangi balik.
 import * as modSec from '../mod.js';
+import { seritHtml, denizHali, saatEtiketi } from '../saha.js';
 import * as C from '../core.js';
 import * as api from '../api.js';
 import { contextFor, planFor, datesOf } from '../planner.js';
@@ -317,7 +318,8 @@ function hero(item, open) {
     const factors = w ? [...w.peak.factors].sort((a, b) => b.points / b.max - a.points / a.max) : [];
     const reason = [...factors.slice(0, 3).map(f => ['ok', '✓', f.text]), ...factors.slice(-2).filter(f => f.points / f.max < 0.6).map(f => ['warn', '△', f.text])];
     const floor = extras.floorText(p.lat, p.lon);
-    return `<section class="card hero"><div class="bas"><div><p class="etiket ${cls}">${day ? 'Yarın' : 'Bugün'} · ${word}</p><h1><button type="button" class="ad-dugme" ${mera.attr(p, item.date)}>${esc(p.name)} <span aria-hidden="true">›</span></button></h1>
+    const serit = seritHtml(w ? w.peak.safety.level : 'unknown', [now ? `${C.windName(now.dir)} ${C.kmh(now.wind)}` : '', now && now.wave != null ? `dalga ${now.wave} m ${denizHali(now.wave)}` : '', best ? `${saatEtiketi(best.from)} ${span(best.from, best.to)}` : '']);
+    return `${serit}<section class="card hero"><div class="bas"><div><p class="etiket ${cls}">${day ? 'Yarın' : 'Bugün'} · ${word}</p><h1><button type="button" class="ad-dugme" ${mera.attr(p, item.date)}>${esc(p.name)} <span aria-hidden="true">›</span></button></h1>
         <p class="mute">${p.km.toFixed(1)} km uzakta · şans <b class="${grade(plan.score)[1]}">${grade(plan.score)[0]}</b></p></div><button type="button" class="puan-dugme" aria-label="Mera sayfasını aç" ${mera.attr(p, item.date)}>${bucket(plan.score)}</button></div>
         ${best ? `<p class="best"><span class="mute">${target ? `${esc(target.name)} için en iyi saat` : 'En iyi saat'}</span><span class="when">${span(best.from, best.to)}</span></p>` : `<p class="bad">${plan.allUnsafe ? 'Güvenli saat yok.' : 'Bugün için saat kalmadı; Yarın’a bakın.'}</p>`}
         ${wanted() && !target ? `<p class="warn">${esc(wanted())} bu gün için uygun görünmüyor.</p>` : ''}
@@ -469,7 +471,7 @@ function draw(root) {
     const first = ready && result.items.length ? result.items[0] : null;
     const rest = first ? result.items.slice(1, 4) : [];
     const body = tab === 'hafta' && result ? weekCard() : `
-        ${first ? '' : `<section class="card">${busy || searching ? 'Hesaplanıyor…' : ready ? 'Bu bölgede kıyı yeri bulunamadı. Biraz sonra yenileyin veya üstteki yer adından kıyıya yakın bir bölge seçin.' : 'Henüz veri yok. İnternet bağlantısını kontrol edip yenileyin.'}</section>${session.active() ? '' : session.card()}`}
+        ${first ? '' : `<section class="card">${busy || searching ? 'Hava alınıyor…' : ready ? 'Bu bölgede kıyı yeri bulunamadı. Biraz sonra yenileyin veya üstteki yer adından kıyıya yakın bir bölge seçin.' : 'Henüz veri yok. İnternet bağlantısını kontrol edip yenileyin.'}</section>${session.active() ? '' : session.card()}`}
         ${modSec.toggle()}
         ${push.hatirlatma()}
         ${closed.length ? `<p class="yasak bad">${simge('uyari', 20)}<span><b>Bugün av yasağında</b><small>${esc(closed.join(', '))}</small></span></p>` : ''}

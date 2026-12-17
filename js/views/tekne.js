@@ -16,7 +16,7 @@ import { coastline, batikVerisi, restrictedAreas, nearRestricted, tekneVerisi } 
 import { kiyiyaGore } from '../nokta-olcu.js';
 import { kenarlar } from '../deniz.js';
 import * as T from '../tekne.js';
-import { yakit, donusPenceresi, siperlik } from '../saha.js';
+import { yakit, donusPenceresi, siperlik, seritHtml, cetvelHtml, denizHali, saatEtiketi } from '../saha.js';
 import { ruleFor, inClosedSeason } from '../legal.js';
 import { denizOf } from '../species.js';
 import * as guide from '../guide.js';
@@ -62,6 +62,14 @@ const oku = (k, v) => { try { return { ...v, ...JSON.parse(localStorage.getItem(
 const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* gizli mod */ } };
 const YAKIT0 = { mesafe: 5, hiz: 20, tuketim: 4, avSaat: 3, depo: 12, pay: 30 };
 
+/** Saatlik ruzgar cetveli; donus saati isaretli. */
+function cetvelKart() {
+    if (!bot?.rows) return '';
+    const { donus } = oku('tekne-donus', { donus: '17:00' });
+    const h = cetvelHtml(bot.rows, `${bot.gunler[0].date}T05:00`, { donus, adet: 30, sinir: [20, 30] });
+    return h ? `<section class="card"><h3>Rüzgar cetveli (km/sa)</h3>${h}<p class="mute">Ok, rüzgarın estiği yönü gösterir. Sarı çizgi dönüş saatiniz.</p></section>` : '';
+}
+
 /** Donus saatinde ruzgar sertlesmesi / yon degisimi ve meranin siperligi. */
 function donusKart() {
     if (!bot?.rows) return '';
@@ -95,10 +103,11 @@ function ozet() {
     const [yazi, cls] = KARAR[b.karar], k = b.enKotu || {};
     const dalga = Number.isFinite(k.dalga) ? `${virgul(k.dalga)} m` : '--';
     const kos = kosul ? [Number.isFinite(kosul.su) ? `su ${virgul(kosul.su)} °C` : null, Number.isFinite(kosul.akinti) ? `akıntı ${virgul(Math.round(kosul.akinti * 18.52) / 10)} km/sa` : null, kosul.bulanik === true ? 'su bulanık olabilir' : kosul.bulanik === false ? 'su berrak' : null].filter(Boolean).join(' · ') : '';
-    return `<section class="card tk-ozet"><div class="row between"><h2>Bugün bota: <span class="${cls}">${yazi}</span></h2></div>
+    const serit = seritHtml(b.karar, [b.pencere ? `${saatEtiketi(b.pencere.from)} ${saat(b.pencere.from)}–${saat(b.pencere.to)}` : '', `rüzgar ${kmh(k.ruzgar)}`, `dalga ${dalga}${Number.isFinite(k.dalga) ? ' ' + denizHali(k.dalga) : ''}`]);
+    return `${serit}<section class="card tk-ozet"><div class="row between"><h2>Bugün bota: <span class="${cls}">${yazi}</span></h2></div>
         <p>${b.pencere ? `En iyi ${saat(b.pencere.from)}–${saat(b.pencere.to)} · ` : ''}rüzgar en çok ${kmh(k.ruzgar)}, hamle ${kmh(k.hamle)}, dalga ${dalga}${b.nedenler?.length && b.karar !== 'uygun' ? ` · <span class="bad">${esc(b.nedenler.join(', '))}</span>` : ''}</p>
         <p class="mute">${diger.map((g, i) => `${GUN[i + 1] || `${g.date.slice(8, 10)}.${g.date.slice(5, 7)}`}: <span class="${KARAR[g.karar][1]}">${KARAR[g.karar][0]}</span>${g.pencere ? ` ${saat(g.pencere.from)}–${saat(g.pencere.to)}` : ''}`).join(' · ')}${kos ? `<br>${esc(kos)}` : ''}</p>
-        <details><summary class="mute">Sınırlar ve güvenlik</summary><p class="mute">Küçük bot (5–7 m): rüzgar 20 km/sa üstü dikkat, 30 km/sa üstü çıkmayın; hamle 37/46 km/sa; dalga 0,6/1 m; gök gürültüsü ve sis çıkmayın. Can yeleği, telsiz/telefon, yedek yakıt. Acil: 112. Dip akıntısı ve dipteki sıcaklık ücretsiz kaynakta yok; yüzey değeri kullanılır.</p></details></section>${donusKart()}${yakitKart()}`;
+        <details><summary class="mute">Sınırlar ve güvenlik</summary><p class="mute">Küçük bot (5–7 m): rüzgar 20 km/sa üstü dikkat, 30 km/sa üstü çıkmayın; hamle 37/46 km/sa; dalga 0,6/1 m; gök gürültüsü ve sis çıkmayın. Can yeleği, telsiz/telefon, yedek yakıt. Acil: 112. Dip akıntısı ve dipteki sıcaklık ücretsiz kaynakta yok; yüzey değeri kullanılır.</p></details></section>${cetvelKart()}${donusKart()}${yakitKart()}`;
 }
 
 function hedefSecici() {

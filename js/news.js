@@ -10,6 +10,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 98, date: '17.12.2026', title: 'Saha görünümü: Gündüz Harita / Gece Avı',
+        items: [
+            'Yeni düz, yüksek kontrastlı görünüm. Üst çubuktaki yarım daire düğmesiyle Gündüz Harita (güneş altında) ile Gece Avı (göz yormayan koyu) arasında tek dokunuşla geçin. Hiç seçmediyseniz saate göre kendisi seçer.',
+            'Bugün, Hava ve Tekne ekranlarının üstünde tek satır karar şeridi: ÇIKILIR / DİKKATLİ / ÇIKILMAZ, rüzgar, dalga ve en iyi saat.',
+            'Hava ekranında pusula (rüzgarın geldiği yön, kıyının açık deniz tarafı), 6 saatlik basınç çizgisi ve kaydırmalı saatlik rüzgar cetveli. Tekne ekranında cetvelde dönüş saatiniz işaretli.',
+            'Altta başparmakla basılan “Av kaydet” düğmesi. Dekoratif deniz sahneleri (Bugün, Kılçık) ve gölgeler kaldırıldı; sayılar hizalı ve büyük. Denizci dili: dalga için yatık / çırpıntı / dalgalı / kabarık, saat için sabah suyu / akşam üstü.'
+        ]
+    },
+    {
         v: 97, date: '17.12.2026', title: 'En iyi av saatinden 30 dakika önce hatırlatma',
         items: [
             'Pro: meranın bildirim kutusunda “En iyi av saatinden 30 dakika önce hatırlat”. Gün içinde balığa değer ve güvenli bir pencere varsa başlamasına yarım saat kala bildirim gelir; günde bir kez.'

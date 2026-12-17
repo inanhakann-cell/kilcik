@@ -99,13 +99,18 @@ export async function backup(button) {
 }
 
 // ---- Gorunum ----
-export const look = () => ({ theme: localStorage.getItem('theme') || 'koyu', text: localStorage.getItem('text') || 'normal' });
+/** Kayitli secim yoksa saate gore: 06-18 arasi Gunduz Harita, digeri Gece Avi. */
+const autoTheme = () => { const h = new Date().getHours(); return h >= 6 && h < 18 ? 'acik' : 'koyu'; };
+export const look = () => ({ theme: localStorage.getItem('theme') || autoTheme(), text: localStorage.getItem('text') || 'normal' });
 export function applyLook() {
     const { theme, text } = look();
     document.documentElement.dataset.theme = theme === 'acik' ? 'light' : 'dark';
     document.documentElement.dataset.text = text === 'buyuk' ? 'big' : 'normal';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'acik' ? '#f7f1e3' : '#0b1a33');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'acik' ? '#f4f1e8' : '#0a1218');
 }
+/** Ust seritteki tek dokunusluk gunduz/gece gecisi. */
+export const flipTheme = () => setLook('theme', look().theme === 'acik' ? 'koyu' : 'acik');
+
 export function setLook(key, value) {
     localStorage.setItem(key, value);
     applyLook();
