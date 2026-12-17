@@ -10,6 +10,23 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 108, date: '17.12.2026', title: 'Daha sağlam kayıtlar',
+        items: [
+            'Av kaydında tarih, boy, ağırlık ve adet artık kontrol edilir; anlamsız değer girersen neyin yanlış olduğu yazılır.',
+            'Yedekten yüklenen bozuk tarihli ya da saçma boylu kayıtlar temizlenir.',
+            'Boyu virgülle yazabilirsin (örn. 32,5).',
+            'Günlükte "Balık tuttum" kaydı bazı durumlarda kaydedilmiyordu; düzeltildi.',
+            'Alt çubuktaki "Av kaydet" yazısı artık maskotun arkasında kalmıyor.'
+        ]
+    },
+    {
+        v: 107, date: '17.12.2026', title: 'Taranan halkayı taşı',
+        items: [
+            'Tekne&Bot&Kano haritasındaki tarama halkası artık sürüklenir: ortadaki ✥ tutamağı tutup istediğin yere bırak, o noktada yeniden taranır.',
+            'Açılışta eski çizim sahnesi kalktı; yalnız video, KILÇIK başlığı ve Hemen Başla düğmesi var.'
+        ]
+    },
+    {
         v: 106, date: '17.12.2026', title: 'Daha vurucu açılış',
         items: [
             'Açılışta KILÇIK başlığı altın harflerle, harf harf belirir.',

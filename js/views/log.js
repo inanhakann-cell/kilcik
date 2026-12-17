@@ -158,6 +158,13 @@ export async function submit(form, root) {
     const val = name => f.namedItem(name)?.value ?? '';
     const released = Boolean(f.namedItem('released')?.checked);
     if (!blank && !val('species').trim()) return toast('Balığı seçin veya yazın.', 'bad');
+    if (!C.validAt(f.at.value)) return toast('Tarih ve saat geçersiz ya da çok ileride.', 'bad');
+    if (!blank) {
+        const bad = (ad, hi, d) => val(ad) !== '' && C.rangeOr(val(ad), 0, hi, d) === null;
+        if (bad('length', 300, 1)) return toast('Boy 0 ile 300 cm arasında olmalı.', 'bad');
+        if (bad('weight', 500, 2)) return toast('Ağırlık 0 ile 500 kg arasında olmalı.', 'bad');
+        if (val('count') !== '' && !(Number(val('count')) >= 1 && Number(val('count')) <= 999)) return toast('Adet 1 ile 999 arasında olmalı.', 'bad');
+    }
     if (blank && place.lat === null) return toast('Boş seans için de konum seçin.', 'bad');
     const warnings = blank ? [] : catchWarnings(val('species'), released ? null : Number(val('length')), f.at.value);
     if (warnings.length && !window.confirm(`${warnings.join('\n')}\n\nYine de kaydedilsin mi?`)) return;
@@ -192,7 +199,7 @@ export async function submit(form, root) {
     if (f.namedItem('sharename')) paylasim.setName(val('sharename'));
     if (share && !paylasim.shareable(val('species').trim())) toast('Bu tür listede olmadığı için haritada paylaşılmayacak.', 'bad');
     if (share && place.lat === null) toast('Konum olmadığı için haritada paylaşılmayacak.', 'bad');
-    const [entry] = C.sanitizeState({ catches: [{ share, shareId: old?.shareId || (share ? paylasim.newId() : ''), id: old?.id || uid('av'), at: f.at.value, species: blank ? 'Av çıkmadı' : val('species').trim(), blank, factors, score, kosul, gear: [...f.querySelectorAll('[name=gear]:checked')].map(i => i.value), spot: place.spot, lat: place.lat, lon: place.lon, length: val('length'), weight: val('weight'), count: val('count'), lure: val('lure').trim(), released, note: val('note').trim(), conditions, photo: photo || old?.photo || '' }] }).catches;
+    const [entry] = C.sanitizeState({ catches: [{ share, shareId: old?.shareId || (share ? paylasim.newId() : ''), id: old?.id || uid('av'), at: f.at.value, species: blank ? 'Av çıkmadı' : val('species').trim(), blank, factors, score, kosul, gear: [...form.querySelectorAll('[name=gear]:checked')].map(i => i.value), spot: place.spot, lat: place.lat, lon: place.lon, length: val('length'), weight: val('weight'), count: val('count'), lure: val('lure').trim(), released, note: val('note').trim(), conditions, photo: photo || old?.photo || '' }] }).catches;
     if (!entry) { button.disabled = false; return toast('Tür girin.', 'bad'); }
     app.state.catches = [...app.state.catches.filter(c => c.id !== entry.id), entry];
     editing = null;

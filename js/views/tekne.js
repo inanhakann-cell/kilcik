@@ -195,7 +195,12 @@ function haritaCiz(liste) {
     const L = window.L;
     katman?.remove(); isaretler.clear();
     katman = L.layerGroup().addTo(harita);
-    L.circle([area.lat, area.lon], { radius: radius * 1000, color: '#38bdf8', weight: 1, fill: false, interactive: false }).addTo(katman);
+    const halka = L.circle([area.lat, area.lon], { radius: radius * 1000, color: '#38bdf8', weight: 1.5, fillColor: '#38bdf8', fillOpacity: 0.07, interactive: false }).addTo(katman);
+    // Halkanin ortasindaki tutamak surukle-birak ile tasinir; birakinca o noktada tarar.
+    L.marker([area.lat, area.lon], { draggable: true, zIndexOffset: 900, title: 'Halkayı sürükleyip istediğin yere bırak', icon: L.divIcon({ className: 'tara-tutamac', iconSize: [34, 34], html: '<span>✥</span>' }) })
+        .on('drag', e => halka.setLatLng(e.target.getLatLng()))
+        .on('dragend', e => { const { lat, lng } = e.target.getLatLng(); actions.buradan(`${lat.toFixed(5)},${lng.toFixed(5)}`, harita.getContainer().closest('.view')); })
+        .addTo(katman);
     // Derinlik egrileri tarama izgarasindan cizilir (ek istek yok).
     if (ham?.g) {
         const cizer = L.canvas({ padding: 0.2 });

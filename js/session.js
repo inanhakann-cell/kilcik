@@ -166,7 +166,8 @@ export async function submit(form, refresh) {
     const f = form.elements;
     const species = f.species.value.trim();
     if (!species) return;
-    const size = Number(f.size.value) || null;
+    const size = C.rangeOr(f.size.value, 0, 300);
+    if (f.size.value.trim() !== '' && size === null) return toast('Boy 0 ile 300 cm arasında olmalı.', 'bad');
     const at = localNow();
     const warnings = catchWarnings(species, f.released.checked ? null : size, at);
     if (warnings.length && !window.confirm(`${warnings.join('\n')}\n\nYine de kaydedilsin mi?`)) return;

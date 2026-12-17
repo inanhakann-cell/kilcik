@@ -13,7 +13,7 @@ export const BOT_LIMITS = { wind: 12, windCare: 8, gustCare: 15, gustStop: 20, w
 
 export const num = (v, d = 1) => {
     if (v === null || v === undefined || v === '') return null;
-    const n = Number(v);
+    const n = Number(typeof v === 'string' ? v.trim().replace(',', '.') : v);
     return Number.isFinite(n) ? Number(n.toFixed(d)) : null;
 };
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
@@ -406,6 +406,18 @@ export function parseShared(text) {
     return { lat, lon, name: name.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 80) || 'Gönderilen nokta' };
 }
 
+/** Gecerli, yaklasik simdiden ileri olmayan yerel tarih ("YYYY-AA-GGTSS:DD" ya da yalniz tarih). */
+export function validAt(at, now = Date.now()) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(String(at ?? ''));
+    if (!m) return false;
+    const [y, mo, d, h = 0, mi = 0] = m.slice(1).map(v => Number(v ?? 0));
+    const t = new Date(Date.UTC(y, mo - 1, d, h, mi));
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d || h > 23 || mi > 59) return false;
+    return y >= 1990 && t.getTime() <= now + 36 * 3600000;
+}
+/** Anlamsiz boy/agirlik/adet degerleri bos sayilir (yedek ve iceri aktarma da dahil). */
+export const rangeOr = (v, lo, hi, d = 1) => { const n = num(v, d); return n !== null && n > lo && n <= hi ? n : null; };
+
 export function sanitizeState(s) {
     const o = s && typeof s === 'object' ? s : {};
     return {
@@ -414,11 +426,11 @@ export function sanitizeState(s) {
             return validCoord(c.lat, c.lon) && str(x.name).trim() ? { id: x.id, name: str(x.name, 80), ...c, water: x.water === 'tatli' ? 'tatli' : 'tuzlu', note: str(x.note) } : null;
         }),
         catches: list(o.catches, x => {
-            if (!str(x.species).trim()) return null;
+            if (!str(x.species).trim() || (str(x.at, 16) && !validAt(str(x.at, 16)))) return null;
             const c = coordOf(x);
             return {
                 id: x.id, at: str(x.at, 16), species: str(x.species, 80), spot: str(x.spot, 80), ...(validCoord(c.lat, c.lon) ? c : { lat: null, lon: null }),
-                length: num(x.length), weight: num(x.weight, 2), count: Math.max(1, Math.round(num(x.count) || 1)), lure: str(x.lure, 120),
+                length: rangeOr(x.length, 0, 300), weight: rangeOr(x.weight, 0, 500, 2), count: Math.min(999, Math.max(1, Math.round(num(x.count) || 1))), lure: str(x.lure, 120),
                 share: ['yakin', 'tam'].includes(x.share) ? x.share : '', shareId: /^[a-f0-9]{24}$/.test(x.shareId || '') ? x.shareId : '',
                 released: Boolean(x.released), note: str(x.note), conditions: str(x.conditions), blank: Boolean(x.blank), score: Number.isFinite(x.score) ? Math.max(0, Math.min(100, Math.round(x.score))) : null,
                 factors: x.factors && typeof x.factors === 'object' ? Object.fromEntries(Object.entries(x.factors).filter(([k, v]) => FACTOR_KEYS.includes(k) && isNum(v) && v >= 0 && v <= 1)) : null,
