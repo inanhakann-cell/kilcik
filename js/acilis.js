@@ -409,5 +409,5 @@ export function acilis() {
         kapat();
     });
     // Ilk acilista kullanici secsin/baslasin; sonrakilerde ~1,4 sn.
-    setTimeout(kapat, !ilk ? (reduced() ? 900 : 1400) : 25000);
+    setTimeout(kapat, !ilk ? (reduced() ? 900 : vid ? 5000 : 1400) : 25000);
 }
