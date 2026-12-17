@@ -10,6 +10,13 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 92, date: '17.12.2026', title: 'Gizlilik politikası ve daha sağlam bağlantı',
+        items: [
+            'Gizlilik politikası eklendi: menüden ve “Daha” ekranından açılır; hangi bilgi nerede tutulur kısaca anlatır.',
+            'Bildirim sunucusu, yapay zekâ ve derinlik verisi için bekleme süresi eklendi: bağlantı çok yavaşsa ekran takılı kalmaz, hata gösterir.'
+        ]
+    },
+    {
         v: 91, date: '06.12.2026', title: 'Konum daha güvenilir',
         items: [
             'Konum ilk denemede alınamazsa uygulama arka planda GPS ile bir kez daha, daha uzun dener; bulununca ekran kendiliğinden güncellenir.',

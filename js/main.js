@@ -231,5 +231,5 @@ if ('serviceWorker' in navigator) {
         });
         addEventListener('focus', check);
         setInterval(() => { if (!document.hidden) { last = 0; check(); } }, 30 * 60000);
-    }).catch(err => console.warn('Çevrimdışı mod kurulamadı:', err.message));
+    }).catch(() => { /* cevrimdisi mod kurulamadi: uygulama cevrimici calismaya devam eder */ });
 }

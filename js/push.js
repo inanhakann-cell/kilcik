@@ -48,7 +48,8 @@ async function yoneticiMi(sub) {
 }
 
 export const post = async (path, body) => {
-    const res = await fetch(`${SERVER}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await fetch(`${SERVER}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) })
+        .catch(() => { throw new Error('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.'); });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(out.error || `Sunucu ${res.status}`);
     return out;
@@ -156,7 +157,7 @@ export async function subscription() {
     const reg = await navigator.serviceWorker.ready;
     const old = await reg.pushManager.getSubscription();
     if (old) return old;
-    const res = await fetch(`${SERVER}/anahtar`);
+    const res = await fetch(`${SERVER}/anahtar`, { signal: AbortSignal.timeout(15000) }).catch(() => ({ ok: false }));
     if (!res.ok) throw new Error('Sunucuya ulaşılamadı.');
     const { key } = await res.json();
     return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });

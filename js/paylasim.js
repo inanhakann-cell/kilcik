@@ -63,7 +63,7 @@ export function sync() {
                 delete sent[id];
                 save();
                 if (!next) toast('Paylaşımınız haritadan kaldırıldı.', 'ok');
-            } catch (err) { console.warn('Paylaşım geri alınamadı:', err.message); }
+            } catch { /* ag yok: geri alma bir sonraki acilista yeniden denenir */ }
         }
         for (const [id, data] of want) {
             const hash = JSON.stringify(data);

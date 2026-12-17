@@ -271,7 +271,7 @@ async function parcaAl(ad) {
         const kutu = await caches.open('derinlik-karo').catch(() => null);
         let res = await kutu?.match(url).catch(() => null);
         if (!res) {
-            res = await fetch(url);
+            res = await fetch(url, { signal: AbortSignal.timeout(30000) });
             if (!res.ok) throw new Error('derinlik parcasi yok');
             await kutu?.put(url, res.clone()).catch(() => {});
         }

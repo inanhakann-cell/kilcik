@@ -20,6 +20,7 @@ export async function ask(prompt, imageDataUrl) {
     }
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
+        signal: AbortSignal.timeout(60000),
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
             systemInstruction: { parts: [{ text: 'Türkiye kıyı balıkçılığı konusunda yardımcı ol. Türkçe, kısa ve düz metin yaz. Verilmeyen veriyi uydurma; emin olmadığını belirt. Güvenlik uyarılarını hafife alma.' }] },

@@ -82,7 +82,7 @@ export function sync() {
                 sent[key] = { id, lat: data.lat, lon: data.lon, hash };
                 write(SENT, sent);
             }
-        } catch (err) { console.warn('Ortak kayıt gönderilemedi:', err.message); }
+        } catch { /* ag yok: kayit bir sonraki esitlemede yeniden denenir */ }
     })().finally(() => { running = null; if (again) { again = false; sync(); } });
     return running;
 }
