@@ -21,7 +21,9 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const DIRS = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 const WIND_NAMES = ['Yıldız', 'Poyraz', 'Gündoğusu', 'Keşişleme', 'Kıble', 'Lodos', 'Günbatısı', 'Karayel'];
 const sector = deg => Math.round((((deg % 360) + 360) % 360) / 45) % 8;
-export const kmh = kt => (isNum(kt) ? `${Math.round(kt * 1.852)} km/sa` : '--');
+export const knotMu = () => { try { return globalThis.localStorage?.getItem('ruzgar-birim') === 'kn'; } catch { return false; } };
+export const hizYazi = kt => (knotMu() ? `${Math.round(kt)} kn` : `${Math.round(kt * 1.852)} km/sa`);
+export const kmh = kt => (isNum(kt) ? hizYazi(kt) : '--');
 export const dirCode = deg => (isNum(deg) ? DIRS[sector(deg)] : '--');
 export const windName = deg => (isNum(deg) ? WIND_NAMES[sector(deg)] : '--');
 export const angleDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
@@ -428,7 +430,7 @@ export function sanitizeState(s) {
             const c = coordOf(x);
             return validCoord(c.lat, c.lon) && str(x.name).trim() ? { id: x.id, name: str(x.name, 80), ...c, tur: str(x.tur, 30), note: str(x.note) } : null;
         }),
-        tackle: list(o.tackle, x => (str(x.name).trim() ? { id: x.id, kind: str(x.kind, 30), name: str(x.name, 100), detail: str(x.detail) } : null)),
+        tackle: list(o.tackle, x => (str(x.name).trim() ? { id: x.id, kind: str(x.kind, 30), name: str(x.name, 100), detail: str(x.detail), leader: str(x.leader, 30), weight: str(x.weight, 30), spooled: /^\d{4}-\d{2}-\d{2}$/.test(str(x.spooled, 10)) ? str(x.spooled, 10) : '', target: str(x.target, 120) } : null)),
         plans: list(o.plans, x => {
             const c = coordOf(x);
             return validCoord(c.lat, c.lon) ? { id: x.id, name: str(x.name, 80), ...c, date: str(x.date, 10), water: x.water === 'tatli' ? 'tatli' : 'tuzlu', technique: str(x.technique, 20), species: str(x.species, 80), score: num(x.score, 0), window: str(x.window, 40) } : null;

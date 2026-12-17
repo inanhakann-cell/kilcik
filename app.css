@@ -542,3 +542,21 @@ nav,#bar{box-shadow:none}
 main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .firtina,.firtina :is(h2,h3,p,small,b,span,div,a,label){color:var(--text)!important}
 .firtina .metrik,.firtina :is(.wchip){color:inherit}
+/* v99 yerlesim: sabit uyari/dugme icerigin ustune binmez */
+.durum-serit{position:static}
+.hizli-kayit{left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));min-height:48px;width:100%;border-radius:0;border:0;border-top:2px solid var(--ink);padding:0 16px;font-size:1rem;display:flex;align-items:center;justify-content:center;gap:8px}
+.hizli-kayit::before{content:"+";font-size:1.4rem;line-height:1}
+main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+#baslik{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bar{min-width:0}
+.view h1,.view h2{overflow-wrap:anywhere}
+.leaflet-bottom{bottom:6px!important}.leaflet-control-attribution{margin-bottom:8px!important;border-top:1px solid var(--line);padding-top:2px;font-size:.62rem}
+body.harita-acik .leaflet-bottom{bottom:72px!important}
+.lej-kat>summary{cursor:pointer;list-style:none;min-height:32px;display:flex;align-items:center;gap:6px}.lej-kat>summary::-webkit-details-marker{display:none}.lej-kat>summary::after{content:"▾";margin-left:auto}
+.lejantlar{max-width:min(250px,70vw);top:calc(64px + 54px)}
+select.sec-net,select{background:var(--field);color:var(--text);border:1.5px solid var(--line)}select option{background:var(--bg);color:var(--text)}
+.sablon{display:flex;flex-wrap:wrap;gap:6px}.item .row{flex:none;gap:6px}
+.yakit-ozet{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0}.yakit-ozet>div{border:1.5px solid var(--line);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column}.yakit-ozet small{color:var(--mute,var(--text));opacity:.8;font-size:.7rem}.yakit-ozet b{font-size:1.15rem;font-variant-numeric:tabular-nums}.yakit-ozet.yetersiz>div:nth-child(5) b{color:var(--bad)}.yakit-ozet.yeterli>div:nth-child(5) b{color:var(--ok)}
+.ay-lejant .months{max-width:140px}.lj{display:inline-block;width:12px;height:12px;border:1.5px solid var(--line);vertical-align:middle;border-radius:2px}.lj.on{background:var(--ok)}.lj.now{background:var(--warn)}
+.rozet-yerel,.rozet-ai{display:inline-block;padding:0 6px;border-radius:4px;font-size:.68rem;font-weight:700;border:1.5px solid var(--ok);color:var(--ok)}.rozet-ai{border-color:var(--warn);color:var(--warn)}
+.nasil{margin:8px 0}.nasil summary{cursor:pointer;font-weight:700;min-height:32px}.nasil ol{padding-left:20px;margin:6px 0}.acil{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}

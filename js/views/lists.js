@@ -35,14 +35,37 @@ export const spots = {
         root.innerHTML = `${mapTabs('noktalar')}<div class="row wrap top"><button class="btn primary" data-act="add">Haritadan ekle</button>
         <button class="btn" data-act="paste">Bağlantıdan ekle</button>
         <button class="btn" data-act="score">Fırsat taraması (7 gün)</button>
-        <button class="btn" data-act="gpx" ${app.state.spots.length ? '' : 'disabled'}>GPX indir</button>
+        <button class="btn ${app.state.spots.length ? 'primary' : ''}" data-act="gpx" ${app.state.spots.length ? '' : 'disabled'}>GPX indir</button>
+        <label class="btn">GPX içe aktar<input type="file" accept=".gpx,application/gpx+xml,text/xml" data-field="gpx" hidden></label>
         <button class="btn" data-act="samples">Biga–Bozcaada örnekleri</button></div>
         <div id="scan">${scanHtml()}</div>
         ${app.state.spots.map(s => `<section class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill mute" id="sc-${s.id}">${s.water === 'tatli' ? 'Tatlı su' : 'Deniz'}</span></div>
             <p class="mono">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</p>${s.note ? `<p>${esc(s.note)}</p>` : ''}${nearLine(s.lat, s.lon)}${islandWarning(s.lat, s.lon)}${ulasimSatiri(s.lat, s.lon)}${dipLine(s.lat, s.lon)}
             <div class="row wrap"><button class="btn primary" data-act="plan" data-v="${s.id}">Planla</button><button class="btn" data-act="show" data-v="${s.id}">Haritada</button>
             <a class="btn" href="${mapsUrl(s.lat, s.lon)}" target="_blank" rel="noopener">Yol tarifi</a>${guide.button(s.lat, s.lon, s.name)}<button class="btn" data-act="edit" data-v="${s.id}">Düzenle</button><button class="btn danger" data-act="del" data-v="${s.id}">Sil</button>${extras.shareButton(s.lat, s.lon, s.name)}</div>${extras.floorChips(s.lat, s.lon)}</section>`).join('')
-        || empty('Henüz kayıtlı noktanız yok. Haritadan bir nokta seçip kaydedin.')}`;
+        || `${empty('Henüz kayıtlı noktanız yok.')}<div class="row wrap"><button class="btn primary" data-act="add">Haritadan nokta ekle</button><button class="btn" data-act="samples">Biga–Bozcaada örneklerini yükle</button></div>`}`;
+    },
+    async change(field, input, root) {
+        const file = input.files?.[0];
+        if (field !== 'gpx' || !file) return;
+        if (file.size > 5e6) return toast('GPX dosyası çok büyük (en fazla 5 MB).', 'bad');
+        const doc = new DOMParser().parseFromString(await file.text(), 'text/xml');
+        const have = new Set(app.state.spots.map(s => `${s.lat.toFixed(4)},${s.lon.toFixed(4)}`));
+        let n = 0;
+        for (const w of [...doc.querySelectorAll('wpt')].slice(0, 500)) {
+            const lat = Number(w.getAttribute('lat')), lon = Number(w.getAttribute('lon'));
+            if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+            const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+            if (have.has(key)) continue;
+            have.add(key);
+            app.state.spots.push({ id: uid('spot'), name: (w.querySelector('name')?.textContent || 'GPX noktası').trim().slice(0, 80), lat, lon, water: 'tuzlu', note: (w.querySelector('desc')?.textContent || '').trim().slice(0, 200) });
+            n++;
+        }
+        input.value = '';
+        if (!n) return toast('GPX içinde yeni nokta bulunamadı.', 'bad');
+        await persist();
+        toast(`${n} nokta eklendi.`, 'ok');
+        spots.render(root);
     },
     actions: {
         add: () => app.go('harita'),
@@ -126,20 +149,50 @@ export const plans = {
 
 // ---- Takim cantasi ----
 const KINDS = ['Kamış', 'Makine', 'Misina', 'Sahte / yem', 'Takım', 'Diğer'];
+const SABLON = [
+    { ad: 'Kıyı spin (levrek, lüfer)', items: [['Kamış', '2.70 m MH spin kamış', '14-42 g'], ['Makine', '4000 spin makine', '0.16 örgü'], ['Misina', '0.16 örgü + 0.30 FC lider', '14 lb FC'], ['Sahte / yem', 'Rapala tipi 11 cm suspending', '']] },
+    { ad: 'Hafif LRF (iskorpit, sarpa)', items: [['Kamış', '2.10 m UL LRF kamış', '1-7 g'], ['Makine', '2000 makine', '0.8 örgü'], ['Misina', '0.8 örgü + 0.20 FC lider', '6 lb FC'], ['Sahte / yem', 'Jighead 2-4 g + 5 cm silikon', '']] },
+    { ad: 'Tekne jig / kayık', items: [['Kamış', '1.95 m 60-150 g jig kamışı', '60-150 g'], ['Makine', '5000 makine', '0.40 PE'], ['Misina', '1.0 PE + 0.40 FC lider', '25 lb FC'], ['Sahte / yem', 'Metal jig 40-80 g', '']] }
+];
+const sec = (t, k) => (t?.[k] ? esc(t[k]) : '');
+let duzen = null;
+const ekKart = t => [t.leader ? `lider ${esc(t.leader)}` : '', t.weight ? `kurşun/jighead ${esc(t.weight)}` : '', t.spooled ? `sarım ${esc(t.spooled)}` : '', t.target ? `hedef: ${esc(t.target)}` : ''].filter(Boolean).join(' · ');
 export const tackle = {
     render(root) {
-        root.innerHTML = `<form class="card" data-form="tackle"><h2>Çantaya ekle</h2><div class="grid2">
-            <label>Tür<select name="kind">${options(KINDS.map(k => [k, k]), 'Kamış')}</select></label>
-            <label>Ad<input name="name" required maxlength="100" placeholder="2.70 m MH spin kamış"></label></div>
-            <label>Ayrıntı<input name="detail" maxlength="300" placeholder="14-42 g, 4000 makine, 0.16 örgü, 14 lb FC"></label>
-            <button class="btn primary">Ekle</button><p class="mute">“Takım” türündekiler plan ekranında seçilebilir.</p></form>
-            ${KINDS.map(k => { const items = app.state.tackle.filter(t => t.kind === k); return items.length ? `<section class="card"><h2>${k}</h2>${items.map(t => `<div class="item"><div><b>${esc(t.name)}</b><small>${esc(t.detail)}</small></div><button class="btn danger" data-act="del" data-v="${t.id}">Sil</button></div>`).join('')}</section>` : ''; }).join('')}`;
+        const t = duzen ? app.state.tackle.find(x => x.id === duzen) : null;
+        root.innerHTML = `<section class="card"><h2>Hazır takım</h2><p class="mute">Tek dokunuşla çantaya 4 parça ekler; sonra düzenleyin.</p><div class="secici sablon">${SABLON.map((x, i) => `<button type="button" class="chip" data-act="sablon" data-v="${i}">${esc(x.ad)}</button>`).join('')}</div></section>
+            <form class="card" data-form="tackle"><h2>${t ? 'Düzenle' : 'Çantaya ekle'}</h2><div class="grid2">
+            <label>Tür<select name="kind" class="sec-net">${options(KINDS.map(k => [k, k]), t?.kind || 'Kamış')}</select></label>
+            <label>Ad<input name="name" required maxlength="100" placeholder="2.70 m MH spin kamış" value="${sec(t, 'name')}"></label></div>
+            <label>Ayrıntı<input name="detail" maxlength="300" placeholder="14-42 g, 4000 makine, 0.16 örgü, 14 lb FC" value="${sec(t, 'detail')}"></label>
+            <div class="grid2"><label>Lider / FC kalınlığı<input name="leader" maxlength="30" placeholder="0.30 mm / 14 lb" value="${sec(t, 'leader')}"></label>
+            <label>Kurşun / jighead (g)<input name="weight" maxlength="30" placeholder="3 g" value="${sec(t, 'weight')}"></label>
+            <label>Misina sarım tarihi<input type="date" name="spooled" value="${sec(t, 'spooled')}"></label>
+            <label>Hedef av / takım notu<input name="target" maxlength="120" placeholder="levrek, iskele" value="${sec(t, 'target')}"></label></div>
+            <div class="row"><button class="btn primary">${t ? 'Kaydet' : 'Ekle'}</button>${t ? '<button type="button" class="btn" data-act="vazgec">Vazgeç</button>' : ''}</div><p class="mute">“Takım” türündekiler plan ekranında seçilebilir.</p></form>
+            ${app.state.tackle.length ? '' : '<section class="card"><p class="mute">Çanta boş. Yukarıdan hazır bir takım seçin ya da kendi parçanızı ekleyin.</p></section>'}
+            ${KINDS.map(k => { const items = app.state.tackle.filter(x => x.kind === k); return items.length ? `<section class="card"><h2>${k} <small class="mute">(${items.length})</small></h2>${items.map(x => `<div class="item"><div><b>${esc(x.name)}</b><small>${esc(x.detail)}</small>${ekKart(x) ? `<small>${ekKart(x)}</small>` : ''}</div><div class="row"><button class="btn" data-act="duzen" data-v="${x.id}">Düzenle</button><button class="btn danger" data-act="del" data-v="${x.id}">Sil</button></div></div>`).join('')}</section>` : ''; }).join('')}`;
     },
-    actions: { del: (v, root) => confirmDelete('tackle', v, () => tackle.render(root)) },
+    actions: {
+        del: (v, root) => confirmDelete('tackle', v, () => tackle.render(root)),
+        duzen: (v, root) => { duzen = v; tackle.render(root); root.scrollIntoView(); },
+        vazgec: (v, root) => { duzen = null; tackle.render(root); },
+        sablon: async (v, root) => {
+            const x = SABLON[Number(v)];
+            if (!x) return;
+            for (const [kind, name, detail] of x.items) app.state.tackle.push({ id: uid('tk'), kind, name, detail, leader: '', weight: '', spooled: '', target: '' });
+            await persist();
+            toast(`${x.ad}: 4 parça eklendi.`, 'ok');
+            tackle.render(root);
+        }
+    },
     async submit(form, root) {
         const name = form.elements.name.value.trim();
         if (!name) return;
-        app.state.tackle.push({ id: uid('tk'), kind: form.elements.kind.value, name, detail: form.elements.detail.value.trim() });
+        const veri = { kind: form.elements.kind.value, name, detail: form.elements.detail.value.trim(), leader: form.elements.leader.value.trim(), weight: form.elements.weight.value.trim(), spooled: form.elements.spooled.value, target: form.elements.target.value.trim() };
+        const eski = duzen ? app.state.tackle.find(x => x.id === duzen) : null;
+        if (eski) Object.assign(eski, veri); else app.state.tackle.push({ id: uid('tk'), ...veri });
+        duzen = null;
         await persist();
         tackle.render(root);
     }
@@ -150,6 +203,7 @@ export const settings = {
     render(root) {
         const s = app.state.settings;
         root.innerHTML = `<form class="card" data-form="settings"><h2>Güvenlik sınırları (kıyı)</h2><div class="grid2">
+            <label>Rüzgar birimi<select name="birim"><option value="km"${C.knotMu() ? '' : ' selected'}>km/sa</option><option value="kn"${C.knotMu() ? ' selected' : ''}>knot (kn)</option></select></label>
             <label>En yüksek rüzgar (km/saat)<input type="number" name="wind" min="15" max="63" step="1" value="${Math.round(s.wind * 1.852)}"></label>
             <label>En yüksek dalga (m)<input type="number" name="wave" min="0.3" max="2.5" step="0.05" value="${s.wave}"></label>
             <label>Bildirim için en düşük puan<input type="number" name="alertScore" min="40" max="100" step="1" value="${s.alertScore}"></label></div>
@@ -163,7 +217,7 @@ export const settings = {
             <div class="row wrap"><button class="btn" data-act="export">Yedek indir</button><label class="btn">Yedek yükle<input type="file" accept=".json,application/json" data-field="import" hidden></label></div></section>
             <section class="card"><h2>Bilgi</h2><p><a href="${LEGAL_URL}" target="_blank" rel="noopener">Amatör avcılık tebliği (boy limitleri ve yasaklar)</a></p>
             <p>Acil durum: <a href="tel:112">112</a> · Sahil Güvenlik <a href="tel:158">158</a></p>
-            <button class="btn danger" data-act="sos">Konumumu yakınlarıma gönder</button>
+            <div class="row wrap acil"><a class="btn danger" href="tel:112">112 Acil</a><a class="btn danger" href="tel:158">Sahil Güvenlik 158</a><button class="btn danger" data-act="sos">Konumumu yakınlarıma gönder</button></div>
             <p class="mute">Veri: Open-Meteo, MET Norway (yedek hava, CC BY 4.0), iNaturalist, RainViewer, Esri, OpenStreetMap, OpenSeaMap. Tahminler hatalı olabilir; denize ve kayalığa çıkmadan kendi gözlemini yap.</p><p class="mute">© 2026 KILÇIK. Tüm hakları saklıdır. İzinsiz kopyalanamaz ve dağıtılamaz.</p></section>`;
         extras.keepData().then(extras.dataState).then(t => { const e = root.querySelector('#veri-durum'); if (e) e.textContent = t; });
         getAi().then(ai => {
@@ -194,6 +248,7 @@ export const settings = {
             return toast('Yapay zekâ ayarı kaydedildi.', 'ok');
         }
         app.state.settings = C.sanitizeState({ settings: { wind: Number(f.wind.value) / 1.852, wave: f.wave.value, alerts: f.alerts.checked, alertScore: f.alertScore.value } }).settings;
+        try { localStorage.setItem('ruzgar-birim', f.birim.value === 'kn' ? 'kn' : 'km'); } catch { /* yok */ }
         await persist();
         if (app.state.settings.alerts) {
             if (!(await askPermission())) toast('Sistem bildirimi izni yok; uyarılar yalnızca uygulama içinde görünür.', 'bad');

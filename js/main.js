@@ -143,7 +143,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
     const field = e.target.dataset?.field;
-    if (field) VIEWS[current].change?.(field, field === 'import' ? e.target : e.target.value, root());
+    if (field) VIEWS[current].change?.(field, ['import', 'gpx'].includes(field) ? e.target : e.target.value, root());
 });
 document.addEventListener('submit', e => {
     e.preventDefault();

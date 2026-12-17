@@ -29,9 +29,9 @@ export function siperlik(dir, bearing, kt) {
     const rel = windToShore(dir, bearing);
     if (!rel || !isNum(kt)) return { tur: null, yazi: 'Mera yönü bilinmiyor.' };
     if (kt < 4) return { tur: 'siperli', yazi: 'Rüzgar çok hafif.' };
-    if (rel === 'karşıdan') return { tur: 'acik', yazi: `${windName(dir)} rüzgarı açık denizden vuruyor: dalga ve savrulma artar.` };
-    if (rel === 'arkadan') return { tur: 'siperli', yazi: `${windName(dir)} rüzgarı karadan esiyor: kıyıda siperli, ama botta açığa sürüklenme riski.` };
-    return { tur: 'yan', yazi: `${windName(dir)} rüzgarı kıyıya paralel: burun arkası kısmen siperli olabilir.` };
+    if (rel === 'karşıdan') return { tur: 'acik', yazi: `${windName(dir)} rüzgarı denizden vuruyor (onshore): dalga ve savrulma artar.` };
+    if (rel === 'arkadan') return { tur: 'siperli', yazi: `${windName(dir)} rüzgarı karadan esiyor (offshore): kıyıda siperli, ama botta açığa sürüklenme riski.` };
+    return { tur: 'yan', yazi: `${windName(dir)} rüzgarı yandan esiyor: burun arkası kısmen siperli olabilir.` };
 }
 
 /**
@@ -74,7 +74,7 @@ export function yakit(g) {
     const durum = kalan < 0 ? 'yetersiz' : kalan < temel * 0.1 ? 'sinirda' : 'yeterli';
     const f = x => x.toFixed(1).replace('.', ',');
     return {
-        gerekli, temel, kalan, menzil, pay, durum,
+        gerekli, temel, kalan, menzil, pay, durum, seyir, bekle, payL: gerekli - temel, sureSa: hiz > 0 ? 2 * menzil / hiz + av : 0,
         yazi: `${f(temel)} L gerekir, %${pay} paylı ${f(gerekli)} L. Depoda ${f(depo)} L: ${kalan >= 0 ? `${f(kalan)} L artar` : `${f(-kalan)} L eksik`}. Payla güvenli uzaklık yaklaşık ${f(menzil)} km.`
     };
 }

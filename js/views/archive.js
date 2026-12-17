@@ -86,7 +86,7 @@ function list() {
     if (!shown.length) {
         const why = tab === 'benim' ? (app.state.catches.some(c => !c.blank) ? 'Bu seçime uyan av yok.' : 'Henüz av kaydınız yok. Günlük ekranından “Balık tuttum” ile ekleyin.')
             : loading ? 'Yükleniyor…' : !shared ? 'Paylaşımlar alınamadı. İnternet bağlantısını kontrol edin.' : 'Bu bölgede bu seçime uyan paylaşım yok.';
-        return `<p class="mute">${why}</p>`;
+        return `<p class="mute">${why}</p>${tab === 'benim' && !app.state.catches.some(c => !c.blank) ? '<button type="button" class="btn primary" data-nav="gunluk">İlk avını kaydet</button>' : ''}`;
     }
     let month = '';
     return shown.slice(0, 100).map((r, n) => {

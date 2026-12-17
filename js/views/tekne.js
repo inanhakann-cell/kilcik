@@ -20,6 +20,7 @@ import { yakit, donusPenceresi, siperlik, seritHtml, cetvelHtml, denizHali, saat
 import { ruleFor, inClosedSeason } from '../legal.js';
 import { denizOf } from '../species.js';
 import * as guide from '../guide.js';
+import * as C from '../core.js';
 
 let area = null, radius = 6, ham = null, mesgul = '', bot = null, botAlan = null, harita = null, kosul = null, kosulSoz = null, hedef = 'hepsi', secili = null;
 const taramalar = new Map();          // alan+yaricap -> tarama (oturum boyunca)
@@ -28,7 +29,7 @@ const KARAR = { uygun: ['Çıkılır', 'ok'], dikkat: ['Dikkatli olun', 'warn'],
 const SEV = { 'yüksek': 'ok', orta: 'warn', 'düşük': 'mute' };
 const EGRI = [[10, '#9be7ff'], [20, '#62d3f5'], [30, '#38bdf8'], [50, '#2b9bd8'], [75, '#1d7fc4'], [100, '#1b5fa8'], [150, '#5b4bc4'], [200, '#7c3aed']];
 const saat = t => (t ? t.slice(11, 16) : '');
-const kmh = kt => (Number.isFinite(kt) ? `${Math.round(kt * 1.852)} km/sa` : '--');
+const kmh = kt => (Number.isFinite(kt) ? C.hizYazi(kt) : '--');
 const virgul = v => String(v).replace('.', ',');
 const uzak = m => (m >= 1000 ? `${virgul((m / 1000).toFixed(1))} km` : `${Math.round(m / 10) * 10} m`);
 const bugun = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -85,6 +86,7 @@ function donusKart() {
 }
 
 /** Yakit + emniyet payi simulatoru; degerler cihazda saklanir. */
+const L = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
 function yakitKart() {
     const g = oku('tekne-yakit', YAKIT0), y = yakit(g);
     const alan = (ad, yazi, kucuk) => `<label>${yazi}<input type="number" inputmode="decimal" name="${ad}" min="0" step="any" value="${g[ad]}"${kucuk ? ` aria-label="${kucuk}"` : ''}></label>`;
@@ -92,6 +94,7 @@ function yakitKart() {
         <div class="yakit-izgara">${alan('mesafe', 'Uzaklık (km)')}${alan('hiz', 'Hız (km/sa)')}${alan('tuketim', 'Tüketim (L/sa)')}${alan('avSaat', 'Av süresi (sa)')}${alan('depo', 'Depo (L)')}
         <label>Pay<select name="pay">${[20, 30, 40, 50].map(p => `<option value="${p}"${p === Number(g.pay) ? ' selected' : ''}>%${p}</option>`).join('')}</select></label></div>
         <button type="button" class="btn" data-act="yakit">Hesapla</button>
+        ${y.durum === 'eksik' ? '' : `<div class="yakit-ozet ${y.durum}"><div><small>Gidiş-dönüş yakıt</small><b>${L(y.seyir)} L</b></div><div><small>Av / rölanti</small><b>${L(y.bekle)} L</b></div><div><small>Emniyet payı (%${y.pay})</small><b>${L(y.payL)} L</b></div><div><small>Toplam gerekli</small><b>${L(y.gerekli)} L</b></div><div><small>Tahmini kalan</small><b>${L(y.kalan)} L</b></div><div><small>Güvenli menzil</small><b>${L(y.menzil)} km</b></div></div>`}
         <p class="${y.durum === 'yetersiz' ? 'bad' : y.durum === 'sinirda' ? 'warn' : y.durum === 'eksik' ? 'mute' : 'ok'}"><b>${{ yeterli: 'Yeterli', sinirda: 'Sınırda', yetersiz: 'Yetersiz: dönün ya da yakıt alın', eksik: 'Eksik bilgi' }[y.durum]}</b> ${esc(y.yazi)}</p>
         <p class="mute">Varsayılanlar örnektir; kendi botunuzun gerçek tüketimine göre girin. Av sırasında motor rölantide sayılır.</p></section>`;
 }

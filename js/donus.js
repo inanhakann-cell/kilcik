@@ -43,7 +43,7 @@ export function setup() {
     return `<h3>Dönmezsem haber ver</h3>
         <label>Adım (yakınıma böyle yazılır)<input name="donusad" maxlength="30" autocomplete="name" value="${esc(pair.name || '')}"></label>
         <label>Yakınımın kodu<input name="donuskod" maxlength="14" autocapitalize="characters" autocomplete="off" value="${pair.code ? pretty(pair.code) : ''}" placeholder="ABCDE-FGHJK"></label>
-        <button type="button" class="btn primary big" data-act="donuskur">Dönmezsem haber ver</button>
+        <button type="button" class="btn primary big" data-act="donuskur">Dönmezsem haber ver</button><p class="acil"><a class="btn danger" href="tel:112">112 Acil</a> <a class="btn danger" href="tel:158">Sahil Güvenlik 158</a></p><details class="nasil"><summary>Nasıl çalışır?</summary><ol><li>Yakınınız “Kod oluştur” der; ekranda <b>ABCDE-FGHJK</b> gibi bir kod çıkar.</li><li>Giden kişi bu kodu “Yakınımın kodu” kutusuna yazar, dönüş saatini seçer.</li><li>Dönüş saatinden 30–40 dakika sonra “Döndüm” denmediyse yakınınızın telefonuna bildirim gider.</li><li>Denizde internet/şebeke yoksa bildirim gitmez; telefon uygulamayı açık tutsa da sunucu yalnızca sizden haber gelmemesine bakar. Bu yüzden acil durumda önce arayın.</li></ol></details>
         <p class="mute">Kodu yakınınız kendi telefonunda KILÇIK → ☰ Menü → “Yakınım için uyarı al” bölümünden alır. Dönüş saatinden 30–40 dakika sonra hâlâ “Döndüm” demediyseniz ona bildirim gider. Sunucu; adınızı, şu anki konumunuzu ve saati dönene kadar (en fazla bir gün) saklar. Bildirim gecikebilir veya ulaşmayabilir; tek güvenceniz olmasın.</p>`;
 }
 
@@ -102,7 +102,7 @@ export function followCard() {
     if (!push.offered()) return '';
     const mine = read(FOLLOW);
     return `<section class="card" id="yakin"><h2>Yakınım için uyarı al</h2>
-        <p>Balığa giden yakınınız dönüş saatinde “Döndüm” demezse telefonunuza bildirim gelir.</p>
+        <p>Balığa giden yakınınız dönüş saatinde “Döndüm” demezse telefonunuza bildirim gelir.</p><details class="nasil"><summary>Nasıl çalışır?</summary><ol><li>Yakınınız “Kod oluştur” der; ekranda <b>ABCDE-FGHJK</b> gibi bir kod çıkar.</li><li>Giden kişi bu kodu “Yakınımın kodu” kutusuna yazar, dönüş saatini seçer.</li><li>Dönüş saatinden 30–40 dakika sonra “Döndüm” denmediyse yakınınızın telefonuna bildirim gider.</li><li>Denizde internet/şebeke yoksa bildirim gitmez; telefon uygulamayı açık tutsa da sunucu yalnızca sizden haber gelmemesine bakar. Bu yüzden acil durumda önce arayın.</li></ol></details>
         ${mine ? `<p>Kodunuz</p><p class="kod">${pretty(mine.code)}</p><p class="mute">Bu kodu yalnızca takip edeceğiniz kişiye verin. Bildirimlerin sesi açık olsun.</p>
         <div class="row wrap"><button type="button" class="btn primary" data-act="yakingonder">Kodu gönder</button><button type="button" class="btn" data-act="yakinsil">Uyarı almayı bırak</button></div>`
         : `<button type="button" class="btn big" data-act="yakinal">Kod oluştur</button><p class="mute">Bildirim izni istenir (iPhone’da uygulama ana ekrana ekli olmalı). Sunucu yalnızca bildirim adresinizi saklar.</p>`}</section>`;

@@ -173,7 +173,7 @@ function drawMarks() {
 
 // Meranin olculen dibi (kiyi gozlemi / EMODnet tortu ve habitat haritasi) ve derinligi (EMODnet Bathymetry).
 const KIND = { pier: 'İskele', breakwater: 'Mendirek', groyne: 'Mahmuz', cape: 'Burun', fishing: 'Olta yeri' };
-const count = (n = 0, word = 'mera') => { const el = $('#harita-sayi'); if (el) el.textContent = n ? `${n.toLocaleString('tr-TR')} ${word}` : 'Simgeler kapalı'; };
+const count = (n = 0, word = 'mera') => { const el = $('#harita-sayi'); if (el) el.textContent = n ? `${n.toLocaleString('tr-TR')} ${word} · ekranda` : 'Simgeler kapalı'; };
 let summary = null;
 /** Uzak bakista butun kiyinin kumeleri (uygulamayla gelen ozet); dokununca yaklasir. */
 async function drawClusters() {
@@ -191,7 +191,7 @@ async function drawClusters() {
     pins.clearLayers();
     for (const v of box.values()) {
         const at = [v.a / v.n, v.o / v.n], d = v.n < 10 ? 30 : v.n < 60 ? 36 : v.n < 250 ? 42 : 48;
-        window.L.marker(at, { title: `${v.n} mera`, alt: `${v.n} mera`, icon: window.L.divIcon({ className: 'kume', iconSize: [d, d], html: `<b>${v.n > 999 ? `${(v.n / 1000).toFixed(1).replace('.', ',')}b` : v.n}</b>` }) })
+        window.L.marker(at, { title: `Bu kümede ${v.n} mera`, alt: `Bu kümede ${v.n} mera`, icon: window.L.divIcon({ className: 'kume', iconSize: [d, d], html: `<b>${v.n > 999 ? `${(v.n / 1000).toFixed(1).replace('.', ',')}b` : v.n}</b>` }) })
             .on('click', () => map.flyTo(at, Math.min(11, z + 2.5), { duration: 0.7 })).addTo(pins);
     }
     count(total, 'mera');

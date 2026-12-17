@@ -10,6 +10,17 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 99, date: '17.12.2026', title: 'Düzen, çanta ve yakıt özeti',
+        items: [
+            'Av kaydet düğmesi artık alt çubuğun üstünde sabit bir şerit; içeriğin üstüne binmez. Karar şeridi kaydırmayla sıkışmaz, harita atıfı ve dip türü kutusu (katlanır) düzenlendi.',
+            'Takım çantası: hazır 3 takım (kıyı spin, hafif LRF, tekne jig), parçaları düzenleme/silme; lider kalınlığı, kurşun gramajı, misina sarım tarihi ve hedef av alanları.',
+            'Tekne: yakıt özeti kartı (gidiş-dönüş, av/rölanti, emniyet payı, toplam, kalan, güvenli menzil).',
+            'Ayarlar: rüzgar birimi km/sa veya knot. Rüzgar yönü karadan (offshore), denizden (onshore) ya da yandan diye yazılır.',
+            'Tür rehberi: ay şeridi açıklaması, her türe takım ve ipucu. Noktalarım: GPX içe aktarma ve boşken net adımlar. Av arşivi boşken “İlk avını kaydet”.',
+            'Yakınım için uyarı: nasıl çalıştığı adım adım, 112 ve 158 yan yana. Kılçık: hangi soru çevrimdışı, hangisi yapay zekâ (AI) rozetle belli.'
+        ]
+    },
+    {
         v: 98, date: '17.12.2026', title: 'Saha görünümü: Gündüz Harita / Gece Avı',
         items: [
             'Yeni düz, yüksek kontrastlı görünüm. Üst çubuktaki yarım daire düğmesiyle Gündüz Harita (güneş altında) ile Gece Avı (göz yormayan koyu) arasında tek dokunuşla geçin. Hiç seçmediyseniz saate göre kendisi seçer.',
