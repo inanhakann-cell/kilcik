@@ -10,6 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 93, date: '17.12.2026', title: 'Plan 3 gün, Pro ekranı',
+        items: [
+            'Plan ve puan görünümü 3 güne indirildi: tahmin üç günden sonra güvenilir olmadığı için daha uzağı gösterilmiyor.',
+            'Menüde “KILÇIK Pro” ekranı var: ücretsiz ve Pro farkı açıkça yazılı. Şimdilik her şey herkese açık, ücretli satış henüz başlamadı.',
+            'Güvenlik uyarıları, yasal boy ve fırtına nöbeti her zaman ücretsiz kalır.'
+        ]
+    },
+    {
         v: 92, date: '17.12.2026', title: 'Gizlilik politikası ve daha sağlam bağlantı',
         items: [
             'Gizlilik politikası eklendi: menüden ve “Daha” ekranından açılır; hangi bilgi nerede tutulur kısaca anlatır.',

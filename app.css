@@ -479,3 +479,6 @@ body.dinlen :is(.deniz,.firtina,.suluk,.maskot),body.dinlen :is(.deniz,.firtina,
 .tk-no{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--field);flex:0 0 30px}
 .tk-ok span{display:block;color:#fbbf24;font-size:18px;text-shadow:0 0 3px #000}.tk-ipucu{font-weight:700}
 .velocity-overlay{position:absolute;z-index:1;pointer-events:none}
+
+/* v93 Pro tablosu */
+.pro-tablo{width:100%;border-collapse:collapse;font-size:.92rem}.pro-tablo th,.pro-tablo td{padding:.5rem .35rem;text-align:left;border-bottom:1px solid rgba(128,128,128,.25)}.pro-tablo th:not(:first-child),.pro-tablo td:not(:first-child){text-align:center;white-space:nowrap}

@@ -15,6 +15,7 @@ import { speciesActivity, ownEvidence, nearEvidence } from '../activity.js';
 import { seenNearby, islandWarning } from '../places.js';
 import * as extras from '../extras.js';
 import * as nobet from '../nobet.js';
+import * as pro from '../pro.js';
 import { app, $, esc, uid, show, wind, options, chips, toast, download, copy, locate, persist, mapsUrl, grade, pill, opened, fold, SAFETY, windPaint } from '../ui.js';
 
 let result = null;
@@ -47,7 +48,7 @@ export function render(root) {
         <div class="row"><button class="btn" data-act="here">Konumum</button><button class="btn" data-act="pickmap">Haritadan seç</button></div>
         ${app.state.spots.length ? `<h3>Kayıtlı meralarım</h3><div class="kayar">${app.state.spots.map(s => `<button type="button" class="chip${s.lat === d.lat && s.lon === d.lon ? ' on' : ''}" data-act="kayitli" data-v="${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>` : ''}</section>
     <section class="card"><h2>Ne zaman?</h2>
-        <div class="gunler" role="group" aria-label="Gün">${Array.from({ length: 14 }, (_, i) => { const t = todayIso(i); return `<button type="button" class="gun${t === d.date ? ' on' : ''}" data-act="gun" data-v="${t}" aria-pressed="${t === d.date}" aria-label="${dayLabel(i)}"><small>${i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : new Date(`${t}T12:00`).toLocaleDateString('tr-TR', { weekday: 'short' })}</small><b>${Number(t.slice(8))}</b></button>`; }).join('')}</div>
+        <div class="gunler" role="group" aria-label="Gün">${Array.from({ length: pro.planDays() }, (_, i) => { const t = todayIso(i); return `<button type="button" class="gun${t === d.date ? ' on' : ''}" data-act="gun" data-v="${t}" aria-pressed="${t === d.date}" aria-label="${dayLabel(i)}"><small>${i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : new Date(`${t}T12:00`).toLocaleDateString('tr-TR', { weekday: 'short' })}</small><b>${Number(t.slice(8))}</b></button>`; }).join('')}</div>
         <div><label>Hedef tür<select data-field="species">${options([['', 'Fark etmez'], ...targets.map(s => [s.ad, s.ad])], d.species)}</select></label></div></section>
     ${fold('takim', `Su ve teknik: ${d.water === 'tatli' ? 'tatlı su' : 'deniz kıyısı'}, ${esc(TECHNIQUES.find(t => t.id === d.technique)?.ad || '')}`, `${chips('water', [['tuzlu', 'Deniz kıyısı'], ['tatli', 'Tatlı su']], d.water)}<p class="mute">Teknik</p>${chips('technique', TECHNIQUES.map(t => [t.id, t.ad]), d.technique)}
         ${setups.length ? `<label>Kayıtlı takım<select data-field="setup">${options([['', '—'], ...setups.map(s => [s.id, s.name])], d.setup)}</select></label>` : ''}`, open)}
@@ -159,7 +160,7 @@ function renderResult(root) {
     result.text = C.commentary(plan, ctx, species);
     const [safeText, safeClass] = SAFETY[!status.ok ? 'unknown' : sel?.safety.level || 'unknown'];
     const technique = TECHNIQUES.find(t => t.id === d.technique);
-    const week = datesOf(pack).map(date => ({ date, p: date === d.date ? plan : planFor(pack, ctx, date) }));
+    const week = datesOf(pack).slice(0, pro.planDays()).map(date => ({ date, p: date === d.date ? plan : planFor(pack, ctx, date) }));
     const dayName = date => new Date(`${date}T12:00`).toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric' });
     const setup = app.state.tackle.find(t => t.id === d.setup);
 
@@ -177,7 +178,7 @@ function renderResult(root) {
         <p class="mute">Puan ${plan.score ?? '--'}/100 · ${esc(technique.ad)}${setup ? ` · ${esc(setup.name)}` : ''} · <span id="confidence">tahmin güveni ${plan.confidence}</span></p></section>
     ${ctx.salt ? nobet.card(pack, d.date, plan.windows[0]) : ''}
     <section class="card"><h2>Hangi balık, saat kaçta?</h2><div id="activity">${activityHtml(3)}</div></section>
-    <section class="card"><h2>14 gün</h2><div class="week">${week.map(({ date, p }) => `<button data-act="day" data-v="${date}" class="${date === d.date ? 'on' : ''}"><small>${esc(dayName(date))}</small><b class="${p.allUnsafe ? 'bad' : grade(p.score)[1]}">${p.allUnsafe ? '!' : p.score ?? '--'}</b></button>`).join('')}</div><p class="mute">! güvenli saat yok. İleri günlerin tahmin güveni düşer.</p></section>
+    <section class="card"><h2>${pro.planDays()} gün</h2><div class="week">${week.map(({ date, p }) => `<button data-act="day" data-v="${date}" class="${date === d.date ? 'on' : ''}"><small>${esc(dayName(date))}</small><b class="${p.allUnsafe ? 'bad' : grade(p.score)[1]}">${p.allUnsafe ? '!' : p.score ?? '--'}</b></button>`).join('')}</div><p class="mute">! güvenli saat yok. İleri günlerin tahmin güveni düşer.</p></section>
     ${fold('pencere', 'Atış saatleri ve yorum', `${plan.windows.map((w, n) => `<button class="window" data-act="hour" data-v="${w.peak.row.time}"><b>${n + 1}. ${span(w)}</b>${pill(w.score)}<small>${esc([...w.peak.factors].sort((a, b) => b.points / b.max - a.points / a.max).slice(0, 2).map(f => f.text).join(' · '))}</small></button>`).join('') || '<p>Bu gün için uygun pencere yok.</p>'}
         ${result.text.map(t => `<p>${esc(t)}</p>`).join('')}<p class="mute">Kural tabanlı otomatik yorumdur, yapay zekâ modeli değildir.</p>
         <div class="row wrap"><button class="btn" data-act="share">Metin paylaş</button><button class="btn" data-act="card">Görsel kart</button></div>`, open)}

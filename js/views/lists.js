@@ -12,6 +12,7 @@ import * as extras from '../extras.js';
 import { dipLine } from '../dip.js';
 import { app, $, esc, uid, options, toast, download, persist, mapsUrl, locate, copy, SAFETY, mapTabs } from '../ui.js';
 import { scanSpots, icsFile } from '../planner.js';
+import * as pro from '../pro.js';
 import { getAi, setAi } from '../ai.js';
 import { askPermission, check } from '../alerts.js';
 import { cachedPlaces, islandWarning, nearLine, ulasimSatiri } from '../places.js';
@@ -74,7 +75,7 @@ export const spots = {
                     list = near.length ? near.slice(0, 8) : [{ id: 'area', name: area.name, lat: area.lat, lon: area.lon, water: 'tuzlu' }];
                     source = `Kayıtlı noktanız olmadığı için “${area.name}” bölgesi tarandı.`;
                 }
-                const { found, failed } = await scanSpots(list, app.draft.technique, 7, (n, all) => { const b = $('#scan'); if (b) b.innerHTML = `<section class="card">Taranıyor ${n}/${all}…</section>`; });
+                const { found, failed } = await scanSpots(list, app.draft.technique, pro.planDays(), (n, all) => { const b = $('#scan'); if (b) b.innerHTML = `<section class="card">Taranıyor ${n}/${all}…</section>`; });
                 scan = { rows: found.slice(0, 12), failed, source };
             } catch (err) {
                 console.error(err);
