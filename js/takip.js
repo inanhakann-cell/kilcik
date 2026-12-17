@@ -18,14 +18,14 @@ export const on = (lat, lon) => read().some(x => x.k === key(lat, lon));
 export const list = read;
 export const forget = () => localStorage.removeItem(KEY);
 
-export async function follow({ lat, lon, name, bearing = null, technique, morning = false, level = 'cokiyi' }) {
+export async function follow({ lat, lon, name, bearing = null, technique, morning = false, remind = false, level = 'cokiyi' }) {
     if (!on(lat, lon) && read().length >= max()) return toast(`En fazla ${max()} mera izlenebilir. Önce birini kapatın.`, 'bad');
     const plus = max() > pro.FREE.alerts;   // Pro (veya zorlama kapaliyken herkes)
     try {
         // iPhone izni dokunustan hemen sonra sorulabildigi icin once abonelik alinir.
         const sub = await push.subscription();
-        await push.post('/mera', { sub: sub.toJSON(), area: { lat: Number(lat.toFixed(2)), lon: Number(lon.toFixed(2)), name, bearing }, technique, pro: plus, morning: plus && morning, level: plus ? level : 'cokiyi' });
-        write([...read().filter(x => x.k !== key(lat, lon)), { k: key(lat, lon), name, lat, lon, t: Date.now(), morning: plus && morning, level }]);
+        await push.post('/mera', { sub: sub.toJSON(), area: { lat: Number(lat.toFixed(2)), lon: Number(lon.toFixed(2)), name, bearing }, technique, pro: plus, morning: plus && morning, remind: plus && remind, level: plus ? level : 'cokiyi' });
+        write([...read().filter(x => x.k !== key(lat, lon)), { k: key(lat, lon), name, lat, lon, t: Date.now(), morning: plus && morning, remind: plus && remind, level }]);
         toast(morning && plus ? 'Her sabah 06:30’da özet, puan yükselince akşamdan haber vereceğim.' : 'Puanı yüksek olursa akşamdan haber vereceğim.', 'ok');
     } catch (err) { toast(`Açılamadı: ${err.message}`, 'bad'); }
 }

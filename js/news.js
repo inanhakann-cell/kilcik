@@ -10,6 +10,12 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 97, date: '17.12.2026', title: 'En iyi av saatinden 30 dakika önce hatırlatma',
+        items: [
+            'Pro: meranın bildirim kutusunda “En iyi av saatinden 30 dakika önce hatırlat”. Gün içinde balığa değer ve güvenli bir pencere varsa başlamasına yarım saat kala bildirim gelir; günde bir kez.'
+        ]
+    },
+    {
         v: 96, date: '17.12.2026', title: 'Bot modu, dönüş uyarısı, yakıt payı, Pro karşılaştırma',
         items: [
             'Bugün ekranında tek dokunuşla Kıyı / Bot modu: Bot modunda (3,6 m bot, 9,9 HP) rüzgar, hamle ve dalga sınırları çok daha sıkıdır; “Çıkılır / Dikkatli / Çıkılmaz” kararı ve uyarılar buna göre hesaplanır.',
