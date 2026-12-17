@@ -8,6 +8,8 @@ import { SPECIES, TECHNIQUES } from './species.js';
 
 export const FRESH_HOURS = 3;
 export const DEFAULT_LIMITS = { wind: 22, wave: 1.25 };
+// Bot modu: 3,60 m sisme bot, 9,9 HP. Kiyi modundan belirgin sekilde siki; rakamlar (dugum, m) tutucu varsayimdir.
+export const BOT_LIMITS = { wind: 12, windCare: 8, gustCare: 15, gustStop: 20, wave: 0.7, waveCare: 0.4, bot: true };
 
 export const num = (v, d = 1) => {
     if (v === null || v === undefined || v === '') return null;
@@ -77,20 +79,23 @@ export function shoreSafety(row, { limits = DEFAULT_LIMITS, bearing = null, salt
     const care = [];
     const onshore = windToShore(row.dir, bearing);
     if (isNum(row.code) && row.code >= 95) stop.push('Gök gürültülü fırtına: karbon kamış yıldırım çeker.');
+    const bot = limits.bot === true;
     if (row.wind > limits.wind) stop.push(`Rüzgar ${kmh(row.wind)} (sınır ${kmh(limits.wind)}).`);
-    if (row.gust >= 34) stop.push(`Fırtına hamlesi ${kmh(row.gust)}.`);
-    else if (row.gust >= 25) care.push(`Sert hamle ${kmh(row.gust)}.`);
+    else if (isNum(limits.windCare) && row.wind > limits.windCare) care.push(`Rüzgar ${kmh(row.wind)}: bot için dikkat.`);
+    if (row.gust >= (limits.gustStop ?? 34)) stop.push(`${bot ? 'Sert hamle' : 'Fırtına hamlesi'} ${kmh(row.gust)}.`);
+    else if (row.gust >= (limits.gustCare ?? 25)) care.push(`Sert hamle ${kmh(row.gust)}.`);
     if (salt) {
-        if (row.wave > limits.wave) stop.push(`Dalga ${row.wave} m: kayalık ve mendirekte sürüklenme riski.`);
-        else if (row.wave > limits.wave * 0.65) care.push(`Dalga ${row.wave} m: ıslak kayalara dikkat.`);
+        if (row.wave > limits.wave) stop.push(bot ? `Dalga ${row.wave} m: küçük bot için fazla.` : `Dalga ${row.wave} m: kayalık ve mendirekte sürüklenme riski.`);
+        else if (row.wave > (limits.waveCare ?? limits.wave * 0.65)) care.push(bot ? `Dalga ${row.wave} m: bot için dikkat.` : `Dalga ${row.wave} m: ıslak kayalara dikkat.`);
         if (isNum(row.period) && row.period >= 9 && row.wave > 0.6) care.push('Uzun periyotlu ölü dalga: beklenmedik büyük dalga gelebilir.');
         if (onshore === 'karşıdan' && row.wind >= 15) care.push('Sert rüzgar denizden karaya esiyor.');
+        if (bot && onshore === 'arkadan' && row.wind >= 8) care.push('Rüzgar karadan açığa esiyor: motor arızasında açığa sürüklenirsiniz.');
         if (row.waveEstimated) care.push('Dalga ölçümü yok, tahmin edildi.');
     }
     if (row.gustEstimated) care.push('Yedek hava kaynağı: hamle ve dalga tahmin edildi.');
     if (isNum(row.visibility) && row.visibility < 1000) care.push('Yoğun sis.');
     if (isNum(row.air) && row.air <= 1) care.push('Don/buzlanma riski.');
-    if (dark) care.push('Karanlık: ışık ve kaymaz ayakkabı.');
+    if (dark) care.push(bot ? 'Karanlık: seyir ışığı olmadan açılmayın.' : 'Karanlık: ışık ve kaymaz ayakkabı.');
     if (!isNum(row.code)) care.push('Yağış/fırtına verisi yok.');
     return { level: stop.length ? 'nogo' : care.length ? 'caution' : 'go', reasons: [...stop, ...care] };
 }

@@ -7,6 +7,7 @@
 import { simge } from '../simge.js';
 import * as ortak from '../ortak.js';
 import * as C from '../core.js';
+import * as pro from '../pro.js';
 import * as api from '../api.js';
 import { SPECIES, LEGAL_URL } from '../species.js';
 import * as extras from '../extras.js';
@@ -58,7 +59,9 @@ const bars = (title, rows) => (rows.length ? `<div><h3>${title}</h3>${rows.map((
 export function render(root, params = {}) {
     if (params.lat !== undefined) { place = { lat: params.lat, lon: params.lon, spot: params.spot || '' }; if (params.mode) { mode = params.mode; editing = null; tripAt = params.at || ''; } else mode ||= 'fish'; }
     const all = [...app.state.catches].sort((a, b) => b.at.localeCompare(a.at));
-    const cs = all.filter(c => !c.blank);
+    const shown = pro.recent(all);
+    const hidden = all.length - shown.length;
+    const cs = shown.filter(c => !c.blank);
     const learn = C.calibrate(all);
     const lures = app.state.tackle.filter(t => t.kind === 'Sahte / yem' || t.kind === 'Takım');
     const records = [...app.state.catches.filter(c => c.length || c.weight).reduce((m, c) => {
@@ -113,7 +116,7 @@ export function render(root, params = {}) {
         <p class="mute">Bir noktanın yakınında 5 veya daha fazla av kaydı olunca plan puanı saat alışkanlığınızı da hesaba katar.</p></section>` : ''}
     ${cs.length ? `<section class="card"><h2>Tahmin isabetini sına</h2><p>Her avınızın gününü gerçek geçmiş hava verisiyle yeniden puanlar ve av saatinizin o günün saatleri arasında kaçıncı sırada olduğuna bakar.</p><button class="btn primary" data-act="backtest">Avlarımla sına</button><p id="backtest" class="answer"></p></section>` : ''}
     ${learn.ready ? `<section class="card"><h2>Öğrenilen ağırlıklar</h2>${learn.effects.slice(0, 6).map(e => `<div class="item"><span>${esc(C.FACTOR_NAMES[e.key])}</span><b class="${e.weight > 1.05 ? 'ok' : e.weight < 0.95 ? 'warn' : 'mute'}">ağırlık ×${e.weight}</b></div>`).join('')}</section>` : ''}`, open) : ''}
-    ${all.filter(c => c.blank).map(c => `<section class="card"><div class="row between"><span class="mute">Av çıkmadı · ${esc(c.at.replace('T', ' '))}${c.spot ? ` · ${esc(c.spot)}` : ''}</span><button class="btn danger" data-act="del" data-v="${c.id}">Sil</button></div></section>`).join('')}
+    ${hidden > 0 ? `<section class="card"><p>Ücretsizde son ${shown.length} av görünür; ${hidden} kayıt daha saklı ve silinmedi. Pro ile hepsi görünür.</p><button type="button" class="btn" data-nav="pro">KILÇIK Pro</button></section>` : ''}${shown.filter(c => c.blank).map(c => `<section class="card"><div class="row between"><span class="mute">Av çıkmadı · ${esc(c.at.replace('T', ' '))}${c.spot ? ` · ${esc(c.spot)}` : ''}</span><button class="btn danger" data-act="del" data-v="${c.id}">Sil</button></div></section>`).join('')}
     ${records.length ? `<section class="card"><h2>Rekorlarım</h2>${records.map(([k, r]) => `<div class="item"><b>${esc(k)}</b><span>${[r.length ? `${r.length} cm` : '', r.weight ? `${r.weight} kg` : ''].filter(Boolean).join(' · ')}</span></div>`).join('')}</section>` : ''}
     ${cs.map(c => `<section class="card">${c.photo ? `<img class="photo" src="${c.photo}" alt="${esc(c.species)}">` : ''}
         <div class="row between"><h2>${esc(c.species)}${c.count > 1 ? ` ×${c.count}` : ''}</h2><span class="row"><button class="btn" data-act="card" data-v="${c.id}">Görsel</button><button class="btn" data-act="edit" data-v="${c.id}">Düzenle</button><button class="btn danger" data-act="del" data-v="${c.id}">Sil</button></span></div>

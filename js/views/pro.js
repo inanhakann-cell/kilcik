@@ -5,7 +5,9 @@
  * translate or use it for training. Respect the copyright notice. */
 // Pro ekrani: neyin ucretsiz, neyin Pro oldugunu acik soyler.
 import * as pro from '../pro.js';
-import { summarize, season, csv } from '../kisisel.js';
+import { summarize, season, csv, bySpot } from '../kisisel.js';
+import { scanSpots } from '../planner.js';
+import * as C from '../core.js';
 import { app, esc, download, toast } from '../ui.js';
 
 const BENEFITS = [
@@ -31,9 +33,24 @@ const ROWS = [
 ];
 
 let cost = null;
+let compare = null;
+
+const DAYS = n => new Date(Date.now() + n * 86400000).toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric' });
+function spotsCard() {
+    if (locked()) return teaser('Mera karşılaştırma');
+    const rows = bySpot(app.state.catches).slice(0, 8);
+    const hist = rows.length ? `<table class="pro-tablo"><thead><tr><th>Mera</th><th>Av günü</th><th>Balık çıkma</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.trips}</td><td><b>%${Math.round(r.rate * 100)}</b>${r.avg ? `<br><small>ort. ${r.avg} cm</small>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p>Meralara göre geçmiş için günlüğe mera adıyla av yazın.</p>';
+    const grid = compare === 'bekle' ? '<p>Taranıyor…</p>' : compare ? (compare.length ? `<table class="pro-tablo"><thead><tr><th>Mera</th>${[0, 1, 2].map(i => `<th>${DAYS(i)}</th>`).join('')}</tr></thead><tbody>${compare.map(r => `<tr><td>${esc(r.name)}</td>${r.days.map(d => `<td>${d === null ? '—' : `<b>${d}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="mute">En iyi pencerenin puanı. — : güvenli saat yok.</p>` : '<p>Tarama sonuç vermedi. Bağlantıyı kontrol edin.</p>') : '';
+    return `<section class="card"><h2>Meraları karşılaştır</h2><p>Kayıtlı meralarınızın önümüzdeki 3 günü yan yana.</p>${app.state.spots.length ? '<button type="button" class="btn" data-act="karsilastir">Şimdi karşılaştır</button>' : '<p class="mute">Önce birkaç mera kaydedin.</p>'}${grid}<h3>Geçmiş</h3>${hist}</section>`;
+}
+function previewCard() {
+    if (pro.ENFORCE) return '';
+    const on = pro.preview();
+    return `<section class="card"><h2>Önizleme (deneme)</h2><p class="mute">Satış açılmadan önce sınırların nasıl görüneceğini denemek içindir.</p><div class="grid2"><button type="button" class="btn${on === 'ucretsiz' ? ' primary' : ''}" data-act="onizle" data-v="ucretsiz">Ücretsiz gibi</button><button type="button" class="btn${on === 'pro' ? ' primary' : ''}" data-act="onizle" data-v="pro">Pro gibi</button></div>${on ? '<button type="button" class="btn" data-act="onizle" data-v="">Önizlemeyi kapat</button>' : ''}</section>`;
+}
 
 const pct = g => `%${Math.round(g.rate * 100)} (${g.hit}/${g.trips} av)`;
-const locked = () => pro.ENFORCE && !pro.isPro();
+const locked = pro.locked;
 const teaser = name => `<section class="card"><h2>${name}</h2><p>Bu bölüm Pro üyelere açık. Av günlüğünüzden hesaplanır, telefondan çıkmaz.</p></section>`;
 function report() {
     if (locked()) return teaser('Sezon raporu');
@@ -58,19 +75,35 @@ export async function render(root) {
     const local = cost || {};
     root.innerHTML = `<section class="card"><h2>${on ? 'Pro üyesiniz' : 'KILÇIK Pro'}</h2>
         <p>Pro, tahmini sizin avlarınıza göre kişiselleştirir ve planı 3 gün önceden saat saat verir. Güvenlik ve yasal uyarılar herkese ücretsiz kalır.</p>
-        ${pro.ENFORCE ? '' : '<p class="banner">Şimdilik tüm özellikler herkese açık. Satın alma henüz başlamadı.</p>'}</section>
+        ${pro.enforced() ? '' : '<p class="banner">Şimdilik tüm özellikler herkese açık. Satın alma henüz başlamadı.</p>'}${pro.preview() ? `<p class="banner">Önizleme: ${pro.preview() === 'pro' ? 'Pro' : 'Ücretsiz'} gibi görünüyorsunuz.</p>` : ''}</section>
         <section class="card"><h2>Pro ile neler var</h2><ul class="fayda">${BENEFITS.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></section>
-        ${personal()}${report()}
+        ${personal()}${report()}${spotsCard()}
         <section class="card"><table class="pro-tablo"><thead><tr><th></th><th>Ücretsiz</th><th>Pro</th></tr></thead><tbody>
         ${ROWS.map(([a, f, p]) => `<tr><td>${esc(a)}</td><td>${esc(f)}</td><td><b>${esc(p)}</b></td></tr>`).join('')}</tbody></table>
         <p class="mute">Konumunuz satılmaz; Pro'da da değişmez. Pro, ücretsiz katmandan hiçbir şeyi geri almaz.</p></section>
         ${on ? '' : `<section class="card"><div class="grid2">
             <button type="button" class="btn big" data-act="al" data-v="aylik">Aylık${local[pro.PRODUCTS.aylik] ? `<small>${esc(local[pro.PRODUCTS.aylik])}</small>` : ''}</button>
             <button type="button" class="btn primary big" data-act="al" data-v="yillik">Yıllık<small>${esc(local[pro.PRODUCTS.yillik] || 'daha avantajlı')}</small></button></div>
-            ${pro.supported() ? '' : '<p class="mute">Satın alma yalnız Play Store sürümünde açılır.</p>'}</section>`}`;
+            ${pro.supported() ? '' : '<p class="mute">Satın alma yalnız Play Store sürümünde açılır.</p>'}</section>`}
+        ${on ? '' : '<section class="card"><button type="button" class="btn" data-act="geri">Satın almamı geri yükle</button></section>'}
+        ${previewCard()}`;
     if (!cost) { cost = await pro.prices(); if (cost) render(root); }
 }
 
 export const actions = {
+    onizle: (v, root) => { pro.setPreview(v); render(root); },
+    geri: async (_, root) => { toast((await pro.refresh()) ? 'Pro bulundu ve açıldı.' : 'Bu hesapta aktif abonelik bulunamadı.', 'ok'); render(root); },
+    karsilastir: async (_, root) => {
+        compare = 'bekle'; render(root);
+        try {
+            const { found } = await scanSpots(app.state.spots.slice(0, 6), app.draft.technique, 3);
+            compare = app.state.spots.slice(0, 6).map(s => {
+                const mine = found.filter(f => f.spot.id === s.id);
+                const days = [0, 1, 2].map(i => { const iso = new Date(Date.now() + i * 86400000).toLocaleDateString('sv-SE'); const f = mine.find(x => x.date === iso); return f ? f.score : null; });
+                return { name: s.name, days };
+            });
+        } catch { compare = []; }
+        render(root);
+    },
     csv: () => (locked() ? toast('CSV dışa aktarma Pro üyelere açık.', 'bad') : app.state.catches.length ? download('kilcik-gunluk.csv', csv(app.state.catches), 'text/csv;charset=utf-8') : toast('Günlükte av yok.', 'bad')),
     al: v => pro.buy(pro.PRODUCTS[v]) };

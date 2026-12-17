@@ -7,12 +7,13 @@
 import * as C from './core.js';
 import * as api from './api.js';
 import { app } from './ui.js';
+import { limits as modeLimits } from './mod.js';
 
 export function contextFor({ lat, lon, water, technique, species = '' }, bearing) {
     const history = app.state.catches
         .filter(c => !c.blank && c.at && c.lat !== null && Math.hypot(c.lat - lat, (c.lon - lon) * 0.76) < 0.3)
         .map(c => Number(c.at.slice(11, 13)));
-    return { salt: water === 'tuzlu', technique, species, limits: app.state.settings, bearing, history, lat, lon, weights: C.calibrate(app.state.catches).weights };
+    return { salt: water === 'tuzlu', technique, species, limits: modeLimits(app.state.settings), bearing, history, lat, lon, weights: C.calibrate(app.state.catches).weights };
 }
 
 export const solunarFor = (pack, ctx, date) => C.solunar(window.SunCalc, C.toMs(`${date}T00:00`, pack.offset), ctx.lat, ctx.lon);

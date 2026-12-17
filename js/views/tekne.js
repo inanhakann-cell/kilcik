@@ -16,6 +16,7 @@ import { coastline, batikVerisi, restrictedAreas, nearRestricted, tekneVerisi } 
 import { kiyiyaGore } from '../nokta-olcu.js';
 import { kenarlar } from '../deniz.js';
 import * as T from '../tekne.js';
+import { yakit, donusPenceresi, siperlik } from '../saha.js';
 import { ruleFor, inClosedSeason } from '../legal.js';
 import { denizOf } from '../species.js';
 import * as guide from '../guide.js';
@@ -56,6 +57,37 @@ function meralar() {
 }
 
 // ---- Gorunum parcalari ----
+
+const oku = (k, v) => { try { return { ...v, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return v; } };
+const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* gizli mod */ } };
+const YAKIT0 = { mesafe: 5, hiz: 20, tuketim: 4, avSaat: 3, depo: 12, pay: 30 };
+
+/** Donus saatinde ruzgar sertlesmesi / yon degisimi ve meranin siperligi. */
+function donusKart() {
+    if (!bot?.rows) return '';
+    const { donus } = oku('tekne-donus', { donus: '17:00' });
+    const gun = bot.gunler[0].date;
+    const d = donusPenceresi(bot.rows, `${gun}T${donus}`);
+    const sat = bot.rows.find(r => r.time >= `${gun}T${donus.slice(0, 2)}:00`);
+    const sip = sat ? siperlik(sat.dir, bot.bearing, sat.wind) : null;
+    return `<section class="card tk-donus"><h3>Dönüş saati</h3>
+        <label>Dönüş <input type="time" name="donus" value="${esc(donus)}" data-field="donus" aria-label="Dönüş saati"></label>
+        ${d?.yazi.length ? d.yazi.map(y => `<p class="bad">${esc(y)}</p>`).join('') : '<p class="ok">Dönüş saatinde rüzgar sertleşmiyor, yön sabit.</p>'}
+        ${sip ? `<p class="${sip.tur === 'acik' ? 'warn' : 'mute'}">${esc(sip.yazi)}</p>` : ''}</section>`;
+}
+
+/** Yakit + emniyet payi simulatoru; degerler cihazda saklanir. */
+function yakitKart() {
+    const g = oku('tekne-yakit', YAKIT0), y = yakit(g);
+    const alan = (ad, yazi, kucuk) => `<label>${yazi}<input type="number" inputmode="decimal" name="${ad}" min="0" step="any" value="${g[ad]}"${kucuk ? ` aria-label="${kucuk}"` : ''}></label>`;
+    return `<section class="card tk-yakit"><h3>Yakıt ve emniyet payı</h3>
+        <div class="yakit-izgara">${alan('mesafe', 'Uzaklık (km)')}${alan('hiz', 'Hız (km/sa)')}${alan('tuketim', 'Tüketim (L/sa)')}${alan('avSaat', 'Av süresi (sa)')}${alan('depo', 'Depo (L)')}
+        <label>Pay<select name="pay">${[20, 30, 40, 50].map(p => `<option value="${p}"${p === Number(g.pay) ? ' selected' : ''}>%${p}</option>`).join('')}</select></label></div>
+        <button type="button" class="btn" data-act="yakit">Hesapla</button>
+        <p class="${y.durum === 'yetersiz' ? 'bad' : y.durum === 'sinirda' ? 'warn' : y.durum === 'eksik' ? 'mute' : 'ok'}"><b>${{ yeterli: 'Yeterli', sinirda: 'Sınırda', yetersiz: 'Yetersiz: dönün ya da yakıt alın', eksik: 'Eksik bilgi' }[y.durum]}</b> ${esc(y.yazi)}</p>
+        <p class="mute">Varsayılanlar örnektir; kendi botunuzun gerçek tüketimine göre girin. Av sırasında motor rölantide sayılır.</p></section>`;
+}
+
 function ozet() {
     if (!bot) return '<section class="card tk-ozet"><p class="mute">Hava ve dalga alınıyor…</p></section>';
     if (bot.error) return `<section class="card tk-ozet"><p class="bad">${esc(bot.error)}</p></section>`;
@@ -66,7 +98,7 @@ function ozet() {
     return `<section class="card tk-ozet"><div class="row between"><h2>Bugün bota: <span class="${cls}">${yazi}</span></h2></div>
         <p>${b.pencere ? `En iyi ${saat(b.pencere.from)}–${saat(b.pencere.to)} · ` : ''}rüzgar en çok ${kmh(k.ruzgar)}, hamle ${kmh(k.hamle)}, dalga ${dalga}${b.nedenler?.length && b.karar !== 'uygun' ? ` · <span class="bad">${esc(b.nedenler.join(', '))}</span>` : ''}</p>
         <p class="mute">${diger.map((g, i) => `${GUN[i + 1] || `${g.date.slice(8, 10)}.${g.date.slice(5, 7)}`}: <span class="${KARAR[g.karar][1]}">${KARAR[g.karar][0]}</span>${g.pencere ? ` ${saat(g.pencere.from)}–${saat(g.pencere.to)}` : ''}`).join(' · ')}${kos ? `<br>${esc(kos)}` : ''}</p>
-        <details><summary class="mute">Sınırlar ve güvenlik</summary><p class="mute">Küçük bot (5–7 m): rüzgar 20 km/sa üstü dikkat, 30 km/sa üstü çıkmayın; hamle 37/46 km/sa; dalga 0,6/1 m; gök gürültüsü ve sis çıkmayın. Can yeleği, telsiz/telefon, yedek yakıt. Acil: 112. Dip akıntısı ve dipteki sıcaklık ücretsiz kaynakta yok; yüzey değeri kullanılır.</p></details></section>`;
+        <details><summary class="mute">Sınırlar ve güvenlik</summary><p class="mute">Küçük bot (5–7 m): rüzgar 20 km/sa üstü dikkat, 30 km/sa üstü çıkmayın; hamle 37/46 km/sa; dalga 0,6/1 m; gök gürültüsü ve sis çıkmayın. Can yeleği, telsiz/telefon, yedek yakıt. Acil: 112. Dip akıntısı ve dipteki sıcaklık ücretsiz kaynakta yok; yüzey değeri kullanılır.</p></details></section>${donusKart()}${yakitKart()}`;
 }
 
 function hedefSecici() {
@@ -234,7 +266,8 @@ async function botYukle(root) {
         kosul = denizKosulu(pack);
         const from = bugun();
         const days = (pack.days || []).filter(d => d.date >= from).slice(0, 3);
-        bot = { gunler: days.map(d => ({ date: d.date, ...T.botGunu(pack.rows, d.date, { dogus: d.sunrise, batis: d.sunset }) })) };
+        const sh = await api.shoreInfo(area.lat, area.lon).catch(() => null);
+        bot = { rows: pack.rows, bearing: sh?.bearing ?? null, gunler: days.map(d => ({ date: d.date, ...T.botGunu(pack.rows, d.date, { dogus: d.sunrise, batis: d.sunset }) })) };
         if (!bot.gunler.length) bot = { error: 'Bu bölge için güncel hava verisi yok.' };
     } catch { bot = { error: 'Hava verisi alınamadı (bağlantı).' }; }
     tazele(root);
@@ -340,6 +373,11 @@ const kaydet = async (root, nokta, sor = true) => {
     tazele(root);
 };
 export const actions = {
+    yakit: (v, root) => {
+        const g = {};
+        for (const k of ['mesafe', 'hiz', 'tuketim', 'avSaat', 'depo', 'pay']) g[k] = Number(String(root.querySelector(`.tk-yakit [name=${k}]`)?.value).replace(',', '.'));
+        yaz('tekne-yakit', g); tazele(root);
+    },
     tara: (v, root) => tara(root, true),
     yaricap: (v, root) => { radius = Number(v); ham = null; ortala(); tara(root, false); },
     hedef: (v, root) => { hedef = v; secili = null; tazele(root); },
@@ -382,3 +420,8 @@ export const actions = {
         return kaydet(root, { lat: x.lat, lon: x.lon, name: x.ad || ad, tur: ad.split(' ')[0].toLocaleLowerCase('tr-TR'), note: [derin, yapi ? `puan ${x.p.puan}` : x.kaynak].filter(Boolean).join(' · ') });
     }
 };
+
+/** Dönüş saati degisince kaydedilir ve kart yenilenir. */
+export function change(field, value, root) {
+    if (field === 'donus' && /^\d\d:\d\d$/.test(value || '')) { yaz('tekne-donus', { donus: value }); tazele(root); }
+}

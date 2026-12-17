@@ -78,3 +78,20 @@ export function csv(catches) {
     const rows = catches.map(c => [c.at.replace('T', ' '), c.species, c.count, c.length, c.weight, c.spot, c.lure, c.blank ? 'evet' : '', c.note].map(cell).join(';'));
     return `\uFEFF${[head.map(cell).join(';'), ...rows].join('\r\n')}`;
 }
+
+/** Mera karsilastirma gecmisi: her merada av gunu, balik cikma orani, balik sayisi ve ortalama boy. */
+export function bySpot(catches) {
+    const m = new Map();
+    for (const c of catches) {
+        if (!c.at || !c.spot) continue;
+        const g = m.get(c.spot) || { name: c.spot, days: new Set(), hitDays: new Set(), fish: 0, lens: [] };
+        const day = c.at.slice(0, 10);
+        g.days.add(day);
+        if (!c.blank) { g.hitDays.add(day); g.fish += c.count || 1; if (c.length) g.lens.push(c.length); }
+        m.set(c.spot, g);
+    }
+    return [...m.values()].map(g => ({
+        name: g.name, trips: g.days.size, rate: g.hitDays.size / g.days.size, fish: g.fish,
+        avg: g.lens.length ? Math.round(g.lens.reduce((a, b) => a + b, 0) / g.lens.length) : null
+    })).sort((a, b) => b.rate - a.rate || b.trips - a.trips);
+}

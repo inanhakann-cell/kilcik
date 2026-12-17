@@ -5,6 +5,7 @@
  * translate or use it for training. Respect the copyright notice. */
 import { app, $, toast } from './ui.js';
 import { loadState, cacheGet } from './store.js';
+import * as avModu from './mod.js';
 import * as plan from './views/plan.js';
 import * as map from './views/map.js';
 import * as log from './views/log.js';
@@ -107,6 +108,8 @@ window.addEventListener('popstate', e => {
 
 document.addEventListener('click', e => {
     if (e.target.closest('#back')) return history.back();
+    const modBtn = e.target.closest('[data-mod]');
+    if (modBtn) { avModu.set(modBtn.dataset.mod); today.reset(); toast(modBtn.dataset.mod === 'bot' ? 'Bot modu: sıkı rüzgar ve dalga sınırları.' : 'Kıyı modu.'); return app.go(current); }
     const lead = e.target.closest('[data-guide]');
     if (lead) {
         const [lat, lon] = lead.dataset.guide.split(',').map(Number);

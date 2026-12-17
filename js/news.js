@@ -10,6 +10,18 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 96, date: '17.12.2026', title: 'Bot modu, dönüş uyarısı, yakıt payı, Pro karşılaştırma',
+        items: [
+            'Bugün ekranında tek dokunuşla Kıyı / Bot modu: Bot modunda (3,6 m bot, 9,9 HP) rüzgar, hamle ve dalga sınırları çok daha sıkıdır; “Çıkılır / Dikkatli / Çıkılmaz” kararı ve uyarılar buna göre hesaplanır.',
+            'Hava ekranında basınç yanında 3-6 saatlik değişim (hızlı düşüş / stabil / yükseliş) ve “Kıyı siperliği”: rüzgar açık denizden mi vuruyor, karadan mı esiyor.',
+            'Tekne ekranında “Dönüş saati”: dönüşte rüzgar sertleşiyor ya da yön değiştiriyor mu, ve “Yakıt ve emniyet payı” hesabı (%20-50 pay).',
+            'Pro ekranında “Meraları karşılaştır”: kayıtlı meralarınızın önümüzdeki 3 günü yan yana, altında meralara göre balık çıkma geçmişiniz.',
+            'Pro ekranında önizleme: ücretsiz ya da Pro gibi görünüp sınırları denemek için (satış açılana kadar).',
+            'Ücretsiz günlük son 30 avı gösterir; eski kayıtlar silinmez, Pro’da hepsi görünür.',
+            'Bazı ekranlarda yana taşan süslemeler sayfayı kaydırmasın diye düzeltme yapıldı.'
+        ]
+    },
+    {
         v: 95, date: '17.12.2026', title: 'Pro: sabah özeti, eşik seçimi, sezon raporu',
         items: [
             'Sabah özeti: izlediğiniz meranın bugünkü puanı, en iyi saati ve rüzgârı her sabah 06:30’da bildirim olarak gelir.',

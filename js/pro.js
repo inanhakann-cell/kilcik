@@ -8,6 +8,11 @@
 import { toast } from './ui.js';
 
 export const ENFORCE = false;
+// Onizleme (yalniz ENFORCE kapaliyken): sinirlarin nasil gorundugunu denemek icin. Acikken gercek satis ayari etkilenmez.
+const PREVIEW = 'pro-onizleme';
+export const preview = () => (ENFORCE ? '' : localStorage.getItem(PREVIEW) || '');
+export const setPreview = v => { if (ENFORCE) return; if (v) localStorage.setItem(PREVIEW, v); else localStorage.removeItem(PREVIEW); };
+export const enforced = () => ENFORCE || preview() === 'ucretsiz' || preview() === 'pro';
 export const PRODUCTS = { aylik: 'pro_aylik', yillik: 'pro_yillik' };
 export const FREE = { planDays: 1, spots: 3, catches: 30, alerts: 1 };
 export const PRO = { planDays: 3, spots: Infinity, catches: Infinity, alerts: 5 };
@@ -15,8 +20,11 @@ const KEY = 'pro-durum';
 const BILLING = 'https://play.google.com/billing';
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
-export const isPro = () => { const s = read(); return !!s && (!s.until || s.until > Date.now()); };
-export const limit = name => (!ENFORCE || isPro() ? PRO : FREE)[name];
+export const isPro = () => { if (preview() === 'pro') return true; if (preview() === 'ucretsiz') return false; const s = read(); return !!s && (!s.until || s.until > Date.now()); };
+export const limit = name => (!enforced() || isPro() ? PRO : FREE)[name];
+export const locked = () => enforced() && !isPro();
+/** Gunlukte gosterilecek avlar (yeniden eskiye siralidir). Kayit silinmez; yalniz gorunum sinirlanir. */
+export const recent = list => (Number.isFinite(limit('catches')) ? list.slice(0, limit('catches')) : list);
 /** Plan ekraninda gosterilecek gun sayisi. Zorlama kapaliyken herkese 3. */
 export const planDays = () => limit('planDays');
 
@@ -50,6 +58,17 @@ export async function refresh() {
     return isPro();
 }
 
+/** Satin almayi sunucuda dogrulatir (en iyi caba; bildirim aboneligi yoksa atlanir). Sunucu dogrulamasi acilinca Pro bildirimleri buna baglanir. */
+export async function verify(sku, token) {
+    try {
+        const sub = await (await navigator.serviceWorker?.ready)?.pushManager?.getSubscription();
+        if (!sub || !token) return false;
+        const { post } = await import('./push.js');
+        const r = await post('/pro-dogrula', { sub: sub.toJSON(), sku, token });
+        return r?.ok === true;
+    } catch { return false; }
+}
+
 export async function buy(sku) {
     if (!supported()) return toast('Satın alma yalnız Play Store sürümünde çalışır.', 'bad');
     try {
@@ -59,6 +78,7 @@ export async function buy(sku) {
         await (await service()).acknowledge(purchaseToken, 'repeatable');
         await response.complete('success');
         localStorage.setItem(KEY, JSON.stringify({ sku, at: Date.now() }));
+        verify(sku, purchaseToken);
         toast('Pro açıldı. Teşekkürler!', 'ok');
     } catch (err) {
         if (err?.name !== 'AbortError') toast('Satın alma tamamlanamadı.', 'bad');
