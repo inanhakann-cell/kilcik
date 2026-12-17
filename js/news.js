@@ -14,7 +14,8 @@ export const NOTES = [
         items: [
             'Açılışta KILÇIK başlığı altın harflerle, harf harf belirir.',
             'Her gün eski denizcilik yazılarından bir söz çıkar (Masefield, Conrad ve denizci sözü).',
-            'Telefonda açılışta, yüksek çözünürlüklü gerçek bir deniz videosu yaklaşık 5 saniye oynar (dokununca hemen geçilir) (kıyıdan olta atan adam, tekneden balık tutan balıkçı, kano, martılar). Video açılmazsa, internet yavaşsa ya da hareket azaltma açıksa canlı çizim sahnesi veya duran görsel gösterilir.',
+            'KILÇIK yazısı suda yüzen altın harflerden oluşur; Ç harfinin içinde oturan bir balıkçı olta sallar, arada balık yakalar. Uygulama yalnız "Hemen Başla" düğmesine basınca açılır; süre dolunca kendiliğinden geçmez.',
+            'Telefonda açılışta, yüksek çözünürlüklü gerçek bir deniz videosu oynar (kıyıdan olta atan adam, tekneden balık tutan balıkçı, kano, martılar). Video açılmazsa, internet yavaşsa ya da hareket azaltma açıksa canlı çizim sahnesi veya duran görsel gösterilir.',
             'Açılış sahnesi baştan yazıldı, her şey hareketli: doğan güneş ve ışık huzmeleri, dalgalar, uçan martılar, tekneden olta sallayan balıkçı, kürek çeken kano, kıyıdan olta atan adam, balık sıçraması ve olta kapması.',
             'Telefon ana ekranından açılırken görünen kapak da aynı gün doğumu, başlık ve sözle yenilendi.'
         ]
