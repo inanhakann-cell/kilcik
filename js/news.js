@@ -10,6 +10,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 106, date: '17.12.2026', title: 'Daha vurucu açılış',
+        items: [
+            'Açılışta KILÇIK başlığı altın harflerle, harf harf belirir.',
+            'Her gün eski denizcilik yazılarından bir söz çıkar (Masefield, Conrad ve denizci sözü).',
+            'Telefonda açılışta gerçek bir deniz videosu oynar (kıyıdan olta atan adam, tekneden balık tutan balıkçı, kano, martılar). Video açılmazsa, internet yavaşsa ya da hareket azaltma açıksa canlı çizim sahnesi veya duran görsel gösterilir.',
+            'Açılış sahnesi baştan yazıldı, her şey hareketli: doğan güneş ve ışık huzmeleri, dalgalar, uçan martılar, tekneden olta sallayan balıkçı, kürek çeken kano, kıyıdan olta atan adam, balık sıçraması ve olta kapması.',
+            'Telefon ana ekranından açılırken görünen kapak da aynı gün doğumu, başlık ve sözle yenilendi.'
+        ]
+    },
+    {
         v: 105, date: '17.12.2026', title: 'Herkes için KILÇIK',
         items: [
             'Yeni sinematik açılış: gün doğumu, dalgalar, tekne, kano, martılar ve su altında balıklar. İlk açılışta Kıyı Avcısı, Tekne&Bot&Kano veya Her İkisi’ni seçersiniz; sonraki açılışlar kısadır.',
