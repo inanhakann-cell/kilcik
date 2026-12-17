@@ -5,6 +5,7 @@
  * translate or use it for training. Respect the copyright notice. */
 import { app, $, toast } from './ui.js';
 import { loadState, cacheGet } from './store.js';
+import * as hizli from './hizli.js';
 import * as avModu from './mod.js';
 import * as plan from './views/plan.js';
 import * as map from './views/map.js';
@@ -109,6 +110,7 @@ window.addEventListener('popstate', e => {
 
 document.addEventListener('click', e => {
     if (e.target.closest('#back')) return history.back();
+    if (e.target.closest('[data-hizli]')) return hizli.open();
     const modBtn = e.target.closest('[data-mod]');
     if (modBtn) { avModu.set(modBtn.dataset.mod); today.reset(); toast(modBtn.dataset.mod === 'bot' ? 'Bot modu: sıkı rüzgar ve dalga sınırları.' : 'Kıyı modu.'); return app.go(current); }
     const lead = e.target.closest('[data-guide]');

@@ -5,6 +5,8 @@
  * translate or use it for training. Respect the copyright notice. */
 // Av arsivi: kendi avlari tur, ay ve yila gore suzulur; baskalarinin acik paylasimlari ayni haritada gorulur.
 import * as C from '../core.js';
+import { takimAdlari } from '../eslesme.js';
+import { eksikDetay } from '../hizli-saf.js';
 import * as guide from '../guide.js';
 import * as paylasim from '../paylasim.js';
 import { offered } from '../ortak.js';
@@ -37,8 +39,8 @@ export function memoryCard() {
 function records() {
     if (tab === 'benim') {
         return app.state.catches.filter(c => !c.blank && c.at).map(c => ({
-            species: c.species, date: c.at, lat: c.lat, lon: c.lon, count: c.count,
-            line: [c.at.slice(11, 16), c.spot, c.length ? `${c.length} cm` : '', c.weight ? `${c.weight} kg` : '', c.lure, c.conditions].filter(Boolean).join(' · '), photo: c.photo
+            id: c.id, eksik: eksikDetay(c), species: c.species, date: c.at, lat: c.lat, lon: c.lon, count: c.count,
+            line: [c.at.slice(11, 16), c.spot, c.length ? `${c.length} cm` : '', c.weight ? `${c.weight} kg` : '', c.lure, takimAdlari(c, app.state.tackle).join(' + '), c.conditions].filter(Boolean).join(' · '), photo: c.photo
         }));
     }
     const off = new Set(hidden()), own = paylasim.ownPids();
@@ -93,7 +95,7 @@ function list() {
         const head = r.date.slice(0, 7) === month ? '' : `<h3>${MONTHS[Number(r.date.slice(5, 7)) - 1]} ${r.date.slice(0, 4)}</h3>`;
         month = r.date.slice(0, 7);
         return `${head}<section class="card">${r.photo ? `<img class="photo" src="${r.photo}" alt="${esc(r.species)}">` : ''}<div class="row between"><b>${esc(r.species)}${r.count > 1 ? ` ×${r.count}` : ''}</b><span class="mute">${esc(day(r.date))}</span></div>
-            <p class="mute">${esc(r.line)}${r.mine ? ' · <b>sizin paylaşımınız</b>' : ''}</p>${r.lat === null ? '' : `${nearLine(r.lat, r.lon)}<div class="row wrap"><button type="button" class="btn" data-act="show" data-v="${n}">Haritada gör</button>
+            <p class="mute">${esc(r.line)}${r.mine ? ' · <b>sizin paylaşımınız</b>' : ''}</p>${r.eksik ? `<button type="button" class="btn primary eksik-detay" data-act="detay" data-v="${esc(r.id)}">Eksik detay ekle</button>` : ''}${r.lat === null ? '' : `${nearLine(r.lat, r.lon)}<div class="row wrap"><button type="button" class="btn" data-act="show" data-v="${n}">Haritada gör</button>
             <button type="button" class="btn" data-guide="${r.lat},${r.lon}" data-name="${esc(r.species)}">Beni götür</button>${r.pid && !r.mine ? `<button type="button" class="btn danger" data-act="report" data-v="${n}">Bildir</button>` : ''}</div>`}</section>`;
     }).join('') + (shown.length > 100 ? `<p class="mute">İlk 100 kayıt listelendi; süzgeçle daraltın. Haritada hepsi görünür.</p>` : '');
 }
@@ -147,6 +149,7 @@ export function render(root) {
 }
 
 export const actions = {
+    detay: v => app.go('gunluk', { edit: v }),
     arsivtab: (v, root) => {
         tab = v;
         Object.assign(filter, { species: '', month: '', year: '' });

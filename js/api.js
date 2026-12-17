@@ -182,7 +182,10 @@ async function sparePack(lat, lon, salt, cached) {
 /** Belirli bir andaki kosullar (yaklasik son 90 gun ve onumuzdeki gunler). */
 export async function conditionsAt(lat, lon, localTime) {
     const pack = await dayPack(lat, lon, localTime.slice(0, 10));
-    return pack.rows.find(r => r.time.slice(0, 13) === localTime.slice(0, 13)) || null;
+    const i = pack.rows.findIndex(r => r.time.slice(0, 13) === localTime.slice(0, 13));
+    if (i < 0) return null;
+    const dp = Number.isFinite(pack.rows[i].pressure) && Number.isFinite(pack.rows[i - 3]?.pressure) ? Number((pack.rows[i].pressure - pack.rows[i - 3].pressure).toFixed(1)) : null;
+    return { ...pack.rows[i], dp };
 }
 
 /** Bir gunun tum saatleri (gecmis veya yakin gelecek). */

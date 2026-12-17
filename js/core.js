@@ -422,6 +422,9 @@ export function sanitizeState(s) {
                 share: ['yakin', 'tam'].includes(x.share) ? x.share : '', shareId: /^[a-f0-9]{24}$/.test(x.shareId || '') ? x.shareId : '',
                 released: Boolean(x.released), note: str(x.note), conditions: str(x.conditions), blank: Boolean(x.blank), score: Number.isFinite(x.score) ? Math.max(0, Math.min(100, Math.round(x.score))) : null,
                 factors: x.factors && typeof x.factors === 'object' ? Object.fromEntries(Object.entries(x.factors).filter(([k, v]) => FACTOR_KEYS.includes(k) && isNum(v) && v >= 0 && v <= 1)) : null,
+                hizli: Boolean(x.hizli),
+                gear: Array.isArray(x.gear) ? [...new Set(x.gear.filter(v => typeof v === 'string' && v.length > 0 && v.length <= 40))].slice(0, 12) : [],
+                kosul: x.kosul && typeof x.kosul === 'object' ? (k => (['w', 'd', 'p', 'dp'].some(f => k[f] !== null) ? k : null))(Object.fromEntries(['w', 'd', 'p', 'dp'].map(f => [f, isNum(x.kosul[f]) ? x.kosul[f] : null]))) : null,
                 photo: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.photo || '') ? x.photo : ''
             };
         }),

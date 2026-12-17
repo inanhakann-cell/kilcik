@@ -6,6 +6,9 @@
 // Av gunlugu: o andaki gercek kosullar, fotograf, istatistik.
 import { simge } from '../simge.js';
 import * as ortak from '../ortak.js';
+import { kosulOf } from '../pusula.js';
+import { takimAdlari } from '../eslesme.js';
+import { eksikDetay } from '../hizli-saf.js';
 import * as C from '../core.js';
 import * as pro from '../pro.js';
 import * as api from '../api.js';
@@ -26,6 +29,12 @@ import { memoryCard } from './archive.js';
 
 let place = { lat: null, lon: null, spot: '' };
 let editing = null;
+/** Cantadaki parcalardan bu ava bagli olanlar secilir (kamis, makine, misina, sahte, takim). */
+const gearSec = () => {
+    const t = app.state.tackle || [];
+    if (!t.length) return '<p class="mute">Kullanılan takımı bağlamak için önce “Takım çantam”a parça ekleyin.</p>';
+    return `<fieldset class="gear-sec"><legend>Kullanılan takım</legend>${t.map(x => `<label class="check"><input type="checkbox" name="gear" value="${esc(x.id)}"> <span>${esc(x.name)} <small class="mute">${esc(x.kind)}</small></span></label>`).join('')}</fieldset>`;
+};
 let mode = '';          // '' kapali, 'fish' av, 'blank' bos donus
 let locating = false;
 let tripAt = '';        // "Buraya gidiyorum" sorusundan gelen av saati
@@ -89,6 +98,7 @@ export function render(root, params = {}) {
         <label>Adet<input type="number" name="count" min="1" step="1" value="1"></label>
         <label>Yem / sahte<input name="lure" list="lures" maxlength="120"></label>`}
         </div>
+        ${gearSec()}
         <label>Kayıtlı nokta<select data-field="spot">${options([['', place.lat === null ? 'Seçin…' : 'Şu anki seçim'], ...app.state.spots.map(s => [s.id, s.name])], '')}</select></label>
         <div class="row wrap"><button type="button" class="btn" data-act="here">Konumum</button><button type="button" class="btn" data-act="map">Haritadan seç</button></div>
         <label>Not<input name="note" maxlength="300"></label>
@@ -119,13 +129,14 @@ export function render(root, params = {}) {
     ${hidden > 0 ? `<section class="card"><p>Ücretsizde son ${shown.length} av görünür; ${hidden} kayıt daha saklı ve silinmedi. Pro ile hepsi görünür.</p><button type="button" class="btn" data-nav="pro">KILÇIK Pro</button></section>` : ''}${shown.filter(c => c.blank).map(c => `<section class="card"><div class="row between"><span class="mute">Av çıkmadı · ${esc(c.at.replace('T', ' '))}${c.spot ? ` · ${esc(c.spot)}` : ''}</span><button class="btn danger" data-act="del" data-v="${c.id}">Sil</button></div></section>`).join('')}
     ${records.length ? `<section class="card"><h2>Rekorlarım</h2>${records.map(([k, r]) => `<div class="item"><b>${esc(k)}</b><span>${[r.length ? `${r.length} cm` : '', r.weight ? `${r.weight} kg` : ''].filter(Boolean).join(' · ')}</span></div>`).join('')}</section>` : ''}
     ${cs.map(c => `<section class="card">${c.photo ? `<img class="photo" src="${c.photo}" alt="${esc(c.species)}">` : ''}
-        <div class="row between"><h2>${esc(c.species)}${c.count > 1 ? ` ×${c.count}` : ''}</h2><span class="row"><button class="btn" data-act="card" data-v="${c.id}">Görsel</button><button class="btn" data-act="edit" data-v="${c.id}">Düzenle</button><button class="btn danger" data-act="del" data-v="${c.id}">Sil</button></span></div>
+        <div class="row between"><h2>${esc(c.species)}${c.count > 1 ? ` ×${c.count}` : ''}</h2><span class="row"><button class="btn" data-act="card" data-v="${c.id}">Görsel</button><button class="btn${eksikDetay(c) ? ' primary' : ''}" data-act="edit" data-v="${c.id}">${eksikDetay(c) ? 'Eksik detay ekle' : 'Düzenle'}</button><button class="btn danger" data-act="del" data-v="${c.id}">Sil</button></span></div>
         <p>${esc(c.at.replace('T', ' '))}${c.spot ? ` · ${esc(c.spot)}` : ''}${c.length ? ` · ${c.length} cm` : ''}${c.weight ? ` · ${c.weight} kg` : ''}${c.released ? ' · bırakıldı' : ''}</p>
-        <p class="mute">${esc([c.lure, c.conditions, c.note].filter(Boolean).join(' · '))}</p>${paylasim.status(c) ? `<p class="ok">${esc(paylasim.status(c))}</p>` : ''}${catchWarnings(c.species, c.released ? null : c.length, c.at).map(w => `<p class="bad">${esc(w)}</p>`).join('')}</section>`).join('')}`;
+        <p class="mute">${esc([c.lure, c.conditions, c.note].filter(Boolean).join(' · '))}</p>${takimAdlari(c, app.state.tackle).length ? `<p class="mute">Takım: ${esc(takimAdlari(c, app.state.tackle).join(' + '))}</p>` : ''}${paylasim.status(c) ? `<p class="ok">${esc(paylasim.status(c))}</p>` : ''}${catchWarnings(c.species, c.released ? null : c.length, c.at).map(w => `<p class="bad">${esc(w)}</p>`).join('')}</section>`).join('')}`;
     const old = editing && app.state.catches.find(c => c.id === editing);
     if (old && mode) {
         const f = root.querySelector('[data-form="catch"]').elements;
         for (const k of ['at', 'species', 'length', 'weight', 'count', 'lure', 'note', 'share']) { const field = f.namedItem(k); if (field) field.value = old[k] ?? ''; }
+        for (const i of root.querySelectorAll('[data-form="catch"] [name=gear]')) i.checked = (old.gear || []).includes(i.value);
         const box = f.namedItem('released');
         if (box) box.checked = old.released;
     }
@@ -157,10 +168,12 @@ export async function submit(form, root) {
     try { const file = f.namedItem('photo')?.files[0]; if (file) photo = await shrink(file); }
     catch { toast('Fotoğraf okunamadı; kayıt fotoğrafsız yapılacak.', 'bad'); }
     // Duzenlemede zaman ve yer ayniysa kayitli kosullar korunur.
+    let kosul = old && old.at === f.at.value && old.lat === place.lat && old.lon === place.lon ? old.kosul || null : null;
     let conditions = old && old.at === f.at.value && old.lat === place.lat && old.lon === place.lon ? old.conditions : '';
     if (place.lat !== null && !conditions) {
         try {
             const r = await api.conditionsAt(place.lat, place.lon, f.at.value);
+            if (r) kosul = kosulOf(r, r.dp);
             if (r) conditions = [r.wind !== null ? `${C.kmh(r.wind)} ${C.dirCode(r.dir)}` : '', r.pressure !== null ? `${r.pressure} hPa` : '', r.air !== null ? `hava ${r.air}°C` : '', r.sea !== null ? `su ${r.sea}°C` : '', r.wave !== null && !r.waveEstimated ? `dalga ${r.wave} m` : ''].filter(Boolean).join(', ');
         } catch { toast('O anın hava verisi alınamadı.', 'bad'); }
     }
@@ -179,7 +192,7 @@ export async function submit(form, root) {
     if (f.namedItem('sharename')) paylasim.setName(val('sharename'));
     if (share && !paylasim.shareable(val('species').trim())) toast('Bu tür listede olmadığı için haritada paylaşılmayacak.', 'bad');
     if (share && place.lat === null) toast('Konum olmadığı için haritada paylaşılmayacak.', 'bad');
-    const [entry] = C.sanitizeState({ catches: [{ share, shareId: old?.shareId || (share ? paylasim.newId() : ''), id: old?.id || uid('av'), at: f.at.value, species: blank ? 'Av çıkmadı' : val('species').trim(), blank, factors, score, spot: place.spot, lat: place.lat, lon: place.lon, length: val('length'), weight: val('weight'), count: val('count'), lure: val('lure').trim(), released, note: val('note').trim(), conditions, photo: photo || old?.photo || '' }] }).catches;
+    const [entry] = C.sanitizeState({ catches: [{ share, shareId: old?.shareId || (share ? paylasim.newId() : ''), id: old?.id || uid('av'), at: f.at.value, species: blank ? 'Av çıkmadı' : val('species').trim(), blank, factors, score, kosul, gear: [...f.querySelectorAll('[name=gear]:checked')].map(i => i.value), spot: place.spot, lat: place.lat, lon: place.lon, length: val('length'), weight: val('weight'), count: val('count'), lure: val('lure').trim(), released, note: val('note').trim(), conditions, photo: photo || old?.photo || '' }] }).catches;
     if (!entry) { button.disabled = false; return toast('Tür girin.', 'bad'); }
     app.state.catches = [...app.state.catches.filter(c => c.id !== entry.id), entry];
     editing = null;

@@ -17,6 +17,8 @@ import { contextFor, planFor, datesOf } from './planner.js';
 import { speciesActivity } from './activity.js';
 import { nearLine, islandWarning, distanceKm, ulasimSatiri } from './places.js';
 import { dipLine } from './dip.js';
+import { meraKarti, meraTakimlari } from './eslesme.js';
+import { bugunUyum, kartHtml as pusulaKart } from './pusula.js';
 import { derinlikSatiri, derinlikDoldur } from './seabed.js';
 import { bucket, strip, conditions, factorBars, tip, fishRow } from './views/today.js';
 import { satir, simge } from './simge.js';
@@ -52,6 +54,8 @@ function body() {
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))}</p>` : ''}</section>
         ${plan.hours.length ? `<section class="card"><h2>Saat saat</h2>${strip(plan)}</section>` : ''}
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button><button type="button" class="btn" data-m="git" ${w || going ? '' : 'disabled'}>${going ? '✓ Gidiyorum' : 'Buraya gidiyorum'}</button></div>
+        ${meraKarti(meraTakimlari(app.state.catches, app.state.tackle, p))}
+        ${pusulaKart(bugunUyum(app.state.catches, pack, w?.peak.row, p.name))}
         ${row ? `<section class="card"><h2>${first ? 'Şu an burada' : `O gün ${C.hhmm(row.time)}`}</h2>${conditions(row, ctx.bearing)}</section>` : ''}
         ${fish.length ? `<section class="card"><h2>Balık ve yem</h2>${fish.slice(0, 3).map(fishRow).join('')}${fish.length > 3 ? fold('mera-balik', 'Diğer balıklar', fish.slice(3, 9).map(fishRow).join(''), open, 'sub') : ''}</section>` : ''}
         ${w ? `<section class="card">${fold('mera-neden', `Neden ${w.peak.score} puan?`, factorBars(w), open, 'sub ilk')}</section>` : ''}

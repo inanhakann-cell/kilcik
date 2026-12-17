@@ -10,6 +10,38 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 104, date: '17.12.2026', title: 'Hızlı saha kaydı',
+        items: [
+            '“Av kaydet” düğmesi artık tek dokunuşla küçük bir sayfa açar: Avlı / Boş, mera (ya da konumunuz), tür ve isteğe bağlı tek satır not. Saat otomatik; hava ve rüzgâr internet varsa kendiliğinden eklenir.',
+            'Son tuttuğunuz türler tek dokunuşluk düğme olarak çıkar. Konum alınamazsa kayıt konumsuz yapılır.',
+            'Hızlı kayıtlar Av arşivi ve Günlük’te “Eksik detay ekle” düğmesiyle gelir; boy, yem ve takımı sonra tamamlarsınız.'
+        ]
+    },
+    {
+        v: 103, date: '17.12.2026', title: 'Takım–mera hafızası',
+        items: [
+            'Av kaydederken “Kullanılan takım” bölümünden çantanızdaki kamış, makine, misina, sahte ve takımlardan birini ya da birkaçını avla ilişkilendirebilirsiniz; boş dönüşlerde de.',
+            'Mera ve Noktalarım kartında “Bu merada kullandığınız takımlar”: hangi takımla kaç avda balık çıktığı. Takım çantasında her parçanın altında en çok hangi meralarda kullanıldığı.',
+            'Günlük ve av arşivi satırında kullanılan takım yazılır. Hepsi telefonunuzda kalır.'
+        ]
+    },
+    {
+        v: 102, date: '17.12.2026', title: 'Dönüş ve hava bozulması uyarısı',
+        items: [
+            'Tekne ekranında çıkış ve dönüş saati girilir; çıkıştaki ile dönüştekine bakılıp tek cümlelik uyarı çıkar: “Çıkarken sakin, dönüş saatinde rüzgâr sertleşiyor: 7 → 33 km/sa, dalga 0,1 → 1 m”.',
+            'Üç seviye: dönüş sakin, dönüşte dikkat, dönüş riskli. Rüzgar, hamle, dalga ve yön değişimi bot ya da kıyı sınırlarına göre değerlendirilir.',
+            'Eşik aşılırsa daha erken dönüş saati önerilir; erken pencere yoksa yakın, korunaklı noktada kalmak önerilir. Birim ayarınıza (km/sa ya da knot) uyar. Aynı kart Bugün ve Hava ekranında da görünür.'
+        ]
+    },
+    {
+        v: 101, date: '17.12.2026', title: 'Kişisel Pusula',
+        items: [
+            'Bugün ekranında ve mera sayfasında “Kişisel Pusula” kartı: geçmiş avlarınız (avlı/boş) ile bugünün en iyi saati; saat dilimi, rüzgar şiddeti ve yönü, basınç eğilimi ve mera karşılaştırılır, 0–100 kişisel uyum ve kısa gerekçe gösterilir.',
+            'Beş avdan az kayıt varsa kart bunu dürüstçe söyler. Hesap tamamen telefonunuzda yapılır, hiçbir yere gönderilmez.',
+            'Yeni avlara o anın rüzgar, yön ve basınç bilgisi de kaydedilir; eski avlar internet olunca otomatik tamamlanır.'
+        ]
+    },
+    {
         v: 100, date: '17.12.2026', title: 'Derinlik satırı ve düzenli filtreler',
         items: [
             'Mera ve nokta kartlarında atış mesafesindeki derinlik aralığı (örn. 4–9 m) ayrı satırda; veri yoksa “veri yok”.',

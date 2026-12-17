@@ -126,3 +126,78 @@ export function seritHtml(seviye, parcalar = []) {
 export const denizHali = m => (!isNum(m) ? '' : m < 0.15 ? 'yatık' : m < 0.5 ? 'çırpıntı' : m < 1 ? 'dalgalı' : m < 1.5 ? 'kabarık' : 'sert deniz');
 /** Pencere baslangic saatine gore etiket: sabah suyu / akşam üstü / en iyi. from: "YYYY-MM-DDTHH:MM". */
 export const saatEtiketi = from => { const h = Number(String(from).slice(11, 13)); return h >= 4 && h < 10 ? 'sabah suyu' : h >= 16 && h < 21 ? 'akşam üstü' : 'en iyi'; };
+
+const f1 = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
+const mYazi = m => `${m < 0.1 ? (Math.round(m * 100) / 100).toString().replace('.', ',') : f1(m)} m`;
+const saatYaz = t => String(t).slice(11, 16);
+const hepsi = (a, f) => a.reduce((m, r) => Math.max(m, isNum(f(r)) ? f(r) : -Infinity), -Infinity);
+const sonlu = v => (Number.isFinite(v) ? v : null);
+
+/**
+ * Cikis ve donus saatindeki kosullari karsilastirir (rows: pack.rows, kt/m; cikis/donus: "YYYY-MM-DDTHH:MM").
+ * limits: { wind, wave, windCare?, gustCare?, gustStop?, waveCare? } (kt, m); bot modunda core.BOT_LIMITS.
+ * Donus: { seviye: 'sakin'|'dikkat'|'tehlike', ozet, oneri, cikis, donus } veya null.
+ */
+export function donusUyari(rows, cikis, donus, limits) {
+    if (!rows?.length || !cikis || !donus || donus <= cikis) return null;
+    const ic = rows.findIndex(r => r.time >= cikis.slice(0, 13)), id = rows.findIndex(r => r.time >= donus.slice(0, 13));
+    if (ic < 0 || id < 0 || id <= ic || !isNum(rows[ic]?.wind) || !isNum(rows[id]?.wind)) return null;
+    const L = limits || {};
+    const eşik = {
+        ruzgarDur: L.wind ?? 22, ruzgarDikkat: L.windCare ?? (L.wind ?? 22) * 0.7,
+        hamleDur: L.gustStop ?? 34, hamleDikkat: L.gustCare ?? (L.gustStop ?? 34) * 0.75,
+        dalgaDur: L.wave ?? 1.25, dalgaDikkat: L.waveCare ?? (L.wave ?? 1.25) * 0.65
+    };
+    const cik = rows.slice(ic, ic + 2), don = rows.slice(Math.max(id - 1, ic + 1), id + 2);
+    const o = { ruzgar: hepsi(cik, r => r.wind), hamle: sonlu(hepsi(cik, r => r.gust)), dalga: sonlu(hepsi(cik, r => r.wave)), yon: rows[ic].dir };
+    const d = { ruzgar: hepsi(don, r => r.wind), hamle: sonlu(hepsi(don, r => r.gust)), dalga: sonlu(hepsi(don, r => r.wave)), yon: rows[id].dir };
+    const dr = d.ruzgar - o.ruzgar, ddalga = d.dalga !== null && o.dalga !== null ? d.dalga - o.dalga : 0;
+    const yonFark = isNum(o.yon) && isNum(d.yon) ? angle(o.yon, d.yon) : 0;
+    const asil = (x, dur, dik) => (x.ruzgar >= dur.ruzgar ? 2 : x.ruzgar >= dik.ruzgar ? 1 : 0);
+    const asDalga = x => (x.dalga === null ? 0 : x.dalga >= eşik.dalgaDur ? 2 : x.dalga >= eşik.dalgaDikkat ? 1 : 0);
+    const asHamle = x => (x.hamle === null ? 0 : x.hamle >= eşik.hamleDur ? 2 : x.hamle >= eşik.hamleDikkat ? 1 : 0);
+    const sev = x => Math.max(asil(x, { ruzgar: eşik.ruzgarDur }, { ruzgar: eşik.ruzgarDikkat }), asDalga(x), asHamle(x));
+    const sevO = sev(o), sevD = sev(d);
+    const artis = dr >= 4 || ddalga >= 0.3 || (yonFark >= 60 && d.ruzgar >= eşik.ruzgarDikkat * 0.7);
+    const seviye = sevD === 2 ? 'tehlike' : sevD === 1 || artis ? 'dikkat' : 'sakin';
+    const ruz = `${kmh(o.ruzgar)} → ${kmh(d.ruzgar)}`;
+    const dal = o.dalga !== null && d.dalga !== null ? `, dalga ${mYazi(o.dalga)} → ${mYazi(d.dalga)}` : '';
+    const sakinCik = sevO === 0;
+    let ozet;
+    if (seviye === 'sakin') ozet = 'Çıkış ile dönüş arasında belirgin bozulma yok.';
+    else if (dr >= 3 || sevD > sevO) ozet = `${sakinCik ? 'Çıkarken sakin, dönüş saatinde rüzgâr sertleşiyor' : 'Dönüş saatinde rüzgâr sertleşiyor'}: ${ruz}${dal}.`;
+    else if (yonFark >= 60) ozet = `Dönüşte rüzgâr yönü ${windName(o.yon)} → ${windName(d.yon)} değişiyor (${ruz}).`;
+    else ozet = `Dönüş saatinde koşullar ağır: rüzgâr ${kmh(d.ruzgar)}${d.dalga !== null ? `, dalga ${mYazi(d.dalga)}` : ''}.`;
+    let oneri = '';
+    if (seviye !== 'sakin') {
+        const iyi = k => { const s = rows.slice(Math.max(k - 1, ic), k + 2); return s.length && sev({ ruzgar: hepsi(s, r => r.wind), hamle: sonlu(hepsi(s, r => r.gust)), dalga: sonlu(hepsi(s, r => r.dalga ?? r.wave)) }) === 0 && hepsi(s, r => r.wind) - o.ruzgar < 4; };
+        let k = id - 1;
+        while (k > ic && !iyi(k)) k--;
+        oneri = k > ic ? `Daha erken dönün: ${saatYaz(rows[k].time)} öncesi koşullar daha sakin.` : seviye === 'tehlike' ? 'Dönüş penceresi bulunamadı: çıkmayın ya da yakın, korunaklı bir noktada kalın.' : 'Erken dönüş penceresi yok: yakın ve korunaklı bir noktayı seçin, yakıt payını artırın.';
+    }
+    return { seviye, ozet, oneri, cikis: { ...o, saat: saatYaz(rows[ic].time) }, donus: { ...d, saat: saatYaz(rows[id].time) }, dr, ddalga, yonFark };
+}
+
+/** Uyari karti (Tekne, Hava, Bugun). */
+export function donusUyariHtml(u) {
+    if (!u) return '';
+    const sinif = { sakin: 'ok', dikkat: 'warn', tehlike: 'bad' }[u.seviye], rozet = { sakin: 'DÖNÜŞ SAKİN', dikkat: 'DÖNÜŞTE DİKKAT', tehlike: 'DÖNÜŞ RİSKLİ' }[u.seviye];
+    const cell = (ad, x) => `<div><small>${ad} ${x.saat}</small><b>${kmh(x.ruzgar)}</b><small>${x.dalga !== null ? mYazi(x.dalga) : '—'}${isNum(x.yon) ? ` · ${windName(x.yon)}` : ''}</small></div>`;
+    return `<section class="card donus-uyari ${u.seviye}"><p class="du-rozet ${sinif}">${rozet}</p><p class="du-ozet">${u.ozet.replace(/[<>&]/g, ' ')}</p>
+        <div class="du-kiyas">${cell('Çıkış', u.cikis)}<span aria-hidden="true">→</span>${cell('Dönüş', u.donus)}</div>${u.oneri ? `<p class="${sinif}"><b>${u.oneri}</b></p>` : ''}</section>`;
+}
+
+/** Tekne ekraninda kaydedilen cikis/donus saati ({cikis, donus}); donus kaydedilmediyse null. */
+export function kayitliSaatler() {
+    try {
+        const k = JSON.parse(globalThis.localStorage?.getItem('tekne-donus') || '{}');
+        return /^\d\d:\d\d$/.test(k.donus || '') ? { cikis: /^\d\d:\d\d$/.test(k.cikis || '') ? k.cikis : '07:00', donus: k.donus } : null;
+    } catch { return null; }
+}
+/** Bugunun (rows[0] gunu) kayitli saatlerine gore hazir uyari karti; saat yoksa bos. */
+export function donusUyariKarti(rows, limits) {
+    const k = kayitliSaatler();
+    if (!k || !rows?.length) return '';
+    const gun = rows.find(r => r.time >= `${new Date().toLocaleDateString('sv-SE')}T00`)?.time.slice(0, 10) || rows[0].time.slice(0, 10);
+    return donusUyariHtml(donusUyari(rows, `${gun}T${k.cikis}`, `${gun}T${k.donus}`, limits));
+}

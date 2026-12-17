@@ -10,6 +10,7 @@ import { TECHNIQUES, SAMPLE_SPOTS, LEGAL_URL } from '../species.js';
 import * as guide from '../guide.js';
 import * as extras from '../extras.js';
 import { dipLine } from '../dip.js';
+import { meraKarti, meraTakimlari, takimKarti, takimMeralari } from '../eslesme.js';
 import { derinlikSatiri, derinlikDoldur } from '../seabed.js';
 import { app, $, esc, uid, options, toast, download, persist, mapsUrl, locate, copy, SAFETY, mapTabs } from '../ui.js';
 import { scanSpots, icsFile } from '../planner.js';
@@ -41,7 +42,7 @@ export const spots = {
         <button class="btn" data-act="samples">Biga–Bozcaada örnekleri</button></div>
         <div id="scan">${scanHtml()}</div>
         ${app.state.spots.map(s => `<section class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill mute" id="sc-${s.id}">${s.water === 'tatli' ? 'Tatlı su' : 'Deniz'}</span></div>
-            <p class="mono">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</p>${s.note ? `<p>${esc(s.note)}</p>` : ''}${nearLine(s.lat, s.lon)}${islandWarning(s.lat, s.lon)}${ulasimSatiri(s.lat, s.lon)}${dipLine(s.lat, s.lon)}${derinlikSatiri(s.lat, s.lon)}
+            <p class="mono">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</p>${s.note ? `<p>${esc(s.note)}</p>` : ''}${nearLine(s.lat, s.lon)}${islandWarning(s.lat, s.lon)}${ulasimSatiri(s.lat, s.lon)}${dipLine(s.lat, s.lon)}${derinlikSatiri(s.lat, s.lon)}${meraKarti(meraTakimlari(app.state.catches, app.state.tackle, { name: s.name, lat: s.lat, lon: s.lon }, 3))}
             <div class="row wrap"><button class="btn primary" data-act="plan" data-v="${s.id}">Planla</button><button class="btn" data-act="show" data-v="${s.id}">Haritada</button>
             <a class="btn" href="${mapsUrl(s.lat, s.lon)}" target="_blank" rel="noopener">Yol tarifi</a>${guide.button(s.lat, s.lon, s.name)}<button class="btn" data-act="edit" data-v="${s.id}">Düzenle</button><button class="btn danger" data-act="del" data-v="${s.id}">Sil</button>${extras.shareButton(s.lat, s.lon, s.name)}</div>${extras.floorChips(s.lat, s.lon)}</section>`).join('')
         || `${empty('Henüz kayıtlı noktanız yok.')}<div class="row wrap"><button class="btn primary" data-act="add">Haritadan nokta ekle</button><button class="btn" data-act="samples">Biga–Bozcaada örneklerini yükle</button></div>`}`;
@@ -173,7 +174,7 @@ export const tackle = {
             <label>Hedef av / takım notu<input name="target" maxlength="120" placeholder="levrek, iskele" value="${sec(t, 'target')}"></label></div>
             <div class="row"><button class="btn primary">${t ? 'Kaydet' : 'Ekle'}</button>${t ? '<button type="button" class="btn" data-act="vazgec">Vazgeç</button>' : ''}</div><p class="mute">“Takım” türündekiler plan ekranında seçilebilir.</p></form>
             ${app.state.tackle.length ? '' : '<section class="card"><p class="mute">Çanta boş. Yukarıdan hazır bir takım seçin ya da kendi parçanızı ekleyin.</p></section>'}
-            ${KINDS.map(k => { const items = app.state.tackle.filter(x => x.kind === k); return items.length ? `<section class="card"><h2>${k} <small class="mute">(${items.length})</small></h2>${items.map(x => `<div class="item"><div><b>${esc(x.name)}</b><small>${esc(x.detail)}</small>${ekKart(x) ? `<small>${ekKart(x)}</small>` : ''}</div><div class="row"><button class="btn" data-act="duzen" data-v="${x.id}">Düzenle</button><button class="btn danger" data-act="del" data-v="${x.id}">Sil</button></div></div>`).join('')}</section>` : ''; }).join('')}`;
+            ${KINDS.map(k => { const items = app.state.tackle.filter(x => x.kind === k); return items.length ? `<section class="card"><h2>${k} <small class="mute">(${items.length})</small></h2>${items.map(x => `<div class="item"><div><b>${esc(x.name)}</b><small>${esc(x.detail)}</small>${ekKart(x) ? `<small>${ekKart(x)}</small>` : ''}${takimKarti(takimMeralari(app.state.catches, x.id, 3))}</div><div class="row"><button class="btn" data-act="duzen" data-v="${x.id}">Düzenle</button><button class="btn danger" data-act="del" data-v="${x.id}">Sil</button></div></div>`).join('')}</section>` : ''; }).join('')}`;
     },
     actions: {
         del: (v, root) => confirmDelete('tackle', v, () => tackle.render(root)),

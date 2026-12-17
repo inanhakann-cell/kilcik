@@ -16,7 +16,7 @@ import { coastline, batikVerisi, restrictedAreas, nearRestricted, tekneVerisi } 
 import { kiyiyaGore } from '../nokta-olcu.js';
 import { kenarlar } from '../deniz.js';
 import * as T from '../tekne.js';
-import { yakit, donusPenceresi, siperlik, seritHtml, cetvelHtml, denizHali, saatEtiketi } from '../saha.js';
+import { donusUyari, donusUyariHtml, yakit, donusPenceresi, siperlik, seritHtml, cetvelHtml, denizHali, saatEtiketi } from '../saha.js';
 import { ruleFor, inClosedSeason } from '../legal.js';
 import { denizOf } from '../species.js';
 import * as guide from '../guide.js';
@@ -74,14 +74,17 @@ function cetvelKart() {
 /** Donus saatinde ruzgar sertlesmesi / yon degisimi ve meranin siperligi. */
 function donusKart() {
     if (!bot?.rows) return '';
-    const { donus } = oku('tekne-donus', { donus: '17:00' });
+    const { donus, cikis } = oku('tekne-donus', { donus: '17:00', cikis: '07:00' });
     const gun = bot.gunler[0].date;
     const d = donusPenceresi(bot.rows, `${gun}T${donus}`);
+    const u = donusUyari(bot.rows, `${gun}T${cikis}`, `${gun}T${donus}`, C.BOT_LIMITS);
     const sat = bot.rows.find(r => r.time >= `${gun}T${donus.slice(0, 2)}:00`);
     const sip = sat ? siperlik(sat.dir, bot.bearing, sat.wind) : null;
-    return `<section class="card tk-donus"><h3>Dönüş saati</h3>
-        <label>Dönüş <input type="time" name="donus" value="${esc(donus)}" data-field="donus" aria-label="Dönüş saati"></label>
-        ${d?.yazi.length ? d.yazi.map(y => `<p class="bad">${esc(y)}</p>`).join('') : '<p class="ok">Dönüş saatinde rüzgar sertleşmiyor, yön sabit.</p>'}
+    return `${u ? donusUyariHtml(u) : ''}<section class="card tk-donus"><h3>Çıkış ve dönüş saati</h3>
+        <div class="grid2"><label>Çıkış <input type="time" name="cikis" value="${esc(cikis)}" data-field="cikis" aria-label="Çıkış saati"></label>
+        <label>Dönüş <input type="time" name="donus" value="${esc(donus)}" data-field="donus" aria-label="Dönüş saati"></label></div>
+        ${u ? '' : '<p class="mute">Dönüş, çıkıştan sonra olmalı ve saatler bugünün tahmin aralığında olmalı.</p>'}
+        ${d?.yazi.length ? d.yazi.map(y => `<p class="bad">${esc(y)}</p>`).join('') : ''}
         ${sip ? `<p class="${sip.tur === 'acik' ? 'warn' : 'mute'}">${esc(sip.yazi)}</p>` : ''}</section>`;
 }
 
@@ -435,5 +438,5 @@ export const actions = {
 
 /** Dönüş saati degisince kaydedilir ve kart yenilenir. */
 export function change(field, value, root) {
-    if (field === 'donus' && /^\d\d:\d\d$/.test(value || '')) { yaz('tekne-donus', { donus: value }); tazele(root); }
+    if ((field === 'donus' || field === 'cikis') && /^\d\d:\d\d$/.test(value || '')) { yaz('tekne-donus', { ...oku('tekne-donus', {}), [field]: value }); tazele(root); }
 }

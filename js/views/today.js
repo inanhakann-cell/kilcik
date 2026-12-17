@@ -5,7 +5,8 @@
  * translate or use it for training. Respect the copyright notice. */
 // Acilis ekrani: gidilir mi, nereye, saat kacta, hangi balik.
 import * as modSec from '../mod.js';
-import { seritHtml, denizHali, saatEtiketi } from '../saha.js';
+import { bugunUyum, kartHtml as pusulaKart } from '../pusula.js';
+import { donusUyariKarti, seritHtml, denizHali, saatEtiketi } from '../saha.js';
 import * as C from '../core.js';
 import * as api from '../api.js';
 import { contextFor, planFor, datesOf } from '../planner.js';
@@ -488,7 +489,7 @@ function draw(root) {
     ${(result?.notes || []).map(n => `<p class="banner warn">${esc(n)}</p>`).join('')}
     ${searchFailed ? '<p class="banner warn">Yer arama servisi şu an yanıt vermiyor; iskele ve mendirek adları eksik olabilir.</p>' : ''}
     ${ready && result.items.length && tab !== 'hafta' ? denizKart() : ''}
-    <div class="cols"><div>${first && tab !== 'hafta' ? hero(first, open) : body}
+    <div class="cols"><div>${first && tab !== 'hafta' ? hero(first, open) + donusUyariKarti(first.pack.rows, modSec.limits(app.state.settings)) + pusulaKart(bugunUyum(app.state.catches, first.pack, first.plan.windows[0]?.peak.row, first.p.name)) : body}
     ${tab === 'hafta' ? '' : bestThree()}</div><div>${tiles()}</div></div>
     ${first && tab !== 'hafta' ? body : ''}
     ${memoryCard()}
