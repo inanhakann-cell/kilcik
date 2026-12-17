@@ -114,7 +114,7 @@ function nowCards() {
     ctx.moon = moonFor(pack, r.time.slice(0, 10));
     const scored = C.scoreHour(pack, i, ctx);
     const [safeText, safeClass] = SAFETY[status.ok ? scored.safety.level : 'unknown'];
-    // 3.60 m bot icin temkinli sinirlar
+    // Tekne&Bot&Kano icin temkinli sinirlar
     const boatBad = [r.wind > C.BOT_LIMITS.wind ? 'rüzgar' : '', r.gust >= C.BOT_LIMITS.gustStop ? 'hamle' : '', r.wave > C.BOT_LIMITS.wave ? 'dalga' : '', r.code >= 95 ? 'fırtına' : ''].filter(Boolean);
     // Onumuzdeki saatler iki saat arayla
     const hours = [0, 2, 4, 6, 8, 10].map(n => i + n).filter(j => pack.rows[j]).map(j => {
@@ -140,7 +140,7 @@ function nowCards() {
     factors: `<p>Puan <b>${scored.score ?? '--'}/100</b></p>
         ${scored.factors.map(f => { const q = f.points / f.max; return `<div class="factor"><span class="${q >= 0.75 ? 'ok' : q >= 0.45 ? 'warn' : 'bad'}">${q >= 0.75 ? '✓' : q >= 0.45 ? '△' : '✕'} ${esc(f.text)}</span><meter min="0" max="${f.max}" value="${f.points}"></meter></div>`; }).join('')}
         <p class="${safeClass}"><b>Kıyıdan:</b> ${esc(safeText)} ${esc(scored.safety.reasons.join(' '))}</p>
-        <p class="${!status.ok ? 'mute' : boatBad.length ? 'bad' : 'ok'}"><b>Küçük botla (3.60 m):</b> ${!status.ok ? 'güncel veri yok' : boatBad.length ? `çıkmayın (${boatBad.join(', ')} sınır üstü)` : 'rüzgar ve dalga sınırların altında; resmi uyarıları kontrol edin'}</p>
+        <p class="${!status.ok ? 'mute' : boatBad.length ? 'bad' : 'ok'}"><b>Tekne&amp;Bot&amp;Kano:</b> ${!status.ok ? 'güncel veri yok' : boatBad.length ? `çıkmayın (${boatBad.join(', ')} sınır üstü)` : 'rüzgar ve dalga sınırların altında; resmi uyarıları kontrol edin'}</p>
         <p class="${sip.tur === 'acik' ? 'warn' : 'mute'}"><b>Kıyı siperliği:</b> ${esc(sip.yazi)}</p>
         <p class="mute">Kural tabanlı tahmindir. Basınç ve ay etkisinin bilimsel kanıtı sınırlıdır; isabeti Günlük ekranında kendi avlarınızla sınayın.</p>` };
 }

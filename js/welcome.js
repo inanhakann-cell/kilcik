@@ -20,7 +20,7 @@ function draw() {
     box.innerHTML = `<div class="sheet">${face(84)}<h1>Merhaba, ben Kılçık!</h1><p class="mute">Üç kısa soru. Sonradan menüden değiştirebilirsiniz.</p>
         <section class="card"><h2>1. Nerede avlanıyorsunuz?</h2>
             <button type="button" class="btn big${choice.place ? ' primary' : ''}" data-w="here">${choice.place ? 'Konum alındı ✓' : 'Konumumu kullan'}</button>
-            <p class="mute">Konum vermezseniz ${esc(choice.fallback)} ile başlanır.</p></section>
+            <p class="mute">Konum vermezseniz haritadan bir kıyı seçersiniz.</p></section>
         <section class="card"><h2>2. Takımınız</h2>${chips('w-technique', TECHNIQUES.filter(t => t.id !== 'fly').map(t => [t.id, t.ad]), choice.technique)}</section>
         <section class="card"><h2>3. Hedef balık</h2><select data-w="species" aria-label="Hedef balık">${options([['', 'Fark etmez'], ...SPECIES.filter(s => s.ortam === 'tuzlu').map(s => [s.ad, s.ad])], choice.species)}</select></section>
         <button type="button" class="btn primary big" data-w="done">Başla</button></div>`;
@@ -41,7 +41,7 @@ async function done() {
 export function open() {
     box?.remove();
     const pref = preferences();
-    choice = { technique: pref.technique || 'spin', species: pref.species || '', place: null, fallback: 'Biga kıyıları' };
+    choice = { technique: pref.technique || 'spin', species: pref.species || '', place: null, fallback: '' };
     box = document.createElement('div');
     box.id = 'welcome';
     box.addEventListener('click', async e => {

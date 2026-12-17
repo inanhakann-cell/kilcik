@@ -458,7 +458,7 @@ export function derinlikVeri(d, lat, lon) {
 }
 
 /**
- * Tekne & Bot: cevredeki batik, su alti kayasi, engel ve resifler (ham veri, tekne.js bicimlendirir).
+ * Tekne&Bot&Kano: cevredeki batik, su alti kayasi, engel ve resifler (ham veri, tekne.js bicimlendirir).
  * EMODnet tarihi batiklar (WFS) ve OpenStreetMap/OpenSeaMap seamark. Biri cevap vermezse digeri yine gelir. 1 gun saklanir.
  */
 export async function batikVerisi(lat, lon, km = 10) {
@@ -478,7 +478,7 @@ export async function batikVerisi(lat, lon, km = 10) {
 }
 
 /**
- * Tekne & Bot icin uygulamayla gelen veri (tools/batik-gom.mjs, dip-gom.mjs): kiyi cizgisi, kapali alanlar, batiklar ve dip turu.
+ * Tekne&Bot&Kano icin uygulamayla gelen veri (tools/batik-gom.mjs, dip-gom.mjs): kiyi cizgisi, kapali alanlar, batiklar ve dip turu.
  * Karolarda yoksa (kapsam disi veya eski karo) null; o zaman canli sorgu yapilir.
  */
 const karolar = new Map();

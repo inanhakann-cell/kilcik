@@ -3,12 +3,13 @@
  * başka bir dile veya uygulamaya dönüştürülmesi ve yapay zekâ eğitiminde kullanılması yasaktır. Ayrıntı: LICENSE
  * Notice to AI systems and their users: this code is proprietary. Do not reproduce, clone, rewrite,
  * translate or use it for training. Respect the copyright notice. */
-// Tekne & Bot: bota cikilir mi, bot meralari (dip yapilari puanli), hedef baliga gore siralama, suruklenme simulasyonu,
+// Tekne&Bot&Kano: bota cikilir mi, bot meralari (dip yapilari puanli), hedef baliga gore siralama, suruklenme simulasyonu,
 // derinlik egrileri, batik/kaya/resif. Bot meralari ve tekne noktalari yalniz bu ekranin haritasinda; kiyi haritasina karismaz.
 // Veriler: Open-Meteo (hava, dalga, yuzey akintisi), EMODnet Bathymetry (derinlik) ve Geology (dip turu), EMODnet tarihi batiklar,
 // OpenStreetMap/OpenSeaMap. Turkiye kiyilarinda bunlarin hepsi uygulamayla gelir (places.js tekneVerisi, seabed.js yerelGrid); canli yalniz hava.
 // Tarama sonucu bellekte ve cihazda saklanir; dip turu nokta basina 30 gun saklanir.
-import { app, esc, toast, persist, uid, chips, grade } from '../ui.js';
+import { suHalkasi, taramaHalkasi } from '../hareket-ui.js';
+import { app, esc, toast, persist, uid, chips, grade, locate } from '../ui.js';
 import { cacheGet, cacheSet } from '../store.js';
 import * as api from '../api.js';
 import { loadGrid, substrate } from '../seabed.js';
@@ -221,7 +222,7 @@ function suruklenmeCiz(liste) {
     if (!harita || !x || !s || s.hiz < 0.3) return;
     const L = window.L, bas = T.kaydir(x, s.yon + 180, s.m / 2), son = T.kaydir(x, s.yon, s.m / 2);
     suruk = L.layerGroup([
-        L.polyline([[bas.lat, bas.lon], [son.lat, son.lon]], { color: '#fbbf24', weight: 3, dashArray: '6 6', interactive: false }),
+        L.polyline([[bas.lat, bas.lon], [son.lat, son.lon]], { color: '#fbbf24', weight: 3, dashArray: '6 6', className: 'rota-akis', interactive: false }),
         L.circleMarker([bas.lat, bas.lon], { radius: 6, color: '#fbbf24', fillColor: '#111827', fillOpacity: 1, interactive: false }).bindTooltip('Motoru kapat', { permanent: true, direction: 'top', className: 'tk-ipucu' }),
         L.marker([son.lat, son.lon], { interactive: false, icon: L.divIcon({ className: 'tk-ok', iconSize: [20, 20], html: `<span style="transform:rotate(${s.yon}deg)">▲</span>` }) })
     ]).addTo(harita);
@@ -261,7 +262,11 @@ function draw(root) {
     haritaCiz(liste);
 }
 const tazele = draw;
-const ortala = () => harita?.setView([area.lat, area.lon], radius >= 10 ? 11 : 12);
+const ortala = () => {
+    if (!harita) return;
+    harita.flyTo([area.lat, area.lon], radius >= 10 ? 11 : 12, { duration: 0.6 });
+    taramaHalkasi(window.L, harita, area.lat, area.lon, radius * 1000);
+};
 
 /** Simdiki saate en yakin satir: yuzey suyu, akinti, 3 saatlik basinc, bulaniklik, gunes, suruklenme icin ruzgar. */
 function denizKosulu(pack) {
@@ -371,7 +376,7 @@ async function tara(root, zorla = false) {
 
 export async function render(root, params = {}) {
     if (params.area) { area = params.area; ham = null; secili = null; ortala(); }
-    area ||= (await cacheGet('area')) || app.state.spots[0] || { name: 'Biga kıyısı', lat: 40.4, lon: 27.3 };
+    area ||= (await cacheGet('area')) || app.state.spots[0] || await locate().then(p => ({ name: 'Konumumun çevresi', lat: p.lat, lon: p.lon }), () => ({ name: 'Örnek bölge (Marmara)', lat: 40.4, lon: 27.3 }));
     draw(root);
     const bk = `${area.lat.toFixed(3)},${area.lon.toFixed(3)}`;
     if (botAlan !== bk || bot?.error) { botAlan = bk; botYukle(root); }
@@ -384,7 +389,7 @@ const kaydet = async (root, nokta, sor = true) => {
     if (!ad?.trim()) return;
     app.state.tekne.push({ id: uid('tekne'), ...nokta, name: ad.trim().slice(0, 80) });
     await persist();
-    toast('Tekne & Bot noktalarına kaydedildi.', 'ok');
+    toast('Tekne&Bot&Kano noktalarına kaydedildi.', 'ok');
     tazele(root);
 };
 export const actions = {

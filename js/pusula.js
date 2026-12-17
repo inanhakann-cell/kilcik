@@ -107,6 +107,7 @@ export function kartHtml(u) {
     const sinif = u.skor >= 65 ? 'ok' : u.skor >= 40 ? 'warn' : 'bad';
     return `<section class="card pusula-kart"><h3>Kişisel Pusula</h3>
         <p class="pk-skor"><b class="${sinif}">${u.skor}</b><span>/100 kişisel uyum · en iyi saat ${esc(u.saat)}</span></p>
+        <div class="skor-cubuk ${sinif}" role="presentation"><i style="--w:${u.skor}%"></i></div>
         <p>${esc(ozetYazi(u))}</p>
         ${u.gerekce.length ? `<ul class="pk-neden">${u.gerekce.map(g => `<li class="${g.tur === 'iyi' ? 'ok' : 'warn'}">${g.tur === 'iyi' ? '✓' : '△'} ${esc(g.yazi)}</li>`).join('')}</ul>` : '<p class="mute">Belirgin bir fark yok; koşullar ortalama avlarınıza benziyor.</p>'}
         <p class="mute">${u.av} av kaydınızdan, ${u.olcut} ölçütle hesaplandı. Telefondan çıkmaz.</p></section>`;

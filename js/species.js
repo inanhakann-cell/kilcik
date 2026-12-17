@@ -128,9 +128,11 @@ export const FOTO = {
 
 export const LEGAL_URL = 'https://mevzuat.gov.tr/MevzuatMetin/yonetmelik/9.5.40946.pdf';
 
-// Eski surumdeki kiyi noktalari: koordinatlar dogrulanmadi.
+// Genel Turkiye kiyilarindan ornek noktalar (Ege, Marmara, Karadeniz, Akdeniz); yalniz kullanici isterse eklenir. Koordinatlar yaklasiktir.
 export const SAMPLE_SPOTS = [
-    ['Karabiga Mendirek', 40.4021, 27.3087], ['Karabiga Burun', 40.4085, 27.311], ['Aksaz Burnu', 40.4295, 27.2315],
-    ['Şahmelek Kıyısı', 40.415, 27.177], ['Kemer / Parion', 40.4305, 27.0685], ['Kocabaş Çayı Ağzı', 40.3885, 27.3245],
-    ['Ayazma', 39.8085, 26.012], ['Habbele', 39.8145, 25.9955], ['Bozcaada Liman', 39.8365, 26.0762], ['Odunluk İskelesi', 39.8185, 26.1535]
+    ['Örnek · Marmara · Mudanya Limanı', 40.375, 28.884], ['Örnek · Marmara · Karabiga Mendirek', 40.4021, 27.3087],
+    ['Örnek · Marmara · Şile Feneri (Karadeniz)', 41.1856, 29.6135], ['Örnek · Karadeniz · Amasra Limanı', 41.7482, 32.3863],
+    ['Örnek · Ege · Foça Limanı', 38.67, 26.757], ['Örnek · Ege · Assos Limanı', 39.4894, 26.3375],
+    ['Örnek · Ege · Bozcaada Liman', 39.8365, 26.0762], ['Örnek · Ege · Çeşme İskelesi', 38.3225, 26.3035],
+    ['Örnek · Akdeniz · Kaş Limanı', 36.199, 29.6375], ['Örnek · Akdeniz · Mersin Kordon', 36.7915, 34.6285]
 ];

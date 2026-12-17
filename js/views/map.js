@@ -22,6 +22,7 @@ import * as dipKatman from '../dipkatman.js';
 import * as deniz from '../deniz.js';
 import { yerler, yerKey, sinirli, yerYukle, turPuani, turlar, kucukFoto, turSirasi, puansiz, yerSirasi, uyumAd, siralama, digerTurler } from './harita-balik.js';
 import { YASAM, FOTO, SPECIES } from '../species.js';
+import { suHalkasi } from '../hareket-ui.js';
 import { app, $, esc, uid, toast, locate, persist, mapsUrl, mapTabs, pill, grade, windPaint } from '../ui.js';
 
 let map = null;
@@ -120,7 +121,7 @@ function popupFor(lat, lon, name, extra = '') {
         <button class="btn" data-p="guide">Noktaya götür</button>
         <button class="btn" data-p="plan">Burada planla</button>
         <button class="btn" data-p="save">Noktayı kaydet</button>
-        <button class="btn" data-p="tekne">Tekne & Bot: burayı tara</button>
+        <button class="btn" data-p="tekne">Tekne&Bot&Kano: burayı tara</button>
         <button class="btn" data-p="log">Buraya av ekle</button>
         <button class="btn" data-p="send">Arkadaşıma gönder</button>
         <a class="btn" href="${mapsUrl(lat, lon)}" target="_blank" rel="noopener">Yol tarifi</a>${nearLine(lat, lon)}${islandWarning(lat, lon)}${ulasimSatiri(lat, lon)}${dipLine(lat, lon)}`;
@@ -160,6 +161,8 @@ function select(lat, lon, name = 'Seçilen nokta') {
     picked?.remove();
     picked = window.L.circleMarker([lat, lon], { radius: 9, color: '#fff', fillColor: '#14b8a6', fillOpacity: 1 }).addTo(map);
     picked.bindPopup(popupFor(lat, lon, name), POP()).openPopup();
+    suHalkasi(window.L, map, lat, lon);
+    if (map.getZoom() < 12) map.flyTo([lat, lon], 12.5, { duration: 0.7 }); else map.panTo([lat, lon], { animate: true, duration: 0.5 });
 }
 
 function drawMarks() {
@@ -236,7 +239,7 @@ async function drawWind() {
         windLayer.clearLayers();
         grid.forEach(p => window.L.marker([p.lat, p.lon], {
             interactive: false,
-            icon: window.L.divIcon({ className: 'windmark', iconSize: [64, 44], html: `<i style="transform:rotate(${Number(p.dir) + 180}deg)">↑</i><span class="wchip" style="${windPaint(p.wind)}">${Math.round(p.wind * 1.852)} km/sa</span>` })
+            icon: window.L.divIcon({ className: 'windmark', iconSize: [64, 44], html: `<i style="transform:rotate(${Number(p.dir) + 180}deg);animation-duration:${Math.max(0.9, 3.2 - p.wind / 8).toFixed(1)}s">↑</i><span class="wchip" style="${windPaint(p.wind)}">${Math.round(p.wind * 1.852)} km/sa</span>` })
         }).addTo(windLayer));
     } catch { toast('Rüzgar haritası alınamadı.', 'bad'); }
 }
@@ -317,7 +320,7 @@ function mark(spots) {
     found?.remove();
     const L = window.L;
     found = L.layerGroup(spots.flatMap((s, i) => [
-        ...(s.stand ? [L.polyline([[s.stand.lat, s.stand.lon], [s.lat, s.lon]], { color: '#fff', weight: 1.5, dashArray: '4 4', interactive: false }),
+        ...(s.stand ? [L.polyline([[s.stand.lat, s.stand.lon], [s.lat, s.lon]], { color: '#fff', weight: 1.5, dashArray: '4 4', className: 'rota-akis', interactive: false }),
             // Cizginin ortasinda duruş noktasindan atis noktasina mesafe (kiyidan kac metre).
             L.marker([(s.stand.lat + s.lat) / 2, (s.stand.lon + s.lon) / 2], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'kiyi-mesafe', iconSize: null, html: `<span>${kiyidan(s)} m</span>` }) })] : []),
         L.marker([s.lat, s.lon], { icon: L.divIcon({ className: `spotmark ${s.total >= 65 ? '' : s.total >= 45 ? 'mid' : 'low'}`, iconSize: [28, 28], html: `<b>${i + 1}</b>` }) })

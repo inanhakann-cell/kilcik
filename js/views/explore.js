@@ -262,7 +262,7 @@ export async function render(root, params = {}) {
     const wanted = params.area || null;
     if (!area || wanted) {
         const last = await cacheGet('explore:last');
-        area = wanted || (await cacheGet('area')) || last?.area || { ...BIGA_COAST };
+        area = wanted || (await cacheGet('area')) || last?.area || await locate().then(p => ({ name: 'Konumumun çevresi', lat: p.lat, lon: p.lon }), () => null) || { ...BIGA_COAST };
         // Ilce merkezi aramasi denize uzak kalir; Biga icin kiyi merkezi kullanilir.
         if (/^Biga/.test(area.name) && distanceKm(area.lat, area.lon, 40.228, 27.242) < 6) area = { ...BIGA_COAST };
         if (!result && last && distanceKm(last.area.lat, last.area.lon, area.lat, area.lon) < 5) result = last;

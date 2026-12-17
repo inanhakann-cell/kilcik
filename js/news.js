@@ -10,6 +10,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 105, date: '17.12.2026', title: 'Herkes için KILÇIK',
+        items: [
+            'Yeni sinematik açılış: gün doğumu, dalgalar, tekne, kano, martılar ve su altında balıklar. İlk açılışta Kıyı Avcısı, Tekne&Bot&Kano veya Her İkisi’ni seçersiniz; sonraki açılışlar kısadır.',
+            '“Bot” bölümü ve modu artık Tekne&Bot&Kano adını taşır; belirli bir bot boyuna bağlı değildir.',
+            'Konum vermezseniz uygulama artık belirli bir bölgeyle başlamaz; örnek noktalar yalnız isterseniz Noktalarım’dan eklenir (Ege, Marmara, Karadeniz, Akdeniz).',
+            'Yeni hareketler: açılır sayfalarda yaylanma, haritada dokunulan yerde su halkası, tarama yarıçapında genişleyen halka, rota akışı, rüzgâr oklarında nabız, Kişisel Pusula’da dolan çubuk.'
+        ]
+    },
+    {
         v: 104, date: '17.12.2026', title: 'Hızlı saha kaydı',
         items: [
             '“Av kaydet” düğmesi artık tek dokunuşla küçük bir sayfa açar: Avlı / Boş, mera (ya da konumunuz), tür ve isteğe bağlı tek satır not. Saat otomatik; hava ve rüzgâr internet varsa kendiliğinden eklenir.',
@@ -78,7 +87,7 @@ export const NOTES = [
     {
         v: 96, date: '17.12.2026', title: 'Bot modu, dönüş uyarısı, yakıt payı, Pro karşılaştırma',
         items: [
-            'Bugün ekranında tek dokunuşla Kıyı / Bot modu: Bot modunda (3,6 m bot, 9,9 HP) rüzgar, hamle ve dalga sınırları çok daha sıkıdır; “Çıkılır / Dikkatli / Çıkılmaz” kararı ve uyarılar buna göre hesaplanır.',
+            'Bugün ekranında tek dokunuşla Kıyı / Tekne&Bot&Kano modu: Tekne&Bot&Kano modunda rüzgar, hamle ve dalga sınırları çok daha sıkıdır; “Çıkılır / Dikkatli / Çıkılmaz” kararı ve uyarılar buna göre hesaplanır.',
             'Hava ekranında basınç yanında 3-6 saatlik değişim (hızlı düşüş / stabil / yükseliş) ve “Kıyı siperliği”: rüzgar açık denizden mi vuruyor, karadan mı esiyor.',
             'Tekne ekranında “Dönüş saati”: dönüşte rüzgar sertleşiyor ya da yön değiştiriyor mu, ve “Yakıt ve emniyet payı” hesabı (%20-50 pay).',
             'Pro ekranında “Meraları karşılaştır”: kayıtlı meralarınızın önümüzdeki 3 günü yan yana, altında meralara göre balık çıkma geçmişiniz.',
@@ -187,11 +196,11 @@ export const NOTES = [
         ]
     },
     {
-        v: 83, date: '05.12.2026', title: 'Tekne & Bot: deniz dibi verisi uygulamada',
+        v: 83, date: '05.12.2026', title: 'Tekne&Bot&Kano: deniz dibi verisi uygulamada',
         items: ['Türkiye kıyılarında derinlik, dip türü (kaya, kum, çamur), batıklar, kıyı çizgisi ve yasak alanlar artık uygulamayla geliyor: tarama birkaç saniyede biter, bir kez bakılan bölge internetsiz de açılır. Canlı çekilen yalnız hava ve deniz durumu.', 'Tarama “Batık ve yasak alanlar alınıyor” yazısında takılı kalmıyor; bu veri geç gelirse liste beklemeden açılır, gelince eklenir.', 'Akıntı km/sa olarak yazılır.']
     },
     {
-        v: 82, date: '05.12.2026', title: 'Tekne & Bot yenilendi',
+        v: 82, date: '05.12.2026', title: 'Tekne&Bot&Kano yenilendi',
         items: [
             'Üstte özet: bugün bota çıkılır mı, en iyi saat, sonraki günler.',
             'Hedef tür seç: meralar o türe göre sıralanır.',
@@ -203,8 +212,8 @@ export const NOTES = [
         ]
     },
     {
-        v: 81, date: '05.12.2026', title: 'Yeni bölüm: Tekne & Bot',
-        items: ['BOTA ÇIKILIR MI: Bugün, yarın ve ertesi gün için küçük bot (5–7 m) kararı ve gündüzün en iyi saatleri. Rüzgar, hamle ve dalga sınırları ekranda yazar.', 'DİP YAPISI BUL: Seçtiğiniz bölgenin 3, 6 veya 10 km çevresinde çukurları, su altı tepelerini (sığlık) ve ani/katmanlı derinleşmeleri bulur. Her biri için koordinat, kıyıya uzaklık, o derinlikte çıkabilecek balıklar ve “Noktaya götür”. Derinlik EMODnet’ten (yaklaşık 115 m’lik kareler).', 'BATIK VE KAYALAR: Çevredeki kayıtlı batık, su altı kayası ve resifler (EMODnet tarihi batıklar, OpenStreetMap/OpenSeaMap). Bildiğiniz batık veya resifi Tekne & Bot haritasında noktaya dokunup “Batık/resif kaydet” ile ekleyin.', 'BOT MERASI PUANI: Her yer yapı gücü, olta derinliği (10–80 m), kıyıya uzaklık, dip türü (kaya, çakıl, kum, çamur), yakındaki batık/kaya, avı açık türler ve liman/askeri alan yakınlığına göre puanlanır; “Neden burası” satırı gerekçeyi yazar.', 'HANGİ BALIK, NE İHTİMALLE: Her merada türlerin ihtimali (yüksek/orta/düşük) derinlik, dip türü, yapı, batık yakınlığı, mevsim, su sıcaklığı, akıntı ve basınca göre hesaplanır; her türün altında ne yediği, ne zaman aktif olduğu (bugünün en iyi saatleriyle), nerede gezdiği ve yöntem, takım, sahte, aksiyon, yem yazar. Derinlik aralıkları OBIS ve GBIF kayıtlarıyla karşılaştırılıp düzeltildi; mezgit ve kırlangıçta mevsime göre derinlik, sarıağızda bulanık su (dalga/yağış sonrası) hesaba katılır.', 'GÖÇ VE GEÇİŞ: Palamut ve lüferin sonbahar/ilkbahar göç dönemi ve boğazlara yakınsanız “göç yolu üzerindesiniz” uyarısı.', 'AYRI HARİTA: Bot meraları ve kaydettiğiniz tekne noktaları yalnız Tekne & Bot ekranının kendi haritasında görünür; kıyı avı haritasına ve Noktalarım listesine karışmaz.', 'Yeni tekne türleri ve yasal boyları: lagos, sinarit, sarıağız, mezgit, kırlangıç, berlam, kalkan. Orfozun avı tamamen yasaktır.', 'Giriş: Menü → Tekne & Bot veya haritada bir noktaya dokunup “Tekne & Bot: burayı tara”.']
+        v: 81, date: '05.12.2026', title: 'Yeni bölüm: Tekne&Bot&Kano',
+        items: ['BOTA ÇIKILIR MI: Bugün, yarın ve ertesi gün için küçük bot (5–7 m) kararı ve gündüzün en iyi saatleri. Rüzgar, hamle ve dalga sınırları ekranda yazar.', 'DİP YAPISI BUL: Seçtiğiniz bölgenin 3, 6 veya 10 km çevresinde çukurları, su altı tepelerini (sığlık) ve ani/katmanlı derinleşmeleri bulur. Her biri için koordinat, kıyıya uzaklık, o derinlikte çıkabilecek balıklar ve “Noktaya götür”. Derinlik EMODnet’ten (yaklaşık 115 m’lik kareler).', 'BATIK VE KAYALAR: Çevredeki kayıtlı batık, su altı kayası ve resifler (EMODnet tarihi batıklar, OpenStreetMap/OpenSeaMap). Bildiğiniz batık veya resifi Tekne&Bot&Kano haritasında noktaya dokunup “Batık/resif kaydet” ile ekleyin.', 'BOT MERASI PUANI: Her yer yapı gücü, olta derinliği (10–80 m), kıyıya uzaklık, dip türü (kaya, çakıl, kum, çamur), yakındaki batık/kaya, avı açık türler ve liman/askeri alan yakınlığına göre puanlanır; “Neden burası” satırı gerekçeyi yazar.', 'HANGİ BALIK, NE İHTİMALLE: Her merada türlerin ihtimali (yüksek/orta/düşük) derinlik, dip türü, yapı, batık yakınlığı, mevsim, su sıcaklığı, akıntı ve basınca göre hesaplanır; her türün altında ne yediği, ne zaman aktif olduğu (bugünün en iyi saatleriyle), nerede gezdiği ve yöntem, takım, sahte, aksiyon, yem yazar. Derinlik aralıkları OBIS ve GBIF kayıtlarıyla karşılaştırılıp düzeltildi; mezgit ve kırlangıçta mevsime göre derinlik, sarıağızda bulanık su (dalga/yağış sonrası) hesaba katılır.', 'GÖÇ VE GEÇİŞ: Palamut ve lüferin sonbahar/ilkbahar göç dönemi ve boğazlara yakınsanız “göç yolu üzerindesiniz” uyarısı.', 'AYRI HARİTA: Bot meraları ve kaydettiğiniz tekne noktaları yalnız Tekne&Bot&Kano ekranının kendi haritasında görünür; kıyı avı haritasına ve Noktalarım listesine karışmaz.', 'Yeni tekne türleri ve yasal boyları: lagos, sinarit, sarıağız, mezgit, kırlangıç, berlam, kalkan. Orfozun avı tamamen yasaktır.', 'Giriş: Menü → Tekne&Bot&Kano veya haritada bir noktaya dokunup “Tekne&Bot&Kano: burayı tara”.']
     },
     {
         v: 80, date: '05.12.2026', title: 'Kıyıdan uzaklık, derinlik ve yarının havası',
@@ -341,7 +350,7 @@ export const NOTES = [
     {
         v: 51, date: '02.12.2026', title: 'Hava sıcaklığı ve yeni tayfa',
         items: [
-            'Kılçık artık 3,60 şişme botta. Yanında yeni tayfa: yeşil tulumuyla çapayı çekmeye çalışıyor, denizden serpinti yiyor.',
+            'Kılçık artık küçük bir teknede. Yanında yeni tayfa: yeşil tulumuyla çapayı çekmeye çalışıyor, denizden serpinti yiyor.',
             'Bulunduğunuz yerin sıcaklığı, hissedilen ve günün en yüksek/en düşüğü ana ekranda doğrudan görünür; konum değişince güncellenir.',
             'Aşağı kaydırınca da üstte yer adının altında yazar. Hava ekranında büyük gösterge vardır.',
             'Hava verisi daha az istekle alınır; günlük sınır dolarsa ekranda açıkça yazar.',

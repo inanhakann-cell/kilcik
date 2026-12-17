@@ -86,7 +86,7 @@ export function describePlace(settlements, lat, lon) {
     return `${best.name}: ${best.km.toFixed(1)} km ${COMPASS[Math.round(bearing / 45) % 8]}`;
 }
 
-// 3.60 m bot sinirlari
+// Tekne&Bot&Kano sinirlari
 const boatOk = r => r.wind <= 14 && r.gust < 17 && r.wave !== null && r.wave <= 0.6 && !(r.code >= 95);
 
 /** Bir aday noktayi secili gunun havasiyla puanlar. */

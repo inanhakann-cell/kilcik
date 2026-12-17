@@ -139,21 +139,4 @@ export function gununSozu(now = new Date()) {
     const gun = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 0, 1)) / 86400000);
     return SOZLER[((gun % SOZLER.length) + SOZLER.length) % SOZLER.length];
 }
-const sozHtml = ([soz, kim, eser]) => `<figure class="gunun-sozu"><blockquote>“${esc(soz)}”</blockquote><figcaption><span class="cizgi" aria-hidden="true"></span><b>${esc(kim)}</b>${eser ? `<cite>${esc(eser)}</cite>` : ''}</figcaption></figure>`;
-
-/** Acilis karsilamasi: dokununca hemen, dokunulmazsa kisa surede kapanir. */
-export function intro() {
-    // Surum yenilemesinde sayfa tekrar yuklenirse ikinci kez cikmaz.
-    const last = Number(sessionStorage.getItem('karsilama') || 0);
-    if (Date.now() - last < 60000) return;
-    sessionStorage.setItem('karsilama', String(Date.now()));
-    const box = document.createElement('div');
-    box.id = 'intro';
-    box.setAttribute('role', 'status');
-    box.innerHTML = `${seascape(400, Math.round(400 * innerHeight / innerWidth), { ...nowLook(), boat: 'buyuk' })}<div class="yazi"><p class="ad">${[...'KILÇIK'].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</p><p class="selam">${esc(greeting())}</p>${sozHtml(gununSozu())}</div>`;
-    const close = () => { box.classList.add('git'); setTimeout(() => box.remove(), 300); };
-    box.addEventListener('click', close);
-    document.body.append(box);
-    // Gunun sozu okunabilsin diye biraz daha uzun kalir; dokununca hemen kapanir.
-    setTimeout(close, matchMedia('(prefers-reduced-motion:reduce)').matches ? 3500 : 5200);
-}
+export const sozHtml = ([soz, kim, eser]) => `<figure class="gunun-sozu"><blockquote>“${esc(soz)}”</blockquote><figcaption><span class="cizgi" aria-hidden="true"></span><b>${esc(kim)}</b>${eser ? `<cite>${esc(eser)}</cite>` : ''}</figcaption></figure>`;

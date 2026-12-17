@@ -24,7 +24,9 @@ import * as kaptan from './views/kaptan.js';
 import * as rozet from './views/rozet.js';
 import * as tekne from './views/tekne.js';
 import * as proView from './views/pro.js';
-import { face, intro } from './maskot.js';
+import { face } from './maskot.js';
+import { acilis } from './acilis.js';
+import './hareket-ui.js';
 import { daire } from './simge.js';
 import * as paylasim from './paylasim.js';
 import * as guide from './guide.js';
@@ -50,9 +52,9 @@ if (window.top !== window.self) {
 }
 
 const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet, tekne, pro: proView };
-const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Menü', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim', tekne: 'Tekne & Bot' };
+const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Menü', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim', tekne: 'Tekne&Bot&Kano' };
 // Her ekranin basligi: simge, ad, tek cumle
-const PAGES = { hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Sahte, takım ve düğüm', 'Hangi balığa hangi sahte, renk ve takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Menü', 'Tüm ekranlar ve tercihler'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'], pro: ['rozet', 'KILÇIK Pro', 'Ücretsiz ve Pro farkı'], tekne: ['tekne', 'Tekne & Bot', 'Bota çıkılır mı, çukur, kırık ve batıklar'] };
+const PAGES = { hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Sahte, takım ve düğüm', 'Hangi balığa hangi sahte, renk ve takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Menü', 'Tüm ekranlar ve tercihler'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'], pro: ['rozet', 'KILÇIK Pro', 'Ücretsiz ve Pro farkı'], tekne: ['tekne', 'Tekne&Bot&Kano', 'Bota çıkılır mı, çukur, kırık ve batıklar'] };
 // Telefonda menu altinda duran ekranlar
 const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet', 'tekne', 'pro'];
 // Alt cubukta Meralar secili gorunen ekranlar
@@ -61,7 +63,7 @@ const PHONE = matchMedia('(max-width:899px),(max-height:500px)');
 let current = 'bugun';
 const root = () => $(`#view-${current}`);
 $('#reis').innerHTML = face(46);
-intro();
+acilis();
 
 let depth = 0;   // geri donulebilecek ekran sayisi
 // Alt menu sekmeleri arasinda gecis yatay kayma degil, hafif belirme olur.
@@ -112,7 +114,7 @@ document.addEventListener('click', e => {
     if (e.target.closest('#back')) return history.back();
     if (e.target.closest('[data-hizli]')) return hizli.open();
     const modBtn = e.target.closest('[data-mod]');
-    if (modBtn) { avModu.set(modBtn.dataset.mod); today.reset(); toast(modBtn.dataset.mod === 'bot' ? 'Bot modu: sıkı rüzgar ve dalga sınırları.' : 'Kıyı modu.'); return app.go(current); }
+    if (modBtn) { avModu.set(modBtn.dataset.mod); today.reset(); toast(modBtn.dataset.mod === 'bot' ? 'Tekne&Bot&Kano modu: sıkı rüzgar ve dalga sınırları.' : 'Kıyı modu.'); return app.go(current); }
     const lead = e.target.closest('[data-guide]');
     if (lead) {
         const [lat, lon] = lead.dataset.guide.split(',').map(Number);

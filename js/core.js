@@ -8,7 +8,7 @@ import { SPECIES, TECHNIQUES } from './species.js';
 
 export const FRESH_HOURS = 3;
 export const DEFAULT_LIMITS = { wind: 22, wave: 1.25 };
-// Bot modu: 3,60 m sisme bot, 9,9 HP. Kiyi modundan belirgin sekilde siki; rakamlar (dugum, m) tutucu varsayimdir.
+// Tekne&Bot&Kano modu. Kiyi modundan belirgin sekilde siki; rakamlar (dugum, m) tutucu varsayimdir.
 export const BOT_LIMITS = { wind: 12, windCare: 8, gustCare: 15, gustStop: 20, wave: 0.7, waveCare: 0.4, bot: true };
 
 export const num = (v, d = 1) => {

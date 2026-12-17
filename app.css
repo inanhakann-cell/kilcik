@@ -584,3 +584,54 @@ select.sec-net,select{background:var(--field);color:var(--text);border:1.5px sol
 .hz-tur .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.hz-tur .chip{width:auto;min-height:48px;padding:0 14px}
 .hz-kaydet{min-height:56px;font-size:1.1rem;margin-top:10px}
 body.hizli-acik{overflow:hidden}.eksik-detay{width:100%;min-height:48px;margin-top:6px}
+
+/* ---- v105: sinematik acilis, yay geciskeni sayfalar, harita ve gosterge hareketleri (yalniz transform/opacity) ---- */
+#intro{contain:strict;overflow:hidden}
+#intro>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#intro .yazi{pointer-events:none}
+#intro.git{transition:opacity .38s ease-out}
+.acilis-alt{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;padding:0 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px;max-width:520px;margin:0 auto;animation:kalk .6s 1s backwards}
+#intro .acilis-alt .gunun-sozu{position:static;width:auto;margin:0 0 4px;animation:none;padding:12px 14px 10px}
+.acilis-alt .mute{margin:0;text-align:center;color:#dce8f5;text-shadow:0 1px 6px #000a;font-size:.88rem}
+.profil{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+.profil button{min-height:48px;padding:6px 4px;border-radius:14px;border:1px solid #ffffff4d;background:#0a1830b3;color:#fff;font:inherit;font-size:.8rem;font-weight:620;line-height:1.15;overflow-wrap:normal;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:transform .18s cubic-bezier(.34,1.5,.5,1),background .2s,border-color .2s}
+.profil button:active{transform:scale(.95)}
+.profil button[aria-pressed=true]{background:#ffc83d;color:#241a00;border-color:#ffc83d;transform:scale(1.04)}
+.acilis-alt .btn{width:100%;min-height:52px}
+:root[data-profil=tekne]{--accent:#4fd1e8}
+:root[data-profil=kiyi]{--accent:#7fe0a4}
+:root[data-profil=tekne] .card.hero{background-image:linear-gradient(165deg,#12486b,var(--card) 62%)}
+@media (max-height:520px){.acilis-alt{display:none}}
+/* Sayfa ve cekmeceler: yay etkili acilis, dokununca geri bildirim */
+.katman.alt .yaprak{animation:alttan-yay .46s cubic-bezier(.3,1.35,.5,1)}
+.katman.yan .yaprak{animation:yandan-yay .42s cubic-bezier(.3,1.25,.5,1)}
+.hizli-sayfa{animation:belir .2s}.hizli-ic{animation:alttan-yay .46s cubic-bezier(.3,1.35,.5,1)}
+@keyframes alttan-yay{from{transform:translate3d(0,60px,0);opacity:.2}to{transform:none;opacity:1}}
+@keyframes yandan-yay{from{transform:translate3d(-70px,0,0);opacity:.2}to{transform:none;opacity:1}}
+nav button{transition:transform .18s cubic-bezier(.34,1.5,.5,1),background .2s,color .2s}
+nav button:active{transform:scale(.93)}
+nav button[aria-current=page]{transform:translateZ(0)}
+.btn,.chip,.satir,.window,.grup>button{transition:transform .16s cubic-bezier(.34,1.5,.5,1),filter .15s,background .2s}
+/* Harita: su halkasi, ruzgar nabzi, rota akisi */
+.su-halka{pointer-events:none}.su-halka i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:2px solid #5fd6cf;opacity:0;animation:su-halka 1.8s cubic-bezier(.2,.6,.3,1) infinite}
+.su-halka i:nth-child(2){animation-delay:.45s}.su-halka i:nth-child(3){animation-delay:.9s}
+@keyframes su-halka{0%{transform:scale(.4);opacity:.9}100%{transform:scale(5);opacity:0}}
+.windmark i{animation:ruzgar-nabiz 2.4s ease-in-out infinite}
+@keyframes ruzgar-nabiz{0%,100%{opacity:.6;scale:.9}50%{opacity:1;scale:1.12}}
+.rota-akis{animation:rota-akis 1s linear infinite}
+@keyframes rota-akis{to{stroke-dashoffset:-12}}
+/* Gostergeler: dolum, cetvel, cizgi */
+.skor-cubuk{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:2px 0 8px}
+.skor-cubuk i{display:block;height:100%;width:var(--w);border-radius:6px;background:var(--ok);transform-origin:left center;animation:skor-dol .9s cubic-bezier(.2,.8,.2,1) backwards}
+.skor-cubuk.warn i{background:var(--warn)}.skor-cubuk.bad i{background:var(--bad)}
+@keyframes skor-dol{from{transform:scaleX(0)}}
+.ihtimal b i{transform-origin:left center;animation:skor-dol .8s cubic-bezier(.2,.8,.2,1) backwards}
+.cetvel>div{transition:transform .25s cubic-bezier(.34,1.5,.5,1),background .25s}
+.cetvel>div.mer{transform:scale(1.08);background:#ffffff14;border-radius:10px}
+.cetvel>div.mer.ok{box-shadow:0 0 0 1px var(--ok) inset;animation:av-vurgu 1.8s ease-in-out 2}
+@keyframes av-vurgu{50%{box-shadow:0 0 0 2px var(--ok) inset}}
+.hours .sec{animation:av-vurgu 1.6s ease-in-out 2}
+.mikro{animation:cizgi-ac .9s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes cizgi-ac{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.arrow{display:inline-block;transition:transform .5s cubic-bezier(.34,1.5,.5,1)}
+@media (prefers-reduced-motion:reduce){#intro *,.acilis-alt,.katman .yaprak,.hizli-ic,.su-halka i,.windmark i,.rota-akis,.skor-cubuk i,.ihtimal b i,.cetvel>div,.mikro,.hours .sec{animation:none!important;transition:none!important}}
