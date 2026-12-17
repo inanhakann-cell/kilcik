@@ -10,6 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 94, date: '17.12.2026', title: 'Pro ekranı düzeldi, “Sizin isabetiniz”',
+        items: [
+            'Pro ekranındaki taşma ve siyah ekran sorunu giderildi.',
+            'Yeni: “Sizin isabetiniz”. Av günlüğünüzden hangi saat, yem ve merada daha çok balık tuttuğunuzu çıkarır. Hesap yalnız telefonunuzda yapılır.',
+            'Şimdilik herkese açık; ücretli satış henüz başlamadı.'
+        ]
+    },
+    {
         v: 93, date: '17.12.2026', title: 'Plan 3 gün, Pro ekranı',
         items: [
             'Plan ve puan görünümü 3 güne indirildi: tahmin üç günden sonra güvenilir olmadığı için daha uzağı gösterilmiyor.',

@@ -481,4 +481,9 @@ body.dinlen :is(.deniz,.firtina,.suluk,.maskot),body.dinlen :is(.deniz,.firtina,
 .velocity-overlay{position:absolute;z-index:1;pointer-events:none}
 
 /* v93 Pro tablosu */
-.pro-tablo{width:100%;border-collapse:collapse;font-size:.92rem}.pro-tablo th,.pro-tablo td{padding:.5rem .35rem;text-align:left;border-bottom:1px solid rgba(128,128,128,.25)}.pro-tablo th:not(:first-child),.pro-tablo td:not(:first-child){text-align:center;white-space:nowrap}
+.pro-tablo{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.88rem}
+.pro-tablo th,.pro-tablo td{padding:.5rem .3rem;text-align:left;border-bottom:1px solid rgba(128,128,128,.25);overflow-wrap:anywhere;vertical-align:middle}
+.pro-tablo th:first-child,.pro-tablo td:first-child{width:46%}
+.pro-tablo th:not(:first-child),.pro-tablo td:not(:first-child){text-align:center;width:27%}
+.kisisel{list-style:none;margin:0;padding:0}.kisisel li{display:grid;gap:.1rem;padding:.55rem 0;border-bottom:1px solid rgba(128,128,128,.25)}.kisisel span{opacity:.7;font-size:.85rem}
+#view-pro .grid2 .btn{min-width:0;line-height:1.3}#view-pro .btn small{display:block;font-weight:400;font-size:.8rem}
