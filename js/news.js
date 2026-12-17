@@ -10,6 +10,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 95, date: '17.12.2026', title: 'Pro: sabah özeti, eşik seçimi, sezon raporu',
+        items: [
+            'Sabah özeti: izlediğiniz meranın bugünkü puanı, en iyi saati ve rüzgârı her sabah 06:30’da bildirim olarak gelir.',
+            'Av saati alarmında eşiği seçebilirsiniz: 80 ve üstü ya da 65 ve üstü. En fazla 5 mera izlenir.',
+            'Pro ekranında sezon raporu ve günlüğü CSV olarak indirme var.',
+            'Şimdilik herkese açık; ücretli satış henüz başlamadı.'
+        ]
+    },
+    {
         v: 94, date: '17.12.2026', title: 'Pro ekranı düzeldi, “Sizin isabetiniz”',
         items: [
             'Pro ekranındaki taşma ve siyah ekran sorunu giderildi.',

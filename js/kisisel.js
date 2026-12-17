@@ -44,3 +44,37 @@ export function summarize(catches) {
     out.spot = best(group(trips, t => (t.spot ? [t.spot] : [])), 3);
     return out;
 }
+
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+/** Sezon raporu: toplam av, balik, en cok tutulan tur, en buyuk balik, en verimli ay. */
+export function season(catches) {
+    const fish = catches.filter(c => !c.blank);
+    const trips = tripsOf(catches);
+    const kinds = new Map();
+    for (const c of fish) kinds.set(c.species, (kinds.get(c.species) || 0) + (c.count || 1));
+    const top = [...kinds.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+    const big = fish.filter(c => c.length).sort((a, b) => b.length - a.length)[0] || null;
+    const months = new Map();
+    for (const c of catches) {
+        if (!c.at) continue;
+        const key = c.at.slice(5, 7);
+        const m = months.get(key) || { fish: 0 };
+        if (!c.blank) m.fish += c.count || 1;
+        months.set(key, m);
+    }
+    const bestMonth = [...months.entries()].sort((a, b) => b[1].fish - a[1].fish)[0];
+    return {
+        trips: trips.length, fish: fish.reduce((n, c) => n + (c.count || 1), 0), top,
+        big: big ? { species: big.species, length: big.length, spot: big.spot } : null,
+        month: bestMonth && bestMonth[1].fish ? MONTHS[Number(bestMonth[0]) - 1] : null
+    };
+}
+
+const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+/** Gunluk CSV (Excel Turkce icin noktalivirgul ve BOM). */
+export function csv(catches) {
+    const head = ['Tarih', 'Tür', 'Adet', 'Boy cm', 'Ağırlık kg', 'Mera', 'Yem', 'Boş dönüş', 'Not'];
+    const rows = catches.map(c => [c.at.replace('T', ' '), c.species, c.count, c.length, c.weight, c.spot, c.lure, c.blank ? 'evet' : '', c.note].map(cell).join(';'));
+    return `\uFEFF${[head.map(cell).join(';'), ...rows].join('\r\n')}`;
+}
