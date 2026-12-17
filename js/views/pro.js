@@ -24,7 +24,7 @@ let cost = null;
 export async function render(root) {
     const on = pro.isPro();
     const local = cost || {};
-    root.innerHTML = `<section class="card"><h2>${on ? 'Pro üyesisiniz' : 'KILÇIK Pro'}</h2>
+    root.innerHTML = `<section class="card"><h2>${on ? 'Pro üyesiniz' : 'KILÇIK Pro'}</h2>
         <p>Güvenlik ve yasal uyarılar herkese ücretsiz kalır. Pro, daha çok plan, saat ayrıntısı ve sınırsız kayıt verir.</p>
         ${pro.ENFORCE ? '' : '<p class="banner">Şimdilik tüm özellikler herkese açık. Satın alma henüz başlamadı.</p>'}</section>
         <section class="card"><table class="pro-tablo"><thead><tr><th></th><th>Ücretsiz</th><th>Pro</th></tr></thead><tbody>

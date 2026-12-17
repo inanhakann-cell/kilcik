@@ -52,7 +52,7 @@ const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', har
 // Her ekranin basligi: simge, ad, tek cumle
 const PAGES = { hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Sahte, takım ve düğüm', 'Hangi balığa hangi sahte, renk ve takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Menü', 'Tüm ekranlar ve tercihler'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'], pro: ['rozet', 'KILÇIK Pro', 'Ücretsiz ve Pro farkı'], tekne: ['tekne', 'Tekne & Bot', 'Bota çıkılır mı, çukur, kırık ve batıklar'] };
 // Telefonda menu altinda duran ekranlar
-const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet', 'tekne'];
+const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet', 'tekne', 'pro'];
 // Alt cubukta Meralar secili gorunen ekranlar
 const IN_SPOTS = ['kesif', 'harita', 'noktalar'];
 const PHONE = matchMedia('(max-width:899px),(max-height:500px)');
