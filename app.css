@@ -655,16 +655,22 @@ nav button[aria-current=page]{transform:translateZ(0)}
 .deniz-sozu figcaption{color:#fff;text-shadow:0 1px 3px #000c,0 0 12px #000b}
 /* v106b: sinematik video katmani */
 #intro .arka,#intro .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0;transition:opacity .7s;pointer-events:none}
+#intro.kapakli .poster{opacity:1;transition:none}
 #intro.canli .arka,#intro.canli .poster{opacity:1}
-#intro .arka{animation:kamera 16s ease-in-out infinite alternate;transform-origin:30% 60%}
+
 @keyframes kamera{from{transform:scale(1)}to{transform:scale(1.06)}}
 #intro .perde{position:absolute;left:0;right:0;pointer-events:none}
 #intro .perde.ust{top:0;height:50%;background:linear-gradient(180deg,#0a1630 0,#0a1630 41%,#0a1630d9 52%,#0a163066 78%,#0a163000 100%)}
-#intro .perde.alt{bottom:0;height:34%;background:linear-gradient(0deg,#050c1cf2 0,#050c1ccc 45%,#050c1c00 100%)}
+#intro .perde.alt{top:auto;bottom:0;height:34%;background:linear-gradient(0deg,#050c1cf2 0,#050c1ccc 45%,#050c1c00 100%)}
 #intro .perde::after{content:"";position:absolute;inset:0}
-#intro:not(.canli) .perde{display:none}
+#intro:not(.canli):not(.kapakli) .perde{display:none}
 #intro .yazi,#intro .acilis-alt{z-index:2}
 @media (prefers-reduced-motion:reduce){#intro .arka{animation:none}}
 #intro .arka{transition:opacity .4s}
 #intro:not(.canli) .arka{opacity:0}
 #intro .perde.alt{background:linear-gradient(0deg,#050c1cfa 0,#050c1cf2 38%,#050c1c00 100%)}
+
+/* Uygulama acilirken, JS gelmeden once ilk karede gorunen kapak (poster + karartma); acilis.js kaldirir. */
+#acilis-on{display:none}
+@media (max-aspect-ratio:3/5){#acilis-on{display:block;position:fixed;inset:0;z-index:99998;background:linear-gradient(180deg,#0a1630 0,#0a1630 20.5%,#0a1630d9 26%,#0a163066 39%,#0a163000 50%),linear-gradient(0deg,#050c1cfa 0,#050c1cf2 38%,#050c1c00 100%) bottom/100% 34% no-repeat,#0a1630 url(media/acilis-poster.jpg) 50% 0/cover no-repeat;animation:cvrGit .4s 9s forwards}}
+@keyframes cvrGit{to{opacity:0;visibility:hidden}}

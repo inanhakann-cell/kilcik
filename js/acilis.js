@@ -367,8 +367,9 @@ const hexA = (c, a) => { const x = hex(c); return `rgba(${x[0]},${x[1]},${x[2]},
 
 /** Acilis karsilamasi. Ayni oturumda 1 dk icinde tekrar gosterilmez. */
 export function acilis() {
+    const kapak = document.getElementById('acilis-on');
     const son = Number(sessionStorage.getItem('karsilama') || 0);
-    if (Date.now() - son < 60000) return;
+    if (Date.now() - son < 60000) { if (kapak) kapak.remove(); return; }
     sessionStorage.setItem('karsilama', String(Date.now()));
     const ilk = !localStorage.getItem(SEEN);
     const box = document.createElement('div');
@@ -380,6 +381,8 @@ export function acilis() {
     const videoOk = dar && !tasarruf && !reduced() && !!document.createElement('video').canPlayType('video/mp4');
     box.innerHTML = `<canvas aria-hidden="true"></canvas>${dar ? `<img class="poster" src="media/acilis-poster.jpg" alt="" aria-hidden="true">` : ''}${videoOk ? '<video class="arka" muted loop playsinline autoplay preload="auto" poster="media/acilis-poster.jpg" src="media/acilis.mp4" aria-hidden="true"></video>' : ''}<div class="perde ust"></div><div class="perde alt"></div><div class="yazi"><p class="ad">${[...'KILÇIK'].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</p><figure class="deniz-sozu"><blockquote>“${esc(soz)}”</blockquote><figcaption><b>${esc(kim)}</b> · ${esc(eser)}</figcaption></figure></div>${ilk ? `<div class="acilis-alt"><p class="mute">Nasıl avlanıyorsunuz? (sonradan değişir)</p>${secim}<button type="button" class="btn primary big" data-basla>Hemen Başla</button></div>` : ''}`;
     document.body.append(box);
+    if (dar) box.classList.add('kapakli');
+    if (kapak) requestAnimationFrame(() => requestAnimationFrame(() => kapak.remove()));
     const tuval = box.querySelector('canvas'), vid = box.querySelector('video.arka'), poster = box.querySelector('img.poster');
     let durdurTuval = null;
     // Reduced-motion veya dar ekranda video yoksa: duragan poster (dar) ya da canvas sahnesi.
