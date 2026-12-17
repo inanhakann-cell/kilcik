@@ -437,3 +437,35 @@ export function featuresAt(g, lat, lon) {
     }
     return null;
 }
+
+/** Noktanin etrafinda (varsayilan 200 m, atis mesafesi) su hucrelerinin derinlik araligi: { min, max } metre veya null. */
+export function derinlikAraligi(g, lat, lon, m = ATIS_M) {
+    if (!g?.z?.length) return null;
+    const y0 = g.lat(0), dy = g.lat(1) - y0, x0 = g.lon(0), dx = g.lon(1) - x0;
+    const r0 = Math.round((lat - y0) / dy), c0 = Math.round((lon - x0) / dx);
+    const kr = Math.ceil(m / 111320 / Math.abs(dy)) + 1, kc = Math.ceil(m / (111320 * Math.cos(lat * Math.PI / 180)) / Math.abs(dx)) + 1;
+    let min = Infinity, max = -Infinity;
+    for (let i = -kr; i <= kr; i++) for (let j = -kc; j <= kc; j++) {
+        const v = g.z[r0 + i]?.[c0 + j];
+        if (!isWater(v)) continue;
+        const dyM = i * dy * 111320, dxM = j * dx * 111320 * Math.cos(lat * Math.PI / 180);
+        if (Math.hypot(dyM, dxM) > m) continue;
+        min = Math.min(min, -v); max = Math.max(max, -v);
+    }
+    return Number.isFinite(min) ? { min: Math.round(min), max: Math.round(max) } : null;
+}
+export const derinlikYazi = r => (r ? (r.min === r.max ? `${r.max} m` : `${r.min}–${r.max} m`) : '—');
+/** Kartta yer tutucu satir; derinlikDoldur ile asenkron dolar. */
+export const derinlikSatiri = (lat, lon) => `<p class="derinlik" data-dlat="${lat}" data-dlon="${lon}"><span class="rozet-der">Derinlik</span> <b>…</b> <small class="mute">atış mesafesinde (~${ATIS_M} m)</small></p>`;
+const derinlikOnbellek = new Map();
+export function derinlikDoldur(root) {
+    for (const el of root.querySelectorAll('.derinlik[data-dlat]')) {
+        const lat = Number(el.dataset.dlat), lon = Number(el.dataset.dlon);
+        delete el.dataset.dlat;
+        const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+        if (!derinlikOnbellek.has(key)) derinlikOnbellek.set(key, Promise.race([loadGrid(lat, lon, ATIS_M + 100), new Promise((_, no) => setTimeout(() => no(new Error('zaman')), 7000))])
+            .then(g => derinlikAraligi(g, lat, lon), () => null));
+        derinlikOnbellek.get(key)
+            .then(r => { const b = el.querySelector('b'); if (b) b.textContent = derinlikYazi(r); if (!r) el.querySelector('small').textContent = 'veri yok'; });
+    }
+}

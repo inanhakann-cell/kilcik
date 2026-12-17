@@ -17,6 +17,7 @@ import { contextFor, planFor, datesOf } from './planner.js';
 import { speciesActivity } from './activity.js';
 import { nearLine, islandWarning, distanceKm, ulasimSatiri } from './places.js';
 import { dipLine } from './dip.js';
+import { derinlikSatiri, derinlikDoldur } from './seabed.js';
 import { bucket, strip, conditions, factorBars, tip, fishRow } from './views/today.js';
 import { satir, simge } from './simge.js';
 import { app, esc, uid, persist, grade, mapsUrl, fold, opened, toast } from './ui.js';
@@ -58,13 +59,14 @@ function body() {
         ${satir('data-m="plan"', 'plan', 'Ayrıntılı plan', 'Grafik, fırtına nöbeti, kontrol listesi')}${satir('data-m="hava"', 'hava', 'Hava ve deniz')}${satir('data-m="harita"', 'mera', 'Haritada gör')}${saved ? '' : satir('data-m="kaydet"', 'nokta', 'Noktalarıma kaydet')}${satir('data-m="gunluk"', 'kayit', 'Buraya av kaydet')}</div>
         ${asking ? `<section class="card" id="takip-izin"><h2>Bu mera için bildirim</h2><p>Yarın bu meranın puanı eşiği geçer, hava da güvenliyse akşam 19:15’te bildirim gelir. Her gün bir kez bakılır.</p>${takip.max() > 2 ? `<label class="secenek"><input type="checkbox" name="sabah" checked> Her sabah 06:30’da bugünün özetini gönder (puan, en iyi saat, rüzgâr)</label><label class="secenek"><input type="checkbox" name="hatirla" checked> En iyi av saatinden 30 dakika önce hatırlat</label><label>Eşik<select name="esik"><option value="cokiyi">80 ve üstü (az, çok iyi günler)</option><option value="iyi">65 ve üstü (daha sık)</option></select></label>` : '<p class="mute">Ücretsizde eşik 80’dir. Pro’da sabah özeti ve eşik seçimi var.</p>'}<p class="mute">Sunucuya bildirim adresiniz, meranın yaklaşık konumu (1 km), adı ve tekniğiniz gider; 60 gün sonra silinir. En fazla ${takip.max()} mera izlenir.</p><div class="ikili"><button type="button" class="btn primary" data-m="takip-evet">İzin ver</button><button type="button" class="btn" data-m="takip-hayir">Vazgeç</button></div></section>` : ''}
         <div class="row wrap"><a class="btn" href="${mapsUrl(p.lat, p.lon)}" target="_blank" rel="noopener">Yol tarifi</a>${extras.shareButton(p.lat, p.lon, p.name)}</div>
-        <section class="card">${nearLine(p.lat, p.lon)}${islandWarning(p.lat, p.lon)}${ulasimSatiri(p.lat, p.lon, p.id)}${dipLine(p.lat, p.lon)}${tip(p)}<p class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p><p class="mute">Puan kural tabanlı tahmindir; balık garantisi değildir. Avın serbest ve ulaşımın güvenli olduğunu yerinde kontrol edin.</p></section>`;
+        <section class="card">${nearLine(p.lat, p.lon)}${islandWarning(p.lat, p.lon)}${ulasimSatiri(p.lat, p.lon, p.id)}${dipLine(p.lat, p.lon)}${derinlikSatiri(p.lat, p.lon)}${tip(p)}<p class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p><p class="mute">Puan kural tabanlı tahmindir; balık garantisi değildir. Avın serbest ve ulaşımın güvenli olduğunu yerinde kontrol edin.</p></section>`;
 }
 function paint() {
     if (!katman.isOpen('mera')) return;
     const el = box.querySelector('.mera-govde');
     const y = box.querySelector('.yaprak').scrollTop;
     el.innerHTML = body();
+    derinlikDoldur(el);
     box.querySelector('.yaprak').scrollTop = y;
 }
 

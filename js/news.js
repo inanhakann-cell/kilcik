@@ -10,6 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 100, date: '17.12.2026', title: 'Derinlik satırı ve düzenli filtreler',
+        items: [
+            'Mera ve nokta kartlarında atış mesafesindeki derinlik aralığı (örn. 4–9 m) ayrı satırda; veri yoksa “veri yok”.',
+            'Tekne taramasında 3/6/10 km ve tür filtreleri dar ekranda sarılıyor, seçili olan ✓ ile belli.',
+            'Tebliğde ayrı satırı olmayan türler “Boy sınırı yok (Diğer türler)” diye açıkça yazılıyor.'
+        ]
+    },
+    {
         v: 99, date: '17.12.2026', title: 'Düzen, çanta ve yakıt özeti',
         items: [
             'Av kaydet düğmesi artık alt çubuğun üstünde sabit bir şerit; içeriğin üstüne binmez. Karar şeridi kaydırmayla sıkışmaz, harita atıfı ve dip türü kutusu (katlanır) düzenlendi.',

@@ -560,3 +560,9 @@ select.sec-net,select{background:var(--field);color:var(--text);border:1.5px sol
 .ay-lejant .months{max-width:140px}.lj{display:inline-block;width:12px;height:12px;border:1.5px solid var(--line);vertical-align:middle;border-radius:2px}.lj.on{background:var(--ok)}.lj.now{background:var(--warn)}
 .rozet-yerel,.rozet-ai{display:inline-block;padding:0 6px;border-radius:4px;font-size:.68rem;font-weight:700;border:1.5px solid var(--ok);color:var(--ok)}.rozet-ai{border-color:var(--warn);color:var(--warn)}
 .nasil{margin:8px 0}.nasil summary{cursor:pointer;font-weight:700;min-height:32px}.nasil ol{padding-left:20px;margin:6px 0}.acil{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.rozet-der{display:inline-block;padding:0 6px;border:1.5px solid var(--line);border-radius:4px;font-size:.68rem;font-weight:700}.derinlik b{font-variant-numeric:tabular-nums}
+/* v100: tarama yaricapi ve tur filtresi dar ekranda sarilir, aktif secim belirgin */
+.tk-hedef .chips{flex-wrap:wrap;overflow:visible}.tk-hedef .chip{flex:1 1 auto;min-height:40px;white-space:nowrap}
+.tk-tara .chips{display:flex;flex-wrap:wrap;gap:6px}.tk-tara .chip{flex:1 1 0;min-height:44px;justify-content:center}
+.secici .chip[aria-pressed=true],.tk-tara .chip[aria-pressed=true]{background:var(--brand);color:#10181f;border:2px solid var(--text);font-weight:800}
+.secici .chip[aria-pressed=true]::before{content:"✓ ";font-weight:800}

@@ -8,7 +8,7 @@
 export const LEGAL_DATE = '26.11.2026';
 const KG = 'toplam en fazla 5 kg';
 // min: asgari boy (cm); adet: alikonulabilir; yasak: [baslangic, bitis] "AA-GG"
-const R = (min, adet, yasak, not = '') => ({ min, adet, yasak, not });
+const R = (min, adet, yasak, not = '') => ({ min, adet, yasak, not, diger: /“Diğer türler”/.test(not) });
 const INLAND = 'Zaman yasağı ile bölgeye göre değişir (Çanakkale, Balıkesir, İstanbul, Ankara grubunda 15 Mart – 15 Haziran).';
 
 export const RULES = {
@@ -70,7 +70,7 @@ export function inClosedSeason(rule, date) {
 }
 
 const day = md => { const [m, d] = md.split('-').map(Number); return `${d} ${['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'][m - 1]}`; };
-export const ruleText = r => [r.min ? `En az ${r.min} cm` : 'Boy sınırı belirtilmemiş', r.adet, r.yasak ? `Yasak: ${day(r.yasak[0])} – ${day(r.yasak[1])}` : ''].filter(Boolean).join(' · ');
+export const ruleText = r => [r.min ? `En az ${r.min} cm` : r.diger ? 'Boy sınırı yok (tebliğde “Diğer türler”)' : 'Boy sınırı belirtilmemiş', r.adet, r.yasak ? `Yasak: ${day(r.yasak[0])} – ${day(r.yasak[1])}` : ''].filter(Boolean).join(' · ');
 
 /** Kaydedilecek av icin uyarilar. Tebligde %5 kucuk boy toleransi vardir. */
 export function catchWarnings(species, length, date) {
