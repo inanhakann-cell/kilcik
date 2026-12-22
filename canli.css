@@ -316,3 +316,28 @@ body.sahneli #bar{position:absolute;left:0;right:0;z-index:1100;background:none!
 #view-kilcik:not([hidden]){margin-top:0}
 nav .reis .yuz3b{min-height:0;padding:0}@media (min-width:900px) and (min-height:501px){nav .reis #reis .yuz3b{min-height:0!important;max-height:34px;padding:0}}
 nav .reis .yuz3b{background:linear-gradient(#7cc4d6,#2b7c93)!important}nav .reis .yuz3b.gece{background:linear-gradient(#0c2740,#1d5a70)!important}nav .reis .yuz3b.yagmur{background:linear-gradient(#8298a3,#466673)!important}nav .reis .yuz3b.dikkat{background:linear-gradient(#e9a08f,#8f3d30)!important}
+
+/* ---- Hava: 3B maket, saat seridi ---- */
+.hero.hava .sahne3b canvas{height:360px!important;touch-action:pan-y;transition:background .5s}
+.card.hero.hava[data-vakit=gunduz] .sahne3b canvas{background:linear-gradient(#5aa9cf,#a9d7dc 62%,#1d5a6c)!important}.card.hero.hava[data-vakit=alaca] .sahne3b canvas{background:linear-gradient(#4d4a78,#d9875c 62%,#2b3f52)!important}.card.hero.hava[data-vakit=gece] .sahne3b canvas{background:linear-gradient(#050f1e,#15405a 66%,#0a2636)!important}
+.hv-bas{margin-top:4px}.hv-ne{display:flex;align-items:center;gap:12px;margin:0}.hv-ne b,.hv-ne small{display:block}.hv-ne b{font:800 1.7rem/1 SofiaDar,system-ui}.hv-ne small{font-size:1rem;color:#c7dce2}.hero.hava .hv-bas .verdict{padding:8px 0 0}
+.hv-res{display:inline-block;vertical-align:middle;object-fit:contain}.hv-basinc{margin:10px 0 0;color:#c7dce2;font-size:.98rem}
+.hv-serit{display:flex;gap:4px;overflow-x:auto;margin:14px -18px 4px;padding:2px 18px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}.hv-serit::-webkit-scrollbar{display:none}
+.hv-serit button{flex:none;width:62px;display:grid;justify-items:center;gap:4px;padding:8px 2px;border:0;border-radius:18px;background:none;color:#fff;font:inherit;cursor:pointer;scroll-snap-align:center;transition:background .2s}.hv-serit button[aria-pressed=true]{background:#ffffff26}.hv-serit small{font-weight:650;font-size:.92rem}.hv-serit b{min-width:40px;padding:2px 6px;border-radius:9px;text-align:center;font-variant-numeric:tabular-nums}.hv-serit svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.hv-serit i{font-style:normal;font-size:.84rem;font-weight:650}.hv-serit .ok{color:#5be39a}.hv-serit .warn{color:#ffc23d}.hv-serit .bad{color:#ff8a78}
+.hv-birim{margin:0 0 10px;font-size:.88rem;color:#a9c6cf}
+.meteo .hv-res{margin:-2px 0}
+
+/* ---- Beni gotur ---- */
+#guide{display:block;padding:0;margin:0!important;border:0;border-radius:0;text-align:left;background:#071a24;color:#fff}
+.yn-sahne{position:relative;height:max(340px,58svh);overflow:hidden;background:linear-gradient(#0b2a40,#2d6f86 56%,#12333f 57%)}.yn-sahne canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s;touch-action:none;cursor:grab}#guide.hazir .yn-sahne canvas{opacity:1}
+.yn-golge{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#03131f9c,#03131f00 38%,#03131f00 88%,#071a24)}
+.yn-ad{position:absolute;left:18px;right:70px;top:calc(16px + var(--sat));text-shadow:0 1px 10px #03131f}.yn-ad h1{margin:0;font-size:2.3rem;line-height:.95;color:#fff}.yn-ad p{margin:4px 0 0;font-size:1rem}
+#guide .yn-pusula{margin:12px 0 0;background:#1a3e4d;color:#fff}#guide .yn-pusula[hidden]{display:none}
+.yn-alt{padding:2px 18px calc(20px + env(safe-area-inset-bottom))}.yn-alt p{margin:0}.yn-uzak{font:900 clamp(4rem,23vw,6.4rem)/.86 SofiaDar,system-ui;font-variant-numeric:tabular-nums;color:#ffc53d}.yn-uzak small{font-size:.5em}
+.yn-don{font:800 2rem/1.1 SofiaDar,system-ui;margin-top:4px!important}#guide.dogru .yn-don{color:#5be39a}.yn-ek{color:#a9c6cf}
+.yn-yol{height:8px;border-radius:4px;background:#ffffff24;margin:12px 0;overflow:hidden}.yn-yol i{display:block;height:100%;width:0;border-radius:4px;background:#ffb81c;transition:width .6s}
+.yn-dugme{display:grid;grid-template-columns:1fr auto;gap:10px;margin:14px 0 10px}#guide .yn-dugme .btn{margin:0;min-height:58px;font-size:1.08rem;display:grid;place-items:center}#guide .yn-dugme .btn:not(.primary){background:#1a3e4d;color:#fff;min-width:110px}
+.yn-not{font-size:.92rem;color:#93b2bc}
+#guide.uc-yok .yn-sahne::after{content:"";position:absolute;left:50%;top:56%;width:120px;height:120px;margin:-60px;background:#ffb81c;clip-path:polygon(50% 0,86% 100%,50% 78%,14% 100%);transform:rotate(var(--ok,0deg))}
+@media (min-width:900px){#guide{display:grid;grid-template-columns:1.2fr 1fr;align-items:center}.yn-sahne{height:100%}}
+#guide .yn-ad h1{font-size:2.3rem;line-height:.95}

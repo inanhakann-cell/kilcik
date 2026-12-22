@@ -6,6 +6,7 @@
 // Maketler: ruzgar maketi, ay kuresi, dip kesiti, balik modeli, atis simulatoru.
 import { T, bagla, ORTAK, gokKubbesi, denizYuzeyi, isiklar, ortamYaz, dalgaY, tohum, DURGUN } from './motor.js';
 import { kayalar, fener, tekne, balikci, balik, birlestir, mat, M } from './model.js';
+import { havaKat } from './hava.js';
 
 const R = Math.PI / 180;
 export function yazi(metin, boy = 0.34, renk = '#ffffff', zemin = '') {
@@ -22,8 +23,12 @@ const donen = (yaw, set) => (dx, dy) => set(yaw() - dx * 0.008, dy);
 /** Ruzgar maketi: kuzey sahnede -z. Kiyi yonu biliniyorsa kara yarim daire olarak durur. */
 export function ruzgarMaketi(cv, o) {
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, 0.1, 60), U = ORTAK(), isik = isiklar(scene), r = 2.1, rnd = tohum(21), kayanlar = [];
-    ortamYaz(U, { gunesAlt: 0.75, gunesAz: 2.6, ayAlt: 0.7, ayAz: 2.4, evre: 0.4, bulut: 0.3, ruzgar: o.ruzgar, dalga: o.dalga, ruzgarYon: o.yon, dalgaYon: o.dalgaYon ?? o.yon }, 0);
-    U.uDalga.value = Math.min(0.55, (o.dalga || 0) * 0.4);
+    // Hava verilmezse acik ogle; verilirse bulut, yagis, sis, simsek, gunes ve ay o saatin degeridir.
+    const TAM = { gunesAlt: 0.75, gunesAz: 2.6, ayAlt: -1, ayAz: 2.4, evre: 0.4, bulut: 0, yagis: 0, firtina: false, kar: false, sis: false, dalga: 0, dalgaYon: null };
+    let an = { ...TAM, ...o }, hed = an; const ortam = () => { ortamYaz(U, { ...an, ruzgarYon: an.yon, dalgaYon: an.dalgaYon ?? an.yon }, 0); U.uDalga.value = Math.min(0.55, (an.dalga || 0) * 0.4); };
+    ortam();
+    const hv = havaKat(scene, U, { alan: { x: 1.65, z0: 1.3, z1: -1.3, y0: 1.18, y1: 1.62, s: 0.62 }, yag: { x: 2, y: 1.35, z0: -2, z1: 2 }, r, olcek: 0.27, simsekZ: 0 });
+    const gk = new T.Mesh(new T.SphereGeometry(0.2, 24, 18), new T.MeshBasicMaterial({ color: '#ffd257' })), gh = new T.Mesh(new T.SphereGeometry(0.33, 24, 18), new T.MeshBasicMaterial({ color: '#ffcf5a', transparent: true, opacity: 0.22, depthWrite: false })), ayK = new T.Mesh(new T.SphereGeometry(0.17, 28, 20), new T.ShaderMaterial({ uniforms: { uEvre: U.uEvre }, vertexShader: 'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 n;uniform float uEvre;void main(){float a=uEvre*6.2831853;float i=smoothstep(-.08,.2,dot(normalize(n),vec3(sin(a),0.,-cos(a))));gl_FragColor=vec4(mix(vec3(.16,.20,.27),vec3(.97,.94,.84),i),1.);}' })); gk.add(gh); scene.add(gk, ayK);
     const deniz = denizYuzeyi(U, { maket: r }); scene.add(deniz);
     // Su kutlesi ve taban
     const su = new T.Mesh(new T.CylinderGeometry(r, r, 0.62, 72, 1, true), new T.MeshLambertMaterial({ color: '#1f9aa6', transparent: true, opacity: 0.72, side: T.DoubleSide })); su.position.y = -0.33; scene.add(su);
@@ -50,7 +55,7 @@ export function ruzgarMaketi(cv, o) {
     const kayik = tekne(); kayik.scale.setScalar(0.17); const ky = new T.Group(); ky.add(kayik); ky.rotation.y = -(o.bearing ?? 0) * R; scene.add(ky); kayik.position.set(-0.7, 0, -1.05);
     for (const [t, a] of [['K', 0], ['D', 90], ['G', 180], ['B', 270]]) { const y = yazi(t, 0.36, t === 'K' ? '#ffc233' : '#ffffff'); y.position.set(Math.sin(a * R) * 2.5, -0.35, -Math.cos(a * R) * 2.5); scene.add(y); kayanlar.push(y); }
     // Ruzgar seritleri: esilen yone akar, hiz ve sayi veriden
-    const git = (o.yon + 180) * R, gx = Math.sin(git), gz = -Math.cos(git), n = Math.round(14 + Math.min(o.ruzgar, 60) * 0.9);
+    let git = (o.yon + 180) * R, gx = Math.sin(git), gz = -Math.cos(git); const n = o.ver ? 68 : Math.round(14 + Math.min(o.ruzgar, 60) * 0.9), say = () => 14 + Math.min(an.ruzgar, 60) * 0.9; let yol = 0;
     const sg = new T.BufferGeometry(), sp = new Float32Array(n * 24 * 6), ser = Array.from({ length: n }, () => ({ y: 0.28 + rnd() * 1.0, k: (rnd() - 0.5) * 2 * r * 0.96, f: rnd(), u: 0.5 + rnd() * 0.55, h: 0.7 + rnd() * 0.5 }));
     sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const sr = new Float32Array(n * 24 * 8); sg.setAttribute('color', new T.BufferAttribute(sr, 4));
     const serit = new T.LineSegments(sg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); serit.frustumCulled = false; scene.add(serit);
@@ -60,24 +65,27 @@ export function ruzgarMaketi(cv, o) {
     const s = bagla(cv, {
         scene, camera: cam, cevir: (dx, dy) => { yaw -= dx * 0.008; tilt = Math.max(0.22, Math.min(1.1, tilt + dy * 0.005)); },
         guncelle(t, dt) {
-            U.uT.value = t; U.uFaz.value += dt * (0.7 + o.ruzgar / 40); isik(U);
-            const d = cam.aspect < 1.4 ? 7.7 : 7; cam.position.set(Math.sin(yaw) * Math.cos(tilt) * d, Math.sin(tilt) * d, Math.cos(yaw) * Math.cos(tilt) * d); cam.lookAt(0, 0.12, 0);
+            U.uT.value = t; if (an !== hed) { const k = DURGUN() ? 1 : Math.min(1, dt * 5), y = { ...hed }; for (const q of ['ruzgar', 'dalga', 'bulut', 'yagis', 'gunesAlt', 'ayAlt']) y[q] = an[q] + (hed[q] - an[q]) * k; for (const [q, d] of [['yon', 360], ['gunesAz', 2 * Math.PI], ['ayAz', 2 * Math.PI]]) y[q] = an[q] + (((hed[q] - an[q] + d * 1.5) % d) - d / 2) * k; an = Math.abs(y.ruzgar - hed.ruzgar) + Math.abs(y.bulut - hed.bulut) + Math.abs(y.gunesAlt - hed.gunesAlt) < 0.01 ? hed : y; ortam(); git = (an.yon + 180) * R; gx = Math.sin(git); gz = -Math.cos(git); ok.rotation.y = -git; }
+            U.uFaz.value += dt * (0.7 + an.ruzgar / 40); isik(U); hv.guncelle(t, dt, an, [gx, gz]); hv.simsek.rotation.y = yaw;
+            for (const [m, az, al] of [[gk, an.gunesAz, an.gunesAlt], [ayK, an.ayAz, an.ayAlt]]) { m.visible = al > -0.06 && Boolean(o.ver) && !o.gunsuz; m.position.set(Math.sin(az) * Math.cos(al) * 2.3, Math.sin(al) * 2.2 + 0.1, -Math.cos(az) * Math.cos(al) * 2.3); }
+            const d = o.ver ? (cam.aspect < 1.4 ? 9 : 8) : cam.aspect < 1.4 ? 7.7 : 7; cam.position.set(Math.sin(yaw) * Math.cos(tilt) * d, Math.sin(tilt) * d, Math.cos(yaw) * Math.cos(tilt) * d); cam.lookAt(0, o.ver ? 0.42 : 0.12, 0);
             kayanlar.forEach(y => y.quaternion.copy(cam.quaternion));
             const kp = new T.Vector3(-0.7, 0, -1.05).applyAxisAngle(new T.Vector3(0, 1, 0), ky.rotation.y); kayik.position.y = dalgaY(U, kp.x * 3, kp.z * 3) / 3 + 0.01; kayik.rotation.z = Math.sin(t * 1.4) * 0.07;
-            const adim = DURGUN() ? 0 : t * (0.12 + o.ruzgar * 0.011);
+            yol += DURGUN() ? 0 : dt * (0.12 + an.ruzgar * 0.011); const adim = yol, gor = say();
             ser.forEach((q, i) => {
                 const yari = Math.sqrt(Math.max(0.05, r * r - q.k * q.k)), bas = ((q.f + adim * q.h) % 1) * (yari * 2 + q.u) - yari - q.u;
                 for (let j = 0; j < 24; j++) for (let e = 0; e < 2; e++) {
                     const u = bas + q.u * (j + e) / 24, w = Math.max(-yari, Math.min(yari, u)), yy = q.y + Math.sin(w * 2.6 + q.f * 9 + t * 1.4) * 0.05, ix = (i * 24 + j) * 2 + e;
                     sp[ix * 3] = gx * w - gz * q.k; sp[ix * 3 + 1] = yy; sp[ix * 3 + 2] = gz * w + gx * q.k;
-                    const al = Math.abs(u) > yari ? 0 : ((j + e) / 24) ** 1.5; sr[ix * 4] = 1; sr[ix * 4 + 1] = 1; sr[ix * 4 + 2] = 1; sr[ix * 4 + 3] = al * 0.9;
+                    const al = Math.abs(u) > yari || i > gor ? 0 : ((j + e) / 24) ** 1.5; sr[ix * 4] = 1; sr[ix * 4 + 1] = 1; sr[ix * 4 + 2] = 1; sr[ix * 4 + 3] = al * 0.9;
                 }
             });
             sg.attributes.position.needsUpdate = true; sg.attributes.color.needsUpdate = true;
-            const oy = 1.55; ok.position.set(gx * Math.sin(t * 1.5) * 0.12, oy, gz * Math.sin(t * 1.5) * 0.12);
+            const oy = o.ver ? 2.0 : 1.55; ok.position.set(gx * Math.sin(t * 1.5) * 0.12, oy, gz * Math.sin(t * 1.5) * 0.12);
         }
     });
-    return s;
+    /** Baska bir saatin havasina yumusak gecer. */
+    return s && { ...s, ver(n) { hed = { ...TAM, ...o, ...n }; if (an === hed) return; s.yenile(); } };
 }
 
 /** Ay kuresi: isik gercek evreden gelir. */

@@ -138,7 +138,7 @@ export function dalgaY(U, x, z) {
     return DALGA.reduce((y, [yan, on, k, g]) => { const dx = d.x * on - d.y * yan, dz = d.y * on + d.x * yan, n = Math.hypot(dx, dz) || 1; return y + a * g * Math.sin(((x * dx + z * dz) / n) * k - t * Math.sqrt(k) * 1.55); }, 0);
 }
 const genlik = h => 0.035 + Math.min(h, 3) * 0.34;
-const DGL = `uniform float uDalga,uFaz;uniform vec2 uDYon;
+export const DGL = `uniform float uDalga,uFaz;uniform vec2 uDYon;
 float dy(vec2 p,out vec2 e){float a=.035+min(uDalga,3.)*.34,y=0.;e=vec2(0.);
 ${DALGA.map(([yan, on, k, g]) => `{vec2 d=normalize(vec2(uDYon.x*${on.toFixed(2)}-uDYon.y*(${yan.toFixed(2)}),uDYon.y*${on.toFixed(2)}+uDYon.x*(${yan.toFixed(2)})));float f=dot(p,d)*${k.toFixed(2)}-uFaz*${(Math.sqrt(k) * 1.55).toFixed(3)};y+=a*${g.toFixed(2)}*sin(f);e+=d*a*${(g * k).toFixed(3)}*cos(f);}`).join('')}
 return y;}`;
@@ -198,7 +198,7 @@ export function isiklar(scene) {
         g.position.copy(kaynak).multiplyScalar(20); if (g.position.y < 2) g.position.y = 2;
         g.color.setRGB(1, 0.94 - saf * 0.28, 0.86 - saf * 0.5); if (gunduz <= 0.06) g.color.setRGB(0.6, 0.72, 1);
         g.intensity = gunduz > 0.06 ? 0.5 + 2.4 * gunduz * (1 - bulut * 0.65) : 0.25 + 0.6 * U.uAyVar.value * (1 - bulut * 0.6);
-        h.intensity = 0.35 + 1.35 * gun + 0.35 * saf;
+        h.intensity = 0.5 + 1.2 * gun + 0.35 * saf;
         h.color.setRGB(0.55 + 0.2 * gun + 0.2 * saf, 0.70 + 0.18 * gun - 0.05 * saf, 0.86 + 0.06 * gun);
     };
 }

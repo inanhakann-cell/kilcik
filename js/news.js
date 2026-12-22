@@ -10,6 +10,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 114, date: '22.12.2026', title: 'Oltacı, hava ve pusula',
+        items: [
+            'Ana ekrandaki oltacı gerçekten avlanıyor: atıyor, bekliyor, vuruş gelince tasmayı vuruyor, sarıyor ve balığı denize bırakıyor. Yağmurda yağmurluk giyer, gece fener ve kafa lambası yanar.',
+            'Hava 3B: bulut, yağmur, kar, sis, şimşek ve dalga serpintisi seçtiğin saatin tahmininden çizilir. Rüzgar tulumu yönü ve sertliği gösterir.',
+            'Hava ekranında saat şeridi: bir saate dokun, maket ve değerler o saate geçsin.',
+            'Beni götür yenilendi: 3B pusula, gerçek yerinde güneş ve ay, hedefte yanan fener. Pusulayı açınca “42° sağa dön” der.',
+            'Deniz sınırını aşan saatte kıyıda kimse görünmez; o saatte sen de çıkma.'
+        ]
+    },
+    {
         v: 113, date: '22.12.2026', title: 'Av provası ve yeni Kılçık',
         items: [
             'Av provası: gideceğin avı evden çıkıştan dönüşe kadar saat saat 3B izle. Işık, rüzgar, dalga ve balıklar o saatin tahminiyle çizilir; Kılçık anlatır, istersen sesli okur.',

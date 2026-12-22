@@ -50,7 +50,8 @@ export function canliKutu(kok) {
         giris.value = String(Math.round(t / 60000)); giris.setAttribute('aria-valuetext', `${saatYaz(t, v.pack.offset)}, puan ${h.score ?? 'yok'}`);
         okuma.innerHTML = `<b>${saatYaz(t, v.pack.offset)}</b><span class="${h.safety.level === 'nogo' ? 'bad' : ''}">${v.durum ? v.durum(h) : h.safety.level === 'nogo' ? 'güvenli değil' : `puan ${h.score ?? '--'}`}</span><span>${esc(C.windName(r.dir))} ${C.kmh(r.wind)}</span>${r.wave == null ? '' : `<span>${String(r.wave).replace('.', ',')} m dalga</span>`}`;
         const x = vakit(t, v.lat, v.lon); if (x !== isik) { isik = x; kok.dataset.vakit = x; if (v.ana) document.body.dataset.vakit = x; }
-        sahne?.saat(t);
+        // Sinir asilan saatte kiyida kimse yoktur: sahne de 'gitme' der.
+        sahne?.saat(t); sahne?.puan(h.score); sahne?.kisi(h.safety.level !== 'nogo');
         if (v.saatte && sonSaat !== `${v.no},${i}`) { sonSaat = `${v.no},${i}`; const e = v.saatte(h, i); if (e) sahne?.su(e); if (e?.baliklar) { v.baliklar = e.baliklar; sahne?.baliklar(e.baliklar); } sonSu = e; }
     }
     const dur = () => { cancelAnimationFrame(kayma); oynuyor = 0; $('[data-cm=oynat]').setAttribute('aria-pressed', 'false'); };

@@ -5,7 +5,9 @@
  * translate or use it for training. Respect the copyright notice. */
 // Canli mera: secilen yerin kiyi tipi, o saatin gunesi, ayi, bulutu, ruzgari ve dalgasi. Suyun altinda o gun one cikan turler gezer.
 import { T, bagla, ORTAK, gokKubbesi, denizYuzeyi, dalgaY, isiklar, ortamYaz, tohum, DURGUN } from './motor.js';
-import { kayalar, iskele, fener, tekne, balikci, mantar, marti, balik, mat, anahtar } from './model.js';
+import { kayalar, iskele, fener, tekne, marti, balik, mat, anahtar } from './model.js';
+import { oltaci } from './oltaci.js';
+import { havaKat, ruzgarTulumu } from './hava.js';
 
 const BOY = { levrek: 48, cipura: 32, karagoz: 26, mercan: 34, eskina: 38, minekop: 42, lufer: 34, palamut: 44, mirmir: 26, kalamar: 28, zargana: 46, kefal: 42, melanurya: 24, akya: 62, barbunya: 20, sarpa: 28, iskorpit: 26, ahtapot: 44, kolyoz: 28, sazan: 50, turna: 64, sudak: 50, yayin: 80, tatlisulevregi: 26, alabalik: 34, tatlisukefali: 34 };
 const DIPTE = ['ahtapot', 'iskorpit', 'barbunya', 'mirmir', 'eskina', 'mercan', 'yayin'];
@@ -21,7 +23,7 @@ export function anlik(pack, ms, lat, lon) {
     const ara = (n, v = 0) => { const x = a[n] ?? b[n] ?? v, y = b[n] ?? x; return x + (y - x) * k; };
     const S = window.SunCalc, d = new Date(ms), g = S.getPosition(d, lat, lon), m = S.getMoonPosition(d, lat, lon), code = (k < 0.5 ? a : b).code;
     const aci = n => { const x = a[n] ?? b[n]; if (x == null) return null; const y = b[n] ?? x; return x + (((y - x + 540) % 360) - 180) * k; };
-    return { ms, gunesAlt: g.altitude, gunesAz: g.azimuth + Math.PI, ayAlt: m.altitude, ayAz: m.azimuth + Math.PI, evre: S.getMoonIllumination(d).phase, bulut: ara('cloud') / 100, ruzgar: ara('wind') * 1.852, hamle: ara('gust') * 1.852, ruzgarYon: aci('dir'), dalga: ara('wave', 0.1), dalgaYon: aci('waveDir'), yagis: Math.max(0, ara('precip')), code, sis: code >= 45 && code <= 48, firtina: code >= 95, hava: ara('air', null), su: ara('sea', null) };
+    return { ms, gunesAlt: g.altitude, gunesAz: g.azimuth + Math.PI, ayAlt: m.altitude, ayAz: m.azimuth + Math.PI, evre: S.getMoonIllumination(d).phase, bulut: ara('cloud') / 100, ruzgar: ara('wind') * 1.852, hamle: ara('gust') * 1.852, ruzgarYon: aci('dir'), dalga: ara('wave', 0.1), dalgaYon: aci('waveDir'), yagis: Math.max(0, ara('precip')), code, sis: code >= 45 && code <= 48, firtina: code >= 95, kar: (code >= 71 && code <= 77) || code === 85 || code === 86, hava: ara('air', null), su: ara('sea', null) };
 }
 
 export function canliMera(cv, o) {
@@ -30,7 +32,7 @@ export function canliMera(cv, o) {
     const kubbe = gokKubbesi(U); kubbe.scale.setScalar(400); scene.add(kubbe);
     const deniz = denizYuzeyi(U); scene.add(deniz);
     const ust = new T.Group(), alt = new T.Group(); scene.add(ust, alt);
-    const tip = kiyiTipi(o.yer), adam = balikci(), samandira = mantar(); samandira.scale.setScalar(1.7);
+    const tip0 = kiyiTipi(o.yer), tip = tip0, av = oltaci({ U, ev: [1.05, tip0 === 'tekne' ? -4.6 : -5.2], tohum: (o.lat || 40) * 7 }), adam = av.g;
     let zemin = 0.5; const yerAdam = new T.Vector3(-0.62, 0, -2.6);
     if (tip === 'iskele') { const i = iskele(8.6); i.position.set(-0.75, 0.62, 5.6); ust.add(i); zemin = 0.66; yerAdam.z = -2.2; }
     else if (tip === 'tekne') { zemin = 0.46; yerAdam.set(-0.55, 0, -2.3); }
@@ -40,27 +42,33 @@ export function canliMera(cv, o) {
         ust.add(kayalar(l, 4)); const f = fener(true); f.position.set(-13.6, 0.4, -29); f.scale.setScalar(1.25); ust.add(f); ust.userData.fener = f; zemin = 0.72;
         ust.add(kayalar([[-0.75, 0.1, -2.6, 0.95, 0.62], [-0.2, 0.05, -1.4, 0.8, 0.6], [-1.6, 0.1, -3.4, 0.9, 0.7]], 8));
     } else if (tip === 'kumsal') {
-        const g = new T.PlaneGeometry(60, 9, 60, 12).rotateX(-Math.PI / 2), P = g.attributes.position, K = [], c = new T.Color();
+        const g = new T.PlaneGeometry(60, 15, 60, 20).rotateX(-Math.PI / 2).translate(0, 0, 3), P = g.attributes.position, K = [], c = new T.Color();
         for (let i = 0; i < P.count; i++) { const z = P.getZ(i), x = P.getX(i); P.setY(i, z * 0.115 + 0.10 + Math.sin(x * 0.7) * 0.05 + rnd() * 0.02); c.set(z < 0.5 ? '#a98f63' : '#d9c391').multiplyScalar(0.94 + rnd() * 0.1); K.push(c.r, c.g, c.b); }
-        g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.computeVertexNormals(); const k = new T.Mesh(g, mat({ flatShading: false })); k.position.set(0, 0, 0.4); ust.add(k); zemin = 0.12; yerAdam.set(-0.5, 0, -0.6);
+        g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.computeVertexNormals(); const k = new T.Mesh(g, mat({ flatShading: false })); k.position.set(0, 0, 0.4); ust.add(k); zemin = 0.12; yerAdam.set(-0.5, 0, 0.55);
         ust.add(kayalar([[2.2, 0.1, -0.9, 0.3], [2.7, 0.12, -0.5, 0.42], [-3.4, 0.1, -1.1, 0.5]], 6));
     } else {
         const l = [[-0.8, -0.05, -2.6, 1.15, 0.6], [-2.3, 0.05, -3.2, 1.5, 0.75], [-1.7, 0.2, -0.8, 1.6, 0.7], [-3.9, 0.5, -4, 2, 0.9], [-0.2, 0.05, 0.2, 1.3, 0.6], [1.7, -0.25, 0.6, 1, 0.6], [-5.6, 0.9, -5.6, 2.6, 1], [0.9, -0.45, -3.7, 0.6], [-1.5, -0.35, -5.2, 0.8]];
         for (let i = 0; i < 26; i++) l.push([-1.4 - rnd() * 7, -0.1 + rnd() * 0.4, 1.4 - rnd() * 8.5, 0.35 + rnd() * 0.6]);
         ust.add(kayalar(l, 9, ['#a08f78', '#8b7c69', '#b3a28a', '#77705f', '#94866f'])); zemin = 0.6;
     }
-    adam.position.set(yerAdam.x, zemin, yerAdam.z); ust.add(adam); scene.add(samandira);
+    const hv = havaKat(ust, U), tulum = ruzgarTulumu(tip === 'kumsal' ? 1.9 : 1.75);
+    { const y = { iskele: [0.12, 0.64, -2.75], mendirek: [-1.75, 0.55, -3.9], kumsal: [1.55, 0.15, -1.2], burun: [-2.35, 0.75, -3.4] }[tip]; if (y) { tulum.position.set(...y); ust.add(tulum); } }
+    // Ayak, kova ve fener gercek zemine oturur: yukaridan asagi isin atilir, suya gelen esya kondurulmaz.
+    if (tip !== 'tekne') {
+        ust.updateMatrixWorld(true); const isin = new T.Raycaster(), asagi = new T.Vector3(0, -1, 0), kat = (x, z) => { isin.set(new T.Vector3(x, 4, z), asagi); return isin.intersectObjects(ust.children.filter(c => c !== hv.g), true)[0]?.point.y ?? -9; };
+        // Kayalikta iki ayagin da duz bastigi en uygun yer secilir
+        const basi = (x, z) => { const a = kat(x - 0.13, z + 0.03), b = kat(x + 0.13, z - 0.1), c = kat(x + 0.13, z + 0.12); return { x, z, y: Math.max(a, b), k: Math.abs(a - b) + Math.abs(b - c) * 0.6 + (Math.min(a, b, c) < 0.25 ? 9 : 0) }; };
+        let ayak = basi(yerAdam.x, yerAdam.z); if (tip === 'burun' || tip === 'mendirek') for (let i = 0; i < 40; i++) { const b = basi(yerAdam.x - 0.55 + (i % 8) * 0.12, yerAdam.z + 0.5 - Math.floor(i / 8) * 0.2); if (b.k < ayak.k - 0.02) ayak = b; }
+        yerAdam.x = ayak.x; yerAdam.z = ayak.z; if (ayak.y > 0.05) zemin = ayak.y - Math.min(0.04, ayak.k * 0.4);
+        for (const [e, l] of [[av.kova, [[0.6, 0.05], [0.5, 0.5], [-0.62, -0.1], [-0.6, 0.55], [0.1, 0.75]]], [av.fener, [[-0.52, 0.18], [-0.45, 0.6], [-0.75, 0.3], [0.45, 0.7], [0.2, 0.9]]]]) {
+            const y = l.map(([x, z]) => [x, z, kat(yerAdam.x + x, yerAdam.z + z)]).find(([x, z, h]) => h > 0.08 && Math.abs(h - zemin) < 0.7 && Math.abs(h - kat(yerAdam.x + x + 0.12, yerAdam.z + z)) < 0.14); e.visible = Boolean(y); if (y) e.position.set(y[0], y[2] - zemin, y[1]);
+        }
+    }
+    adam.position.set(yerAdam.x, zemin, yerAdam.z); ust.add(adam); ust.add(av.deniz);
     // Tekne sahnesi: balikci botun icinde, bot dalgayla birlikte kalkar ve yatar
     const bot = tip === 'tekne' ? tekne() : null; if (bot) { bot.scale.setScalar(1.25); bot.position.set(-0.15, 0, -2.3); ust.add(bot); bot.attach(adam); adam.position.set(-0.55, 0.24, 0); adam.scale.setScalar(0.82); }
-    const sx = 0.75, sz = yerAdam.z - 5.4;
-    const misinaG = new T.BufferGeometry(); misinaG.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(72), 3));
-    const misina = new T.Line(misinaG, new T.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.65 })); misina.frustumCulled = false; scene.add(misina);
     const kayik = tekne(); kayik.position.set(5.5, 0, -19); kayik.rotation.y = 0.5; ust.add(kayik);
     const kuslar = [0, 1, 2].map(i => { const m = marti(); m.userData.f = i * 2.1; ust.add(m); return m; });
-    // Yagmur
-    const yG = new T.BufferGeometry(), yP = new Float32Array(420 * 6); for (let i = 0; i < 420; i++) { const x = (rnd() - 0.5) * 14, y = rnd() * 8, z = -9 + rnd() * 12; yP.set([x, y, z, x, y + 0.22, z], i * 6); }
-    yG.setAttribute('position', new T.Float32BufferAttribute(yP, 3));
-    const yagmur = new T.LineSegments(yG, new T.LineBasicMaterial({ color: '#cfe3ea', transparent: true, opacity: 0.45 })); yagmur.frustumCulled = false; ust.add(yagmur);
 
     // ---- Suyun alti ----
     const dipAd = (o.dip || '').toLocaleLowerCase('tr-TR'), dipTip = /çayır|cayir|posidon/.test(dipAd) ? 'cayir' : /kaya|taş|çakıl/.test(dipAd) || (!dipAd && tip !== 'kumsal') ? 'kaya' : 'kum', DIP = -3.3;
@@ -89,6 +97,7 @@ export function canliMera(cv, o) {
     let suruler = [];
     function baliklar(liste = []) {
         for (const s of suruler) { alt.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); }
+        av.balik(liste.find(f => anahtar(f.name) !== 'ahtapot')?.name || '', BOY[anahtar(liste.find(f => anahtar(f.name) !== 'ahtapot')?.name || '')]);
         suruler = liste.slice(0, 3).map((f, i) => {
             const k = anahtar(f.name), adet = k === 'ahtapot' ? 1 : Math.max(2, Math.min(9, Math.round((f.score || 40) / (k === 'kalamar' ? 18 : 11)))), m = balik(f.name, U.uT, adet), boy = BOY[k] / 46, dipte = DIPTE.includes(k);
             alt.add(m);
@@ -98,9 +107,9 @@ export function canliMera(cv, o) {
     baliklar(o.baliklar); let sonB = JSON.stringify(o.baliklar);
 
     // Gorus (Secchi, m), su rengi ve akinti (sahnede x: saga, z: kiyiya) olcumden gelir; olcum yoksa varsayilan
-    let gorus = null, suRenk = null, kisi = true; const ak = { x: { value: 0 }, z: { value: 0 } }, gec = { x: 0, z: 0 };
-    let hedef = o.pack ? anlik(o.pack, o.ms, o.lat, o.lon) : null, simdi = hedef, dalis = 0, dalHedef = 0, yaw = 0, pitch = 0, simsek = 0, sonT = 0;
-    const kar = (a, b, k) => a + (b - a) * k, renkSu = new T.Color(), oteki = new T.Vector3();
+    let gorus = null, suRenk = null, kisi = true, puan = 60; const ak = { x: { value: 0 }, z: { value: 0 } }, gec = { x: 0, z: 0 };
+    let hedef = o.pack ? anlik(o.pack, o.ms, o.lat, o.lon) : null, simdi = hedef, dalis = 0, dalHedef = 0, yaw = 0, pitch = 0, sonT = 0;
+    const kar = (a, b, k) => a + (b - a) * k, renkSu = new T.Color(), _ = 0;
     const yumusak = k => k * k * (3 - 2 * k);
     const s = bagla(cv, {
         scene, camera: cam, sonra: o.sonra,
@@ -116,29 +125,23 @@ export function canliMera(cv, o) {
             if (simdi) ortamYaz(U, simdi, o.bearing ?? 0);
             const a = simdi || { ruzgar: 10, yagis: 0, bulut: 0 };
             U.uFaz.value += dt * (0.75 + Math.min(a.ruzgar, 60) / 45);
-            if (a.firtina && Math.random() < dt * 0.22) simsek = 1; simsek = Math.max(0, simsek - dt * 3.2); U.uSimsek.value = simsek * (0.6 + 0.4 * Math.sin(t * 60));
+            const ry = ((a.ruzgarYon ?? 0) + 180 - (o.bearing ?? 0)) * Math.PI / 180, rx = Math.sin(ry), rz = -Math.cos(ry); hv.guncelle(t, dt, a, [rx, rz]); tulum.userData.guncelle(t, Math.atan2(-rz, rx), a.ruzgar);
             isik(U);
             dalis += Math.sign(dalHedef - dalis) * Math.min(Math.abs(dalHedef - dalis), dt / 1.5);
             const D = yumusak(dalis), sal = DURGUN() ? 0 : 1;
-            cam.position.set(kar(0.62, 0.35, D) + Math.sin(t * 0.23) * 0.06 * sal, kar(tip === 'kumsal' ? 1.75 : 2.15, -1.75, D) + Math.sin(t * 0.5) * 0.03 * sal, kar(tip === 'kumsal' ? 4.6 : 3.1, 1.3, D));
-            cam.rotation.set(kar(0.045, -0.05, D) + pitch, -yaw + kar(0.06, 0, D), 0, 'YXZ');
+            cam.position.set(kar(0.62, 0.35, D) + Math.sin(t * 0.23) * 0.06 * sal, kar(tip === 'kumsal' ? 1.7 : 2.02, -1.75, D) + Math.sin(t * 0.5) * 0.03 * sal, kar(tip === 'kumsal' ? 7.8 : 5.0, 1.3, D));
+            cam.rotation.set(kar(0.056, -0.05, D) + pitch, -yaw + kar(0.06, 0, D), 0, 'YXZ');
             const suAlti = cam.position.y < dalgaY(U, cam.position.x, cam.position.z);
             deniz.material.uniforms.uAlt.value = suAlti ? 1 : 0;
             kubbe.visible = !suAlti; alt.visible = suAlti; ust.visible = !suAlti;
             const gun = Math.max(U.uGun.value, 0.12);
             renkSu.setRGB(0.01 + 0.03 * gun, 0.055 + 0.30 * gun, 0.085 + 0.34 * gun); scene.background = suAlti ? renkSu : null; scene.fog.color.copy(renkSu); if (suRenk) { renkSu.lerp(suRenk, 0.45 * gun); scene.fog.color.copy(renkSu); } scene.fog.density = suAlti ? (gorus ? Math.max(0.055, Math.min(0.42, 1.15 / gorus)) : 0.13) : 0.00001;
             kubbe.position.copy(cam.position);
-            for (const x of [kayik, yagmur, ...kuslar]) x.visible = !suAlti; adam.visible = !suAlti && kisi; samandira.visible = kisi;
-            samandira.position.set(sx, dalgaY(U, sx, sz) + 0.03, sz); samandira.rotation.set(Math.sin(t * 1.3) * 0.15, 0, Math.cos(t * 1.7) * 0.16);
-            adam.userData.kam.rotation.x = Math.sin(t * 0.8) * 0.012 - Math.max(0, Math.sin(t * 0.33) - 0.985) * 6;
+            for (const x of [kayik, ...kuslar]) x.visible = !suAlti; adam.visible = !suAlti && kisi; av.deniz.visible = kisi;
             if (bot) { const q = bot.position, y = dalgaY(U, q.x, q.z); bot.position.y = y * 0.85 + 0.06; bot.rotation.z = Math.max(-0.3, Math.min(0.3, (dalgaY(U, q.x + 1, q.z) - dalgaY(U, q.x - 1, q.z)) * 0.32)); bot.rotation.x = Math.max(-0.3, Math.min(0.3, (dalgaY(U, q.x, q.z - 0.7) - dalgaY(U, q.x, q.z + 0.7)) * 0.4)); bot.visible = !suAlti; }
-            // Misina: kamis ucundan samandiraya, hafif sarkik
-            adam.updateWorldMatrix(true, true); adam.userData.uc.getWorldPosition(oteki);
-            const P = misinaG.attributes.position; for (let i = 0; i < 24; i++) { const k = i / 23; P.setXYZ(i, kar(oteki.x, sx, k), kar(oteki.y, samandira.position.y + 0.3, k) - Math.sin(k * Math.PI) * 0.35, kar(oteki.z, sz, k)); } P.needsUpdate = true;
-            misina.visible = !suAlti && kisi;
+            if (!suAlti && kisi) av.guncelle(t, dt, { ruzgar: a.ruzgar, rx, gece: 1 - yumusak(Math.min(1, U.uGun.value / 0.42)), yagis: a.yagis, puan });
             kayik.position.y = dalgaY(U, kayik.position.x, kayik.position.z) * 0.7; kayik.rotation.z = Math.sin(t * 0.9) * 0.05 * (1 + (a.dalga || 0)); kayik.visible = !suAlti && a.ruzgar < 32 && (a.dalga || 0) < 1.3 && !a.firtina;
             kuslar.forEach(m => { const f = t * 0.22 + m.userData.f; m.position.set(Math.cos(f) * 4 + 2, 4.6 + Math.sin(f * 2) * 0.5, -11 + Math.sin(f) * 4); m.rotation.y = -f + Math.PI; const kn = Math.sin(t * 5 + m.userData.f) * 0.4; m.userData.kanat[0].rotation.z = kn; m.userData.kanat[1].rotation.z = -kn; m.visible = !suAlti && U.uGun.value > 0.25 && a.yagis < 0.4; });
-            yagmur.visible = !suAlti && a.yagis > 0.05; if (yagmur.visible) { yagmur.position.y = -((t * 9) % 4); yagmur.rotation.z = Math.min(0.5, a.ruzgar / 90); yagmur.material.opacity = Math.min(0.6, 0.2 + a.yagis * 0.2); }
             const f = ust.userData.fener; if (f) { const y = Math.max(0, 1 - U.uGun.value * 1.2), c = (t % 3) < 0.6 ? 1 : 0.05; f.userData.isik.material.opacity = y * c; f.userData.hale.material.opacity = y * c * 0.35; }
             if (suAlti) {
                 huzme.forEach(h => { h.material.opacity = (0.03 + 0.035 * Math.sin(t * 0.6 + h.userData.f)) * U.uGun.value * (1 - U.uBulut.value * 0.6); });
@@ -160,6 +163,8 @@ export function canliMera(cv, o) {
         saat(ms) { hedef = anlik(o.pack, ms, o.lat, o.lon); if (DURGUN()) simdi = hedef; s.yenile(); return hedef; },
         dal(v) { dalHedef = v ? 1 : 0; pitch = 0; if (DURGUN()) dalis = dalHedef; s.yenile(); },
         veri(p) { o.pack = p; },
+        /** O saatin puani: vurus sikligi. */
+        puan(v) { puan = v ?? 60; },
         /** Balikci ve takimi gorunsun mu (provada varistan once yer bostur). */
         kisi(v) { kisi = v; s.yenile(); },
         su({ gorus: g, renk: r, akinti: a }) { if (g !== undefined) gorus = g; if (r !== undefined) suRenk = r ? new T.Color(...r.map(q => q / 330)) : null; if (a !== undefined) { const k = a ? (a.yon - (o.bearing ?? 0)) * Math.PI / 180 : 0, h = a ? Math.min(1, a.hiz * 0.4) : 0; ak.x.value = Math.sin(k) * h; ak.z.value = -Math.cos(k) * h; } s.yenile(); },

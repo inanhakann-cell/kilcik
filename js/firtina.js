@@ -28,24 +28,27 @@ const icon = s => `<svg class="isaret" viewBox="0 0 48 48" aria-hidden="true"><p
     : '<g class="bulut ters" fill="none" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"><path d="M8 36h22a4 4 0 1 1-4 5M14 43h6"/></g>'}</svg>`;
 
 /** s: stormAhead sonucu. Gok gurultusu kirmizi; digerlerinde kenar en sert degerin Windy rengi (en az sari). */
-export function card(s, offset = 10800) {
+export function card(s, offset = 10800, pack = null, bearing = null) {
     if (!s) return '';
     const color = s.thunder ? '#ef4444' : windColor(Math.max(21.4, s.wind || 0, s.gust || 0));
     const now = C.toMs(s.from, offset) <= Date.now();
     const from = esc(`${day(s.from)} ${C.hhmm(s.from)}`), to = esc(`${day(s.to)} ${C.hhmm(s.to)}`);
     const time = s.from === s.to ? `<b>${from}</b>` : now ? `Şu andan <b>${to}</b> saatine kadar` : `<b>${from}</b> – <b>${to}</b>`;
-    const kmh = kt => Math.round(kt * 1.852);
+    const kmh = kt => Math.round(kt * 1.852), en = pack?.rows.filter(r => r.time >= s.from && r.time <= s.to).reduce((a, r) => ((r.gust ?? 0) > (a?.gust ?? -1) ? r : a), null);
+    // En sert saatin havasi 3B makette: yonu, dalgasi, yagisi, simsegi o saatin tahminidir.
+    const maket = en ? m3('ruzgar', { ver: 1, yon: en.dir ?? 0, ruzgar: kmh(en.wind || 0), dalga: en.wave ?? 0, dalgaYon: en.waveDir ?? null, bearing, bulut: (en.cloud ?? 100) / 100, yagis: Math.max(0, en.precip || 0), firtina: en.code >= 95, gunesAlt: 0.5, gunesAz: 2.6, gunsuz: 1 }, `En sert saat: ${esc(day(en.time))} ${C.hhmm(en.time)}`, 'Fırtınanın 3B maketi') : '';
     return `<section class="firtina" style="--f:${color}" aria-label="Fırtına riski">${drawing(s)}<div class="fbas">${icon(s)}<div><h2>Fırtına riski</h2><p>${time}</p></div></div>
         <div class="olcu">${cell('Rüzgar', kmh(s.wind), 'km/sa', windColor(s.wind))}${cell('Hamle', kmh(s.gust), 'km/sa', windColor(s.gust))}${s.wave ? cell('Dalga', s.wave.toFixed(1).replace('.', ','), 'metre', '#5fd6cf') : ''}</div>
-        ${s.thunder ? '<p class="gok">Gök gürültülü sağanak bekleniyor: oltayı bırakın, kıyıdan uzaklaşın.</p>' : ''}
+        ${maket}
+        ${s.thunder ? '<p class="gok">Gök gürültülü sağanak bekleniyor. Oltayı bırak, kıyıdan uzaklaş.</p>' : ''}
         <p class="alt"><span>KILÇIK’ın tahminidir</span><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmî uyarılar ›</a></p></section>`;
 }
 
 /** Ana ekran: yalniz firtina uyarisi (sakin havada kart yok; ruzgar ve dalga karar kartinda yazar). */
-export function alert(pack, date, offset = 10800) {
+export function alert(pack, date, offset = 10800, bearing = null) {
     if (!pack?.rows?.length || !date) return '';
     const s = C.stormOn(pack, date, Date.now());
-    if (s) return card(s, offset);
+    if (s) return card(s, offset, pack, bearing);
     const other = C.stormAhead(pack);
     return other ? `<p class="banner warn">${esc(day(other.from))} ${esc(C.hhmm(other.from))} için fırtına bekleniyor; o güne bakın.</p>` : '';
 }
@@ -55,7 +58,7 @@ export function alert(pack, date, offset = 10800) {
 export function panel(pack, date, offset = 10800, yarin = false, bearing = null) {
     if (!pack?.rows?.length || !date) return '';
     const s = C.stormOn(pack, date, Date.now());
-    if (s) return card(s, offset);
+    if (s) return card(s, offset, pack, bearing);
     const g = gunHavasi(pack, date);
     if (!g) return '';
     const other = C.stormAhead(pack);
