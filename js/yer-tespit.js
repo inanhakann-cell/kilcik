@@ -11,6 +11,7 @@ import * as api from './api.js';
 import { attr } from './mera.js';
 import { sor, getAi, resimParcasi } from './ai.js';
 import { loadRegion, landPack, structuresIn, nearNames } from './places.js';
+import { noktaPanorama, kareSiluet, tara, dilim, ayikla } from './ufuk-tara.js';
 import { cacheGet, cacheSet } from './store.js';
 import { noktaEkle } from './nokta.js';
 import { shrink } from './views/log.js';
@@ -128,7 +129,27 @@ async function adayDenetle(a, y) {
             }
         } catch { /* kiyi verisi alinamadi: ilgili satirlar yazilmaz */ }
     }
-    return { ...a, lat: p?.lat ?? null, lon: p?.lon ?? null, yaricap, yon: o.yon, kiyida: o.kiyiKm != null && o.kiyiKm <= 2, uyan, ...H.denet(a, y, o) };
+    return { ...a, olcum: o, lat: p?.lat ?? null, lon: p?.lon ?? null, yaricap, yon: o.yon, kiyida: o.kiyiKm != null && o.kiyiKm <= 2, uyan, ...H.denet(a, y, o) };
+}
+
+/** Karelerdeki tepe cizgisini adaylarin ve yazilan yorenin kiyilariyla karsilastirir; adaylari yeniden puanlar. Olmazsa null. */
+async function ufukTara(adaylar, yanit, surer) {
+    if (!kareler.length || ['gol', 'nehir'].includes(yanit.su)) return null;
+    const yaz = t => { if (!surer()) return; is = t; const d = $('[data-y=bul]'); if (d) d.textContent = t; };
+    try {
+        yaz('Karelerdeki tepe çizgisi okunuyor…');
+        const siluetler = (await Promise.all(kareler.map(k => kareSiluet(k).catch(() => null)))).filter(Boolean);
+        if (!siluetler.length) return { kare: 0 };
+        const merkezler = [];
+        if (bolge.trim()) { await bekle(1100); const b = await adBul({ ad: bolge.trim(), ilce: '', il: '', lat: null }).catch(() => null); if (b) merkezler.push({ lat: b.lat, lon: b.lon, km: 38 }); }
+        for (const a of adaylar) if (a.lat != null && a.olcum.kiyiKm <= 8) merkezler.push({ lat: a.lat, lon: a.lon, km: adaylar.length === 1 && !merkezler.length ? 25 : 12 });
+        if (!merkezler.length) return null;
+        const liste = await tara(siluetler, merkezler, { ilerleme: yaz, surer });
+        if (!liste.length) return null;
+        adaylar.forEach((a, i) => { if (a.lat != null) { a.olcum.ufuk = dilim(liste, a.lat, a.lon, 2); adaylar[i] = { ...a, ...H.denet(a, yanit, a.olcum) }; } });
+        const yerler = ayikla(liste, 8).filter(p => !adaylar.some(a => a.lat != null && H.km(a.lat, a.lon, p.lat, p.lon) < 2)).slice(0, 4).map(p => ({ lat: p.lat, lon: p.lon, ad: nearNames(p.lat, p.lon, 1)[0]?.name || '' }));
+        return { kare: siluetler.length, nokta: liste.length, yerler };
+    } catch { return null; }
 }
 
 async function bul() {
@@ -159,8 +180,10 @@ async function bul() {
             adaylar.push(await adayDenetle(a, yanit));
             if (!surer()) return;
         }
+        const tarama = yanit.uygun ? await ufukTara(adaylar, yanit, surer) : null;
+        if (!surer()) return;
         adaylar.sort((p, q) => q.puan - p.puan);
-        sonuc = { at: Date.now(), ...yanit, adaylar };
+        sonuc = { at: Date.now(), ...yanit, adaylar: adaylar.map(({ olcum, ...a }) => a), tarama, yalnizVideo: Boolean(y.video && !kareler.length) };
         cacheSet(KAYIT, sonuc);
     } catch (e) {
         if (!surer()) return;
@@ -184,18 +207,6 @@ async function konumGoster(k) {
 }
 
 // ---- Ufuk cizgisi ----
-// Yukseklik karolari: AWS Terrain Tiles (ucretsiz, anahtarsiz). Hava servisinin gunluk sinirini harcamaz.
-const karo = ad => new Promise((resolve, reject) => {
-    const m = Object.assign(new Image(), { crossOrigin: 'anonymous' }), t = setTimeout(() => reject(new Error('sure')), 40000);
-    m.onload = () => {
-        clearTimeout(t);
-        const g = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }).getContext('2d', { willReadFrequently: true });
-        g.drawImage(m, 0, 0);
-        resolve(g.getImageData(0, 0, 256, 256).data);
-    };
-    m.onerror = () => { clearTimeout(t); reject(new Error('karo')); };
-    m.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${ad}.png`;
-});
 const YON = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 async function ufuk(i, dugme) {
     const a = sonuc.adaylar[i], el = dugme.parentElement.nextElementSibling;
@@ -204,13 +215,11 @@ async function ufuk(i, dugme) {
     if (el.dataset.hazir) return;
     el.innerHTML = '<p class="mute">Kara yükseklikleri alınıyor… Yavaş bağlantıda yarım dakika sürebilir.</p>';
     try {
-        const anahtar = `ufuk2:${a.lat.toFixed(3)},${a.lon.toFixed(3)}`;
+        const anahtar = `ufuk3:${a.lat.toFixed(3)},${a.lon.toFixed(3)}`;
         let cizgi = await cacheGet(anahtar);
         if (!cizgi) {
-            const isin = a.yon == null ? H.ufukNoktalari(a.lat, a.lon, 0, 4, 90) : H.ufukNoktalari(a.lat, a.lon, a.yon, 2, 91);
-            const yer = isin.map(x => x.pts.map(p => H.karoYeri(...p))), karolar = new Map();
-            await Promise.all([...new Set(yer.flat().map(k => k.ad))].map(async ad => karolar.set(ad, await karo(ad))));
-            cizgi = isin.map((x, j) => ({ yon: x.yon, ...H.ufukAci(yer[j].map(k => H.karoMetre(karolar.get(k.ad), k.i))) }));
+            const { pan, uzak } = await noktaPanorama(a.lat, a.lon), orta = Math.round(a.yon ?? 180), yari = a.yon == null ? 180 : 90;
+            cizgi = Array.from({ length: yari + 1 }, (_, i) => { const yon = (orta - yari + i * 2 + 720) % 360; return { yon, aci: pan[yon], km: uzak[yon] }; });
             cacheSet(anahtar, cizgi);
         }
         el.innerHTML = ufukHtml(cizgi);
@@ -255,6 +264,13 @@ function adayHtml(a, i) {
         <div class="row wrap"><button type="button" class="btn primary" ${attr(m)}>Mera sayfası</button><button type="button" class="btn" data-y="harita" data-v="${i}">Haritada aç</button><button type="button" class="btn" data-y="kaydet" data-v="${i}">Kaydet</button>${a.kiyida ? `<button type="button" class="btn" data-y="ufuk" data-v="${i}">Ufku karşılaştır</button>` : ''}</div><div class="yb-ufuk-kutu" hidden></div>`
         : '<p class="warn">Bu yer haritaya konulamadı; adını Harita ekranında arayın.</p>'}</section>`;
 }
+function taramaHtml() {
+    const t = sonuc.tarama;
+    if (sonuc.yalnizVideo) return '<section class="card"><h2>Ekran görüntüsü de ekleyin</h2><p>Videodan ufkun ve karşı kıyının göründüğü 2-3 ekran görüntüsü eklerseniz tepe çizgisi haritadaki bütün kıyılarla karşılaştırılır.</p></section>';
+    if (!t) return '';
+    if (!t.kare) return '<section class="card"><h2>Tepe çizgisi okunamadı</h2><p class="mute">Karelerin hiçbirinde deniz ufku ile kara birlikte seçilemedi. Karşıda burun, ada ya da tepe görünen bir kare ekleyin.</p></section>';
+    return `<section class="card"><h2>Tepe çizgisi taraması</h2><p>${t.kare} karedeki tepe çizgisi ${t.nokta} kıyı noktasıyla karşılaştırıldı.${t.yerler.length ? ' Adayların dışında en çok uyan yerler:' : ''}</p>${t.yerler.length ? `<div class="yb-uyan">${t.yerler.map((p, i) => `<button type="button" class="chip" ${attr({ lat: p.lat, lon: p.lon, name: p.ad ? `${p.ad} kıyısı` : `Uyan kıyı ${i + 1}`, water: 'tuzlu' })}>${esc(p.ad ? `${p.ad} kıyısı` : `Kıyı ${i + 1}`)}</button>`).join('')}</div>` : ''}<p class="mute">Alçak ve düz kıyılar birbirine benzer; bu liste kanıt değil, bakılacak yer sırasıdır.</p></section>`;
+}
 function sonucHtml() {
     if (!sonuc) return '';
     if (!sonuc.uygun) return `<section class="card"><h2>Av yeri bulunamadı</h2><p>${esc(sonuc.ozet || 'Görüntüde kıyı ya da av yeri görünmüyor.')}</p><p class="mute">Bu araç yalnız kıyı ve av yeri arar.</p></section>`;
@@ -265,6 +281,7 @@ function sonucHtml() {
         ${sonuc.ozet ? `<p class="yb-ozet">${esc(sonuc.ozet)}</p>` : ''}${a.map(adayHtml).join('')}
         ${a.length && a.every(x => x.guven === 'dusuk') && !bolge.trim() ? '<section class="card"><h2>Yöreyi yazıp yeniden deneyin</h2><p>Görüntü birçok yere benziyor. Yukarıdaki “Tahmini yöre” kutusuna il ya da ilçe yazarsanız adaylar o çevreden seçilir.</p></section>' : ''}
         ${sonuc.ipuclari.length ? `<section class="card"><h2>Görülen ipuçları</h2><ul class="yb-ipucu">${sonuc.ipuclari.map(x => `<li class="${x.guc}"><b>${esc(x.gozlem)}</b><span>${esc(x.anlam)}</span></li>`).join('')}</ul></section>` : ''}
+        ${taramaHtml()}
         ${sonuc.eksik && !sonuc.kesin ? `<section class="card"><h2>Sonucu iyileştirmek için</h2><p>${esc(sonuc.eksik)}</p></section>` : ''}
         ${sonuc.kesin ? '' : '<p class="mute">Bunlar tahmindir. Gitmeden önce ufku ve uydu görüntüsünü karşılaştırın, avın serbest olduğunu kontrol edin.</p>'}
         <p class="mute">Başkasının merasını bulduysanız adını vererek paylaşmayın; kalabalık yere de balığa da zarar verir.</p>`;

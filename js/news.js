@@ -15,7 +15,7 @@ export const NOTES = [
             'Menüde yeni “Yer bul”: fotoğraf, ekran görüntüsü, video ya da YouTube bağlantısı ver, av yerini tahmin etsin.',
             'Videoda ufkun ve karşı kıyının göründüğü kareler kendiliğinden seçilir. Yöreyi biliyorsan yaz, isabet artar.',
             'Her aday haritayla denetlenir: adı var mı, kıyıda mı, iskele veya mendirek tutuyor mu, kıyı doğru yöne bakıyor mu.',
-            '“Ufku karşılaştır” o noktadan görünen tepeleri çizer; görüntüyle yan yana bakıp yeri doğrularsın.',
+            'Görüntüdeki tepe çizgisi, çevredeki yüzlerce kıyı noktasından görünen gerçek arazi çizgisiyle karşılaştırılır. “Ufku karşılaştır” ile kendin de bakarsın.',
             'Bulunan yeri mera sayfasında açabilir, haritada görebilir veya noktalarına kaydedebilirsin.',
             'Tahmin için kendi ücretsiz Gemini anahtarın gerekir. Fotoğrafın içinde konum bilgisi varsa anahtarsız da çalışır.'
         ]

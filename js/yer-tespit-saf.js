@@ -157,16 +157,18 @@ export function denet(aday, yanit, o) {
     if (yanit.su === 'deniz' && o.kiyiKm != null) ekle(o.kiyiKm <= 2, o.kiyiKm <= 2 ? 'Deniz kıyısında.' : `Denize ${Math.round(o.kiyiKm)} km uzak.`);
     if (o.yapi != null && YAPI_AD[yanit.yapi]) ekle(o.yapi > 0 ? true : null, o.yapi > 0 ? `Çevresinde haritada ${o.yapi} ${YAPI_AD[yanit.yapi]} var.` : `Haritada ${YAPI_AD[yanit.yapi]} kaydı yok; harita eksik olabilir, uydudan bakın.`);
     if (o.yonUyar != null) ekle(o.yonUyar, o.yonUyar ? 'Çevresinde görüntüdeki yöne bakan kıyı var.' : 'Çevresindeki kıyılar görüntüdekinden başka yöne bakıyor.');
-    const puan = { yuksek: 2, orta: 1, dusuk: 0 }[aday.guven] + l.reduce((s, x) => s + (x.ok === null ? 0 : x.ok ? 0.5 : -1), 0);
+    // Tepe cizgisi: dilim, cevredeki butun kiyilar arasindaki sirasi (0 en iyi).
+    if (o.ufuk != null) ekle(o.ufuk <= 0.12 ? true : o.ufuk >= 0.5 ? false : null, o.ufuk <= 0.12 ? 'Tepe çizgisi, taranan kıyılar içinde en çok uyanlardan.' : o.ufuk >= 0.5 ? 'Tepe çizgisi buradan görünene benzemiyor.' : 'Tepe çizgisi kararsız: ne belirgin uyuyor ne de aykırı.');
+    const ufukEk = o.ufuk != null && o.ufuk <= 0.12 ? 1 : 0;
+    const puan = ufukEk + { yuksek: 2, orta: 1, dusuk: 0 }[aday.guven] + l.reduce((s, x) => s + (x.ok === null ? 0 : x.ok ? 0.5 : -1), 0);
     // Haritada dogrulanmayan ad "guclu", yalniz benzerlige dayanan aday "olasi" olmaz.
-    const seviye = puan >= 2.5 && aday.guven === 'yuksek' && o.bulundu ? 'guclu' : puan >= 1 && aday.guven !== 'dusuk' ? 'olasi' : 'zayif';
+    const seviye = puan >= 2.5 && aday.guven === 'yuksek' && o.bulundu && !(o.ufuk >= 0.5) ? 'guclu' : puan >= 1 && (aday.guven !== 'dusuk' || ufukEk) ? 'olasi' : 'zayif';
     return { liste: l, puan, seviye };
 }
 
 // ---- Ufuk cizgisi: yukseklik verisinden, noktadan bakinca karanin cizgisi ----
 // 0,4-55 km; aralik uzaklikla buyur. Yakin tepeler ince, uzak daglar kaba karodan okunur.
 export const UFUK_KM = Array.from({ length: 60 }, (_, i) => 0.4 * 1.087 ** i);
-export const ufukNoktalari = (lat, lon, orta, adim, n) => Array.from({ length: n }, (_, i) => (orta + (i - (n - 1) / 2) * adim + 360) % 360).map(yon => ({ yon, pts: UFUK_KM.map(d => [...otele(lat, lon, yon, d), d < 14 ? 11 : 9]) }));
 /** Noktanin web haritasi karosu ve karo icindeki pikseli. */
 export function karoYeri(lat, lon, z) {
     const n = 2 ** z, s = Math.sin(lat * R), X = (lon + 180) / 360 * n, Y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n, x = Math.floor(X), y = Math.floor(Y);
