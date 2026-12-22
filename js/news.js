@@ -10,6 +10,17 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 117, date: '22.12.2026', title: 'Alt çubuk, Bugün ve Hava',
+        items: [
+            'Alt çubuk deniz oldu: dalga hareket ediyor, simgeler 3B. “+” düğmesi beş kısayolu resimleriyle açar, sayfayı kaydırınca çekilir.',
+            'Haftanın en iyi 3 zamanı 3B kürsüde: en yüksek puan ortada. Dokun, o günün merası açılsın.',
+            'Kişisel pusula kaç av kaydı kaldığını gösterir; 5 kayıttan sonra kendi avlarına göre çalışır.',
+            'Hava ekranında bütün bölümler yenilendi: tekne göstergeleri, günün göğü, su seviyesi ve yedi günlük ay takvimi.',
+            'Tahmine ne kadar güvenilir? Üç hava modeli üç rüzgar tulumu. Grafikte saati kaydır, aralarındaki farkı gör.',
+            'Meralar artık senin çevrendeki 25 km’den gelir; deniz uzaksa ve yakında yeterli yer yoksa en yakın kıyıya bakar.'
+        ]
+    },
+    {
         v: 116, date: '22.12.2026', title: 'Ayrıntı ekranı',
         items: [
             'Bugün ekranında “Ayrıntı” baştan çizildi: şu anki deniz 3B maket ve tekne göstergeleriyle açılır.',

@@ -5,7 +5,7 @@
  * translate or use it for training. Respect the copyright notice. */
 // Acilis ekrani: gidilir mi, nereye, saat kacta, hangi balik.
 import * as modSec from '../mod.js';
-import { bugunUyum, kartHtml as pusulaKart } from '../pusula.js';
+import { bugunUyum } from '../pusula.js';
 import { donusUyariKarti, seritHtml, denizHali, saatEtiketi } from '../saha.js';
 import * as C from '../core.js';
 import * as api from '../api.js';
@@ -27,7 +27,7 @@ import * as push from '../push.js';
 import * as ortak from '../ortak.js';
 import { dipText } from '../dip.js';
 import { m3, koru } from '../sahne3b.js';
-import { maketHava, yontemKart, v1 } from '../ayrinti.js';
+import { maketHava, yontemKart, v1, havaResim, haftaKart, pusulaKart } from '../ayrinti.js';
 import { takimSec } from '../welcome.js';
 import { greeting } from '../maskot.js';
 import { canliKutu, kararYazi } from '../canli-mera.js';
@@ -190,17 +190,19 @@ async function compute() {
         // Yer aramasi yavas olabilir: sonuclar beklemeden gosterilir, yerler gelince yeniden hesaplanir.
         const cached = await cachedPlaces(hub.lat, hub.lon, ARAMA_KM, here);
         // Deniz bulunamadiysa goldeki iskeleler deniz merasi gibi gosterilmez.
-        const found = (hub.none ? [] : cached?.list || []).map(p => {
+        const hepsi = (hub.none ? [] : cached?.list || []).map(p => {
             const km = distanceKm(here.lat, here.lon, p.lat, p.lon);
             return { ...p, km, name: p.named ? p.name : `${p.kind} · ${km.toFixed(1)} km` };
-        }).filter(p => hub.far || p.km <= ARAMA_KM);
+        });
+        // Tarama kisinin 25 km cevresidir; deniz uzaksa ve bu daire icinde yeterli mera yoksa en yakin kiyidan olculur.
+        const yakinlar = hepsi.filter(p => p.km <= ARAMA_KM), kiyidan = hub.far && yakinlar.length < 3, found = kiyidan ? hepsi : yakinlar;
         const key = `${hub.lat},${hub.lon}`;
         if (!hub.none && !cached?.fresh && searching !== key && searchFailed !== key) {
             searching = key;
             findPlaces(hub.lat, hub.lon, ARAMA_KM, ARAMA_SAYI, here)
                 .then(() => { searching = ''; compute(); }, () => { searching = ''; searchFailed = key; paint(); });
         }
-        const saved = app.state.spots.map(s => ({ ...s, mine: true, bonus: 0, km: distanceKm(area.lat, area.lon, s.lat, s.lon) })).filter(s => (hub.far ? distanceKm(hub.lat, hub.lon, s.lat, s.lon) : s.km) <= ARAMA_KM);
+        const saved = app.state.spots.map(s => ({ ...s, mine: true, bonus: 0, km: distanceKm(area.lat, area.lon, s.lat, s.lon) })).filter(s => (kiyidan ? distanceKm(hub.lat, hub.lon, s.lat, s.lon) : s.km) <= ARAMA_KM);
         const mine = await onSameLand(area, saved);
         const list = [...mine, ...found.filter(p => !mine.some(m => distanceKm(m.lat, m.lon, p.lat, p.lon) < 0.5))].slice(0, ARAMA_SAYI);
         // Olculere uyan hic yer yoksa ekran bos kalmasin diye en yakin kiyi noktalari gosterilir; bu acikca yazilir.
@@ -277,7 +279,7 @@ async function compute() {
         items.sort((a, b) => b.rank - a.rank);
         // Yonteme gore puan: ilk yerler icin her yontemle ayni gunun plani (yalniz ruzgar ve dalga uygunlugu degisir).
         for (const it of items.slice(0, 4)) it.yontem = yontemPuanlari(id => planFor(it.pack, { ...it.ctx, technique: id }, it.date), it.fish);
-        result = { items, merkez: { lat: hub.lat, lon: hub.lon }, week: haftaSec(week), at: Date.now(), day: asked, notes, storm, shared: result?.shared };
+        result = { items, merkez: kiyidan ? { lat: hub.lat, lon: hub.lon } : { lat: here.lat, lon: here.lon }, week: haftaSec(week), at: Date.now(), day: asked, notes, storm, shared: result?.shared };
         // Ortak ozet beklemeden gelir; sunucu yavassa ekran gecikmez.
         const mineResult = result;
         ortak.summary(here.lat, here.lon).then(shared => { if (shared && result === mineResult) { result.shared = shared; paint(); } });
@@ -328,9 +330,9 @@ function hero(item, open) {
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button>${session.active() ? '' : '<button type="button" class="btn" data-act="sesstart">Ava başladım</button>'}</div>
         <button type="button" class="btn big prova-ac" data-nav="prova"><img src="img/k3/prova.webp" width="40" height="40" alt="">Avı prova et</button>
         ${wanted() && !target ? `<p class="warn">${esc(wanted())} bu gün için uygun görünmüyor.</p>` : ''}
-        ${day ? yarinSatir(item) : now ? `<p class="ozet"><small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : `, ${String(now.wave).replace('.', ',')} m dalga`}</span></p>` : ''}
+        ${day ? yarinSatir(item) : now ? `<p class="ozet simdi">${havaResim(now, p.lat, p.lon, 46)}<small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : `, ${String(now.wave).replace('.', ',')} m dalga`}</span></p>` : ''}
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))} <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar</a></p>` : `<p class="mute"><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar ›</a></p>`}
-        ${fold('why', 'Ayrıntı', ayrintiIc(item, top, floor), open, 'sub ayrinti')}
+        ${fold('why', '<span class="kat-ad"><img src="img/k3/kavanoz.webp" width="56" height="56" alt=""><span><b>Ayrıntı</b><small>Deniz, balıklar ve puanın nedeni</small></span></span>', ayrintiIc(item, top, floor), open, 'sub ayrinti')}
         ${session.active() ? '' : session.returnBox()}</section>`;
 }
 
@@ -397,11 +399,7 @@ function saying(first) {
     const w = first.plan.windows[0];
     return `${s >= 65 ? 'Takımları hazırla' : s >= 45 ? 'Denemeye değer' : 'Beklentiyi düşük tut'}: ${day ? 'yarın ' : ''}${span(w.from, w.to)}${w.peak.safety.level === 'go' ? '.' : ', ama dikkatli ol.'}`;
 }
-const shortDay = date => new Date(`${date}T12:00`).toLocaleDateString('tr-TR', { weekday: 'long' });
-const bestThree = () => {
-    const best = [...(result?.week || [])].sort((a, b) => b.w.score - a.w.score).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date));
-    return best.length ? `<section class="card"><p class="etiket vurgu">Haftanın en iyi ${best.length} zamanı</p>${best.map(x => `<button type="button" class="zaman" ${mera.attr(x.p, x.date)}><b>${esc(shortDay(x.date))}</b><span>${span(x.w.from, x.w.to)}<small>${esc(x.p.name)}</small></span><b class="${grade(x.w.score)[1]}">${x.w.score}<small>${x.w.peak.safety.level === 'go' ? '/100' : 'dikkat'}</small></b></button>`).join('')}</section>` : '';
-};
+const bestThree = () => haftaKart([...(result?.week || [])].sort((a, b) => b.w.score - a.w.score).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date)), x => mera.attr(x.p, x.date));
 const SMALL = [['data-nav="tekne"', 'tekne', 'Tekne'], ['data-nav="plan"', 'plan', 'Av planla'], ['data-nav="atis"', 'atis', 'Atış dene'], ['data-nav="olcu"', 'olcu', 'Alınır mı?'], ['data-nav="turler"', 'balik', 'Tür rehberi'], ['data-ust="tani"', 'tani', 'Balığı tanı']];
 const tiles = () => `<div class="karolar">${SMALL.map(([attr, resim, ad]) => `<button type="button" ${attr}><img src="img/k3/${resim}.webp" width="76" height="76" alt="" draggable="false"><b>${ad}</b></button>`).join('')}</div>`;
 const moreList = () => `<div class="grup">${packRow()}${satir('data-ust="menu"', 'menu', 'Tüm ekranlar')}</div>`;

@@ -9,9 +9,9 @@ import { esc } from './ui.js';
 import { moonName } from './core.js';
 
 export const m3 = (tur, p, not = '', etiket = '3B canlandırma') => `<div class="sahne3b ${tur}"><canvas data-m3="${tur}" data-p="${esc(JSON.stringify(p))}" role="img" aria-label="${esc(etiket)}"></canvas>${not ? `<p>${not}</p>` : ''}</div>`;
-const AD = { ruzgar: 'ruzgarMaketi', ay: 'ayKuresi', dip: 'dipKesiti', balik: 'balikModeli', atis: 'atisSahnesi', sutun: 'suSutunu', puan: 'puanSahnesi', reis: 'reisSahnesi', tahta: 'cetvelSahnesi', kova: 'kovaSahnesi' };
-const DOSYA = { sutun: 'sutun', puan: 'sutun', reis: 'reis', tahta: 'cetvel', kova: 'kova' };
-const YUKLE = { maket: () => import('./canli/maket.js'), sutun: () => import('./canli/sutun.js'), reis: () => import('./canli/reis.js'), cetvel: () => import('./canli/cetvel.js'), kova: () => import('./canli/kova.js') }, yuklu = {};
+const AD = { ruzgar: 'ruzgarMaketi', ay: 'ayKuresi', dip: 'dipKesiti', balik: 'balikModeli', atis: 'atisSahnesi', sutun: 'suSutunu', puan: 'puanSahnesi', reis: 'reisSahnesi', tahta: 'cetvelSahnesi', kova: 'kovaSahnesi', kursu: 'kursuSahnesi', tulum: 'tulumSahnesi' };
+const DOSYA = { sutun: 'sutun', puan: 'sutun', reis: 'reis', tahta: 'cetvel', kova: 'kova', kursu: 'kursu', tulum: 'tulum' };
+const YUKLE = { maket: () => import('./canli/maket.js'), sutun: () => import('./canli/sutun.js'), reis: () => import('./canli/reis.js'), cetvel: () => import('./canli/cetvel.js'), kova: () => import('./canli/kova.js'), kursu: () => import('./canli/kursu.js'), tulum: () => import('./canli/tulum.js') }, yuklu = {};
 export const sahneOf = new WeakMap();
 /** Yeniden cizimden once cagrilir; donen islev ayni verili 3B tuvalleri yerine koyar (sahne bastan kurulmaz, bakis acisi kalir). */
 export function koru(root) {
@@ -50,10 +50,10 @@ function hizliMenu() {
     if (!dugme) return;
     const menu = document.createElement('div');
     menu.id = 'yelpaze'; menu.hidden = true;
-    menu.innerHTML = [['data-hizli', 'Av kaydet'], ['data-nav="hava"', 'Deniz ve hava'], ['data-nav="atis"', 'Atış simülatörü'], ['data-nav="plan"', 'Av planla'], ['data-nav="prova"', 'Av provası']].map(([a, t], i) => `<button type="button" ${a} style="--i:${i}">${t}</button>`).join('');
+    menu.innerHTML = [['data-hizli', 'Av kaydet', 'gunluk'], ['data-ust="tani"', 'Balığı tanı', 'tani'], ['data-nav="olcu"', 'Alınır mı?', 'olcu'], ['data-nav="prova"', 'Av provası', 'prova'], ['data-nav="plan"', 'Av planla', 'plan']].map(([a, t, r], i) => `<button type="button" ${a} style="--i:${i}"><b>${t}</b><img src="img/k3/${r}.webp" width="58" height="58" alt=""></button>`).join('');
     document.body.append(menu);
     dugme.removeAttribute('data-hizli');
-    dugme.textContent = 'Hızlı işlem';
+    dugme.textContent = ''; dugme.setAttribute('aria-label', 'Hızlı işlem');
     dugme.setAttribute('aria-expanded', 'false');
     const kapat = () => { menu.hidden = true; dugme.setAttribute('aria-expanded', 'false'); };
     dugme.addEventListener('click', () => { menu.hidden = !menu.hidden; dugme.setAttribute('aria-expanded', String(!menu.hidden)); });

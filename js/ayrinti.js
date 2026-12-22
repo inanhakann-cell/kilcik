@@ -30,7 +30,7 @@ const pusula = (yon, ters, renk) => saat(`<path d="${cizik(24, 0, 360, 35, 39, 3
 const kadran = (v, bas, son, orta) => { const p = Math.max(0, Math.min(1, (v - bas) / (son - bas))); return saat(`${orta || ''}<path d="${cizik(20, -130, 130, 32, 38, 5)}" class="gs-cizik"/><g class="gs-ibre" style="--a:${Math.round(-130 + 260 * p)}deg"><path d="M50 19 53.500 52H46.500Z" fill="#d8452f"/></g><circle cx="50" cy="50" r="5" fill="#12475c"/>`); };
 const yay = (a, b, renk) => `<path d="M${nokta(a, 29)}A29 29 0 0 1 ${nokta(b, 29)}" stroke="${renk}" stroke-width="5" fill="none"/>`;
 const lomboz = wave => { const h = Math.max(1.2, Math.min(15, wave * 11)), dal = (y, k) => `M-60 ${y}${Array.from({ length: 5 }, () => `q15 ${-h * k} 30 0t30 0`).join('')}V110H-60Z`; return saat(`<g clip-path="url(#gs-kes)"><path d="${dal(50, 1.5)}" class="gs-dalga arka"/><path d="${dal(57, 2)}" class="gs-dalga"/></g>`, 'gok'); };
-const ayYuz = (p, bulut) => { const r = 24, a = Math.cos(p * 2 * Math.PI) * r, sag = p < 0.5, d = `M50 26A${r} ${r} 0 0 ${sag ? 1 : 0} 50 74A${Math.abs(a).toFixed(1)} ${r} 0 0 ${(a > 0) === sag ? 0 : 1} 50 26Z`; return saat(`<circle cx="50" cy="50" r="${r}" fill="#24435a"/><path d="${d}" fill="#f8edc4"/>${num(bulut) && bulut >= 25 ? `<path d="M30 72a8 8 0 0 1 2-15.700 11 11 0 0 1 21-2 9 9 0 0 1 13 6 6 6 0 0 1 1 11.700Z" fill="#dfeaf0" opacity="${(0.35 + bulut / 160).toFixed(2)}"/>` : ''}`, 'gece'); };
+export const ayYuz = (p, bulut) => { const r = 24, a = Math.cos(p * 2 * Math.PI) * r, sag = p < 0.5, d = `M50 26A${r} ${r} 0 0 ${sag ? 1 : 0} 50 74A${Math.abs(a).toFixed(1)} ${r} 0 0 ${(a > 0) === sag ? 0 : 1} 50 26Z`; return saat(`<circle cx="50" cy="50" r="${r}" fill="#24435a"/><path d="${d}" fill="#f8edc4"/>${num(bulut) && bulut >= 25 ? `<path d="M30 72a8 8 0 0 1 2-15.700 11 11 0 0 1 21-2 9 9 0 0 1 13 6 6 6 0 0 1 1 11.700Z" fill="#dfeaf0" opacity="${(0.35 + bulut / 160).toFixed(2)}"/>` : ''}`, 'gece'); };
 const gs = (ad, svg, deger, not = '') => `<div class="gs">${svg}<small>${ad}</small><b>${deger}</b>${not ? `<span>${not}</span>` : ''}</div>`;
 
 /** Bir saatin olcumleri. bearing: kiyinin baktigi yon (dalga siperi icin). */
@@ -81,4 +81,34 @@ export function yontemKart(list, secili) {
     return `<h3>Hangi takımla?</h3>${l.length > 1 ? m3('puan', { liste: l.map(y => ({ puan: y.score, renk: y.id === secili ? '#ffb81c' : '#2fa6a0' })) }, '', 'Yönteme göre puanlar, 3B şamandıralar') : ''}
         <div class="yk-liste">${l.map((y, i) => `<button type="button" class="yk" data-act="yontem" data-v="${y.id}" aria-pressed="${y.id === secili}"><i>${i + 1}</i><span><b>${esc(y.ad)}</b><small>${esc([ayni ? '' : span(y.from, y.to), ...y.turler].filter(Boolean).join(', ')) || 'öne çıkan tür yok'}</small></span><em class="${grade(y.score)[1]}">${y.score}</em></button>`).join('')}</div>
         ${yok.length ? `<p class="mute">Güvenli saati olmayan: ${yok.map(y => esc(y.ad)).join(', ')}.</p>` : ''}<p class="mute">${ayni ? `Hepsi için en iyi saat ${span(l[0].from, l[0].to)}. ` : ''}Dokunduğun takım seçilir, puanlar ona göre yenilenir. Takım yalnız rüzgar ve dalga uygunluğunu değiştirir.</p>`;
+}
+
+/** Hava kodunun 3B resmi (gece ise ayli). */
+export function havaResim(row, lat, lon, n = 44) {
+    const c = row.code; if (c == null) return '';
+    const t = c >= 95 ? 'firtina' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'kar' : c >= 51 ? 'yagmur' : c >= 45 ? 'sis' : c >= 3 ? 'kapali' : c >= 1 ? 'parcali' : 'acik';
+    const gece = window.SunCalc.getPosition(new Date(`${row.time.slice(0, 13)}:30`), lat, lon).altitude < -0.05 && (t === 'acik' || t === 'parcali');
+    return `<img src="img/k3/hv-${t}${gece ? '-gece' : ''}.webp" width="${n}" height="${n}" alt="${{ acik: 'Açık', parcali: 'Parçalı bulutlu', kapali: 'Bulutlu', sis: 'Sisli', yagmur: 'Yağmurlu', kar: 'Karlı', firtina: 'Gök gürültülü' }[t]}" loading="lazy">`;
+}
+
+/** Haftanin en iyi zamanlari: kursu ve altinda satirlar. attr(x): satirin tiklama nitelikleri. */
+export function haftaKart(l, attr) {
+    if (!l.length) return '';
+    const gun = (d, o) => new Date(`${d}T12:00`).toLocaleDateString('tr-TR', o), en = Math.max(...l.map(x => x.w.score)), bugun = new Date().toLocaleDateString('sv-SE');
+    return `<section class="hafta-iyi"><h2>Haftanın en iyi ${l.length} zamanı</h2>${l.length === 3 ? m3('kursu', { liste: l.map(x => ({ gun: gun(x.date, { weekday: 'long' }), puan: x.w.score, balik: x.top?.name || '' })) }, '', 'En iyi üç gün, puanına göre 3B kürsü') : ''}
+        <div class="hz-liste">${l.map(x => `<button type="button" class="hz" ${attr(x)}>${havaResim(x.w.peak.row, x.p.lat, x.p.lon, 50) || '<span></span>'}<span><b>${x.date === bugun ? 'Bugün' : gun(x.date, { weekday: 'long' })}<time>${span(x.w.from, x.w.to)}</time></b><small>${esc(x.p.name.replace(/ · .*$/, ''))}${x.p.km ? `, ${v1(x.p.km)} km` : ''}${x.top ? `, ${esc(x.top.name.split(' / ')[0].toLocaleLowerCase('tr-TR'))}` : ''}</small>${x.w.peak.safety.level === 'go' ? '' : `<small class="warn">${esc(virgul(x.w.peak.safety.reasons[0] || 'Dikkatli ol'))}</small>`}</span><em class="${x.w.score === en ? 'en' : ''}">${x.w.score}</em></button>`).join('')}</div></section>`;
+}
+document.addEventListener('kursusec', e => e.target.closest('.hafta-iyi')?.querySelectorAll('.hz')[e.detail]?.click());
+
+/** Kisisel pusula: 5 av dolana kadar cevresindeki bes dilim yanar, sonra ibre kisisel uyumu gosterir. */
+export function pusulaKart(u) {
+    if (!u) return '';
+    if (u.durum === 'az') {
+        const n = Math.min(5, u.av), halka = Array.from({ length: 5 }, (_, i) => `<path d="M${nokta(i * 72 + 5, 46)}A46 46 0 0 1 ${nokta(i * 72 + 67, 46)}" class="${i < n ? 'dolu' : ''}"/>`).join('');
+        return `<section class="kp-kart"><svg viewBox="0 0 100 100" class="kp-pusula" aria-hidden="true"><g class="kp-halka">${halka}</g><circle cx="50" cy="50" r="38" class="gs-cam"/><circle cx="50" cy="50" r="33" class="gs-yuz"/><path d="${cizik(16, 0, 360, 27, 31, 4)}" class="gs-cizik"/><g class="kp-arar"><path d="M50 23 56 50H44Z" fill="#d8452f"/><path d="M50 77 56 50H44Z" fill="#12475c"/></g><circle cx="50" cy="50" r="4" fill="#ffb81c"/></svg>
+            <div><h2>Kişisel pusula</h2><p>${u.kalan ? `${u.av ? `${u.av} avın kayıtlı. ` : ''}${u.kalan} av ${u.av ? 'daha ' : ''}kaydet, pusulan sana hangi saatte ve rüzgarda çıkman gerektiğini kendi avlarından söylesin.` : esc(u.mesaj)}</p><button type="button" class="btn" data-hizli>Av kaydet</button></div></section>`;
+    }
+    return `<section class="kp-kart hazir"><div class="gs">${kadran(u.skor, 0, 100, `${yay(-130, -26, '#d8452f')}${yay(-26, 39, '#f0a13a')}${yay(39, 130, '#38a877')}`)}<b>${u.skor}</b></div>
+        <div><h2>Kişisel pusula</h2><p>${u.skor >= 65 ? 'Bugün geçmiş avlarına uyuyor' : u.skor >= 40 ? 'Bugün geçmiş avlarına kısmen uyuyor' : 'Geçmiş avlarında bu koşul zayıf'}, en iyi saat ${esc(u.saat)}.</p></div>
+        <ul>${u.gerekce.length ? u.gerekce.map(g => `<li class="${g.tur === 'iyi' ? 'ok' : 'warn'}">${esc(g.yazi)}</li>`).join('') : '<li>Belirgin bir fark yok; koşullar ortalama avlarına benziyor.</li>'}</ul><p class="mute">${u.av} av kaydından hesaplandı. Telefonundan çıkmaz.</p></section>`;
 }

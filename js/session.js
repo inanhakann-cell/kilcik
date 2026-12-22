@@ -71,7 +71,7 @@ export function returnText(place, time, now = new Date()) {
     return `Kıyıda balık avındayım. Dönüş saatim: ${tomorrow ? 'yarın ' : ''}${time}.\nKonumum: https://www.google.com/maps/search/?api=1&query=${place.lat.toFixed(5)},${place.lon.toFixed(5)}\nO saatten sonra benden haber alamazsan beni ara.`;
 }
 
-export const returnBox = () => (donus.trip() ? '' : `<details class="donus"><summary>Yakınıma dönüş saatimi gönder</summary>
+export const returnBox = () => (donus.trip() ? '' : `<details class="donus"><summary><span class="kat-ad"><img src="img/k3/ev.webp" width="56" height="56" alt=""><span><b>Dönüş saatimi gönder</b><small>Yakının seni ne zaman bekleyeceğini bilsin</small></span></span></summary>
     <label>Dönüş saatim<input type="time" name="donus" value="${new Date(Date.now() + 3 * 3600000).toTimeString().slice(0, 2)}:00" required></label>
     <button type="button" class="btn big" data-act="sesshare">Konumumla gönder</button>
     <p class="mute">Telefonun paylaşma ekranı açılır; kişiyi siz seçip gönderirsiniz. Bu mesaj dönmediğinizde kendiliğinden haber vermez.</p>${donus.setup()}</details>`);
