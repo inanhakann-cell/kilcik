@@ -48,15 +48,15 @@ function kare(t) {
 function sur() { if (!donuyor) { donuyor = true; requestAnimationFrame(kare); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sur(); });
 
-/** Tuvale sahne baglar. guncelle(t, dt) her karede; cevir(dx, dy) parmakla. */
-export function bagla(cv, { scene, camera, guncelle, cevir, surekli = true, sonra }) {
+/** keskin: yakin plan karakter icin ek cozunurluk (ekranin kendi pikselini gecmez). Tuvale sahne baglar. guncelle(t, dt) her karede; cevir(dx, dy) parmakla. */
+export function bagla(cv, { scene, camera, guncelle, cevir, surekli = true, sonra, keskin = 1 }) {
     if (!baslat()) { cv.closest('.sahne3b')?.classList.add('yok'); return null; }
     const g = cv.getContext('2d');
     const s = {
         cv, gorunur: false, kirli: true, surekli: surekli && !DURGUN(),
         ciz(t, dt) {
             s.kirli = false;
-            const w = Math.round(cv.clientWidth * kalite), h = Math.round(cv.clientHeight * kalite);
+            const o = Math.min(kalite * keskin, Math.max(1, devicePixelRatio || 1)), w = Math.round(cv.clientWidth * o), h = Math.round(cv.clientHeight * o);
             if (w < 2 || h < 2) { s.kirli = true; return; }
             if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
             if (tuval.width < w || tuval.height < h) gl.setSize(Math.max(tuval.width, w), Math.max(tuval.height, h), false);

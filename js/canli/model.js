@@ -61,7 +61,8 @@ export function fener(yesil = true) {
     const hale = new T.Mesh(new T.SphereGeometry(0.75, 14, 10), isik.material.clone()); hale.position.y = 3.99; g.add(hale); g.userData.hale = hale;
     return g;
 }
-export function tekne() {
+/** ince: yakin plan icin kamara tahtalari, pencereler, direk donanimi, usturmaca ve kasalar. */
+export function tekne(ince) {
     const n = 18, poz = [], ind = [], k = [];
     const govde = renk('#f4f1e6'), serit = renk('#c8372d'), alt = renk('#1f5f8b');
     for (let i = 0; i <= n; i++) {
@@ -74,6 +75,22 @@ export function tekne() {
     const g = new T.Group();
     g.add(new T.Mesh(h, mat({ side: T.DoubleSide, flatShading: false })));
     g.add(nesne([[new T.BoxGeometry(2.5, 0.04, 0.95), '#b08a5a', M(0.05, 0.22, 0)], [new T.BoxGeometry(0.8, 0.62, 0.62), '#f7f5ee', M(0.45, 0.55, 0)], [new T.BoxGeometry(0.95, 0.07, 0.78), '#1f5f8b', M(0.45, 0.89, 0)], [new T.BoxGeometry(0.02, 0.24, 0.5), '#24445a', M(0.045, 0.62, 0)], [new T.CylinderGeometry(0.02, 0.025, 1.1, 6), '#8a6a44', M(0.55, 1.4, 0)]]));
+    if (ince) {
+        const l = [], B = (x, y, z) => new T.BoxGeometry(x, y, z), C = (a, b, h, n = 14) => new T.CylinderGeometry(a, b, h, n);
+        for (const s of [-1, 1]) {
+            for (let i = 0; i < 6; i++) l.push([B(0.8, 0.006, 0.008), '#cfc9ba', M(0.45, 0.3 + i * 0.095, s * 0.312)]);
+            for (const x of [0.24, 0.62]) l.push([B(0.25, 0.27, 0.03), '#9a6a3c', M(x, 0.66, s * 0.318)], [B(0.2, 0.22, 0.036), '#17384a', M(x, 0.66, s * 0.319)], [B(0.07, 0.2, 0.038), '#3f7086', M(x - 0.045, 0.66, s * 0.3195, 0, 0, 0.18)], [B(0.012, 0.22, 0.044), '#9a6a3c', M(x, 0.66, s * 0.319)]);
+            l.push([B(0.98, 0.022, 0.03), '#f7f5ee', M(0.45, 0.85, s * 0.385)], [B(0.03, 0.62, 0.03), '#9a6a3c', M(0.05, 0.55, s * 0.31)], [B(0.03, 0.62, 0.03), '#9a6a3c', M(0.85, 0.55, s * 0.31)]);
+            for (const x of [-0.55, 0.15, 0.85]) l.push([new T.TorusGeometry(0.085, 0.038, 10, 24), '#22282b', M(x, 0.2, s * 0.62, -s * 0.3)], [C(0.006, 0.006, 0.24, 6), '#d8c79a', M(x, 0.36, s * 0.63)]);
+            for (let i = 0; i < 2; i++) l.push([C(0.005, 0.005, 1.32, 5), '#cbb98a', M(0.55 + (i ? 0.33 : -0.33), 1.42, s * 0.17, s * -0.26, 0, i ? 0.5 : -0.5)]);
+        }
+        l.push([C(0.045, 0.045, 0.06), '#d9d2bd', M(0.55, 0.95, 0)], [B(0.03, 0.03, 0.62), '#8a6a44', M(0.55, 1.66, 0)], [new T.SphereGeometry(0.035, 14, 10), '#d9a441', M(0.55, 1.97, 0)], [C(0.035, 0.042, 0.09), '#c9a04a', M(0.55, 1.6, 0.27)], [C(0.028, 0.028, 0.06), '#fff0b8', M(0.55, 1.6, 0.27)]);
+        l.push([new T.ConeGeometry(0.085, 0.36, 24), '#cf3a2e', M(0.755, 1.87, 0, 0, 0, -Math.PI / 2, 1, 1, 0.07)]);
+        // Guvertede hamsi kasalari ve halat
+        for (const [x, y] of [[-0.62, 0.3], [-0.6, 0.42]]) { l.push([B(0.42, 0.1, 0.012), '#c69a5e', M(x, y, 0.15)], [B(0.42, 0.1, 0.012), '#c69a5e', M(x, y, -0.15)], [B(0.012, 0.1, 0.3), '#b0844b', M(x - 0.21, y, 0)], [B(0.012, 0.1, 0.3), '#b0844b', M(x + 0.21, y, 0)], [B(0.4, 0.01, 0.28), '#8f6a3a', M(x, y - 0.04, 0)]); for (let i = 0; i < 22; i++) l.push([new T.SphereGeometry(0.05, 8, 6), i % 3 ? '#9fb3c0' : '#5f7f95', M(x - 0.16 + (i * 0.37 % 1) * 0.32, y + 0.03, -0.11 + (i * 0.61 % 1) * 0.22, 0, i * 1.3, 0, 1.2, 0.3, 0.32)]); }
+        for (let i = 0; i < 4; i++) l.push([new T.TorusGeometry(0.13 - i * 0.012, 0.018, 8, 26), i % 2 ? '#d6c08c' : '#c4ac74', M(-0.15, 0.255 + i * 0.03, 0.2, Math.PI / 2)]);
+        g.add(new T.Mesh(birlestir(l), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })));
+    }
     return g;
 }
 /** Kamisli balikci: sirti kameraya donuk durur; kamis ucu dunya konumunu userData.uc verir. */
