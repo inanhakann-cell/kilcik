@@ -26,6 +26,13 @@ function draw() {
         <button type="button" class="btn primary big" data-w="done">Başla</button></div>`;
 }
 
+/** Takimi degistirir ve hatirlar (hedef balik ayni kalir). */
+export function takimSec(id) {
+    localStorage.setItem(KEY, JSON.stringify({ ...preferences(), technique: id }));
+    app.pref = preferences();
+    app.draft.technique = id;
+}
+
 async function done() {
     localStorage.setItem(KEY, JSON.stringify({ technique: choice.technique, species: choice.species }));
     app.pref = preferences();

@@ -10,6 +10,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 116, date: '22.12.2026', title: 'Ayrıntı ekranı',
+        items: [
+            'Bugün ekranında “Ayrıntı” baştan çizildi: şu anki deniz 3B maket ve tekne göstergeleriyle açılır.',
+            'Puan kavanozu: puanın hangi etkenden geldiğini kat kat gör. Bir kata dokun, adı ve gerekçesi öne çıksın.',
+            'Her balığın resmi ve gün içindeki saati bir arada; dokununca yemi ve av kuralı açılır.',
+            'Hangi takımla? listesinden takım seç, puanlar ona göre yenilensin.',
+            'Aynı göstergeler ve balık listesi mera sayfasında da var. Ekranı kaydırınca “Hızlı işlem” küçülür, yazının önünü kapatmaz.'
+        ]
+    },
+    {
         v: 115, date: '22.12.2026', title: 'Seçilen nokta',
         items: [
             'Haritada dokunduğun nokta 3B açılır: tekne üstünde, misina dibe iner, derinliği yanında yazar.',

@@ -25,8 +25,10 @@ import * as install from '../install.js';
 import * as extras from '../extras.js';
 import * as push from '../push.js';
 import * as ortak from '../ortak.js';
-import { FACTOR_NAMES } from '../core.js';
-import { dipLine } from '../dip.js';
+import { dipText } from '../dip.js';
+import { m3, koru } from '../sahne3b.js';
+import { maketHava, yontemKart, v1 } from '../ayrinti.js';
+import { takimSec } from '../welcome.js';
 import { greeting } from '../maskot.js';
 import { canliKutu, kararYazi } from '../canli-mera.js';
 import { simge, satir } from '../simge.js';
@@ -311,7 +313,6 @@ async function offlineDownload() {
     toast(saved ? `${saved} yer için tahmin kaydedildi. İnternetsiz 24 saate kadar görülebilir; harita görüntüsü inmez.` : 'Veri indirilemedi.', saved ? 'ok' : 'bad');
 }
 
-const actionsFor = p => `<button class="btn" data-act="plan" data-v="${p.id}">Ayrıntılı plan</button><button class="btn" data-act="show" data-v="${p.id}">Haritada</button>${p.mine ? '' : `<button class="btn" data-act="save" data-v="${p.id}">Kaydet</button>`}${extras.shareButton(p.lat, p.lon, p.name)}`;
 
 function hero(item, open) {
     const { p, plan, fish, now } = item;
@@ -321,20 +322,15 @@ function hero(item, open) {
     const target = wanted() && open_.find(f => f.name === wanted());
     const top = target ? [target, ...open_.filter(f => f !== target)].slice(0, 3) : open_.slice(0, 3);
     const best = target || w;
-    const factors = w ? [...w.peak.factors].sort((a, b) => b.points / b.max - a.points / a.max) : [];
-    const reason = [...factors.slice(0, 3).map(f => ['ok', '✓', f.text]), ...factors.slice(-2).filter(f => f.points / f.max < 0.6).map(f => ['warn', '△', f.text])];
     const floor = extras.floorText(p.lat, p.lon);
     const serit = w?.peak.safety.level !== 'nogo' ? '' : seritHtml('nogo', [now ? `${C.windName(now.dir)} ${C.kmh(now.wind)}` : '', now && now.wave != null ? `dalga ${now.wave} m ${denizHali(now.wave)}` : '', best ? `${saatEtiketi(best.from)} ${span(best.from, best.to)}` : '']);
     return `${serit}<section class="karar">
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button>${session.active() ? '' : '<button type="button" class="btn" data-act="sesstart">Ava başladım</button>'}</div>
         <button type="button" class="btn big prova-ac" data-nav="prova"><img src="img/k3/prova.webp" width="40" height="40" alt="">Avı prova et</button>
         ${wanted() && !target ? `<p class="warn">${esc(wanted())} bu gün için uygun görünmüyor.</p>` : ''}
-        ${day ? yarinSatir(item) : now ? `<p class="ozet"><small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : ` · ${now.wave} m dalga`}</span></p>` : ''}
+        ${day ? yarinSatir(item) : now ? `<p class="ozet"><small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : `, ${String(now.wave).replace('.', ',')} m dalga`}</span></p>` : ''}
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))} <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar</a></p>` : `<p class="mute"><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar ›</a></p>`}
-        ${fold('why', 'Ayrıntı', `${nearLine(p.lat, p.lon)}${floor ? `<p class="mute">Dip: ${esc(floor)}</p>` : ''}${top.length ? `<p><b>Yem:</b> ${esc(top[0].bait)}</p>` : ''}${yontemListe(item)}${dipLine(p.lat, p.lon)}${now ? `<h3>Şu an</h3>${conditions(now, item.ctx?.bearing ?? null)}` : ''}<p>Puan <b>${plan.score ?? '--'}/100</b>${plan.windows[1] ? ` · ikinci saat ${span(plan.windows[1].from, plan.windows[1].to)}` : ''}${item.shoreWind ? ` · rüzgar ${item.shoreWind}` : ''}${item.shoreWave ? ` · dalga ${item.shoreWave}` : ''}</p><p class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p>${factorBars(w)}${tip(p)}
-            ${reason.map(([c, icon, text]) => `<p class="${c}">${icon} ${esc(text)}</p>`).join('')}${fish.slice(0, 8).map(fishRow).join('')}
-            <div class="row wrap">${actionsFor(p)}</div>${extras.floorChips(p.lat, p.lon)}
-            <p class="mute">Puan, koşulların balığa ne kadar uyduğuna dair kural tabanlı tahmindir; balık garantisi değildir. Avın serbest ve ulaşımın güvenli olduğunu yerinde kontrol edin.</p>`, open, 'sub')}
+        ${fold('why', 'Ayrıntı', ayrintiIc(item, top, floor), open, 'sub ayrinti')}
         ${session.active() ? '' : session.returnBox()}</section>`;
 }
 
@@ -355,15 +351,18 @@ function yarinSatir(item) {
     const parca = [g.hi !== null && `↑${derece(g.hi)} ↓${derece(g.lo)}`, g.ruzgar !== null && `rüzgar en çok ${C.kmh(g.ruzgar)}${g.hamle !== null ? ` (hamle ${C.kmh(g.hamle)})` : ''}`, g.dalga !== null && `dalga en çok ${String(g.dalga).replace('.', ',')} m${g.dalgaTahmini ? ' (tahmini)' : ''}`, g.yagis > 0 ? `yağış ${String(g.yagis).replace('.', ',')} mm` : 'yağış yok'].filter(Boolean);
     return `<p class="ozet"><small>Yarın</small><span>${esc(parca.join(' · '))}</span></p>`;
 }
-/** Hero icin en iyi uc yontem; secili yontem isaretlenir. */
-function yontemSatir(item) {
-    const list = (item.yontem || []).filter(y => y.score !== null).slice(0, 3);
-    return list.length ? `<p class="ozet"><small>Yöntem</small><span>${list.map(y => `${esc(y.ad)} <b class="${grade(y.score)[1]}">${y.score}</b>`).join(' · ')}</span></p>` : '';
-}
-function yontemListe(item) {
-    const list = item.yontem || [];
-    if (!list.length) return '';
-    return `<h3>Yönteme göre puan</h3>${list.map(y => `<p>${esc(y.ad)}${y.id === app.draft.technique ? ' <small class="mute">(seçili)</small>' : ''}: ${y.score === null ? '<span class="bad">güvenli saat yok</span>' : `<b class="${grade(y.score)[1]}">${y.score}</b> · ${span(y.from, y.to)}`}${y.turler.length ? ` <small class="mute">${y.turler.map(esc).join(', ')}</small>` : ''}</p>`).join('')}<p class="mute">Yöntem yalnız rüzgar ve dalganın o takıma uygunluğunu değiştirir; saat, ay, basınç ve balık hesabı aynıdır.</p>`;
+/** Acilan "Ayrinti": su anki deniz, baliklar, puanin dokumu, takimlar ve yer. */
+function ayrintiIc(item, top, floor) {
+    const { p, plan, fish, now, pack } = item, w = plan.windows[0], bearing = item.ctx?.bearing ?? null, yakin = nearNames(p.lat, p.lon);
+    const kiyi = [item.shoreWind && `rüzgar ${item.shoreWind}`, item.shoreWave && `dalga ${item.shoreWave}`].filter(Boolean).join(', '), ilk = fish.slice(0, 5), diger = fish.slice(5, 10);
+    const dip = dipText(p.lat, p.lon).replace(' · ', ', ');
+    return `${now ? `<div class="ay-deniz">${m3('ruzgar', { ...maketHava(now, pack, p.lat, p.lon), bearing }, '', 'Şu anki rüzgar, dalga ve gökyüzü, 3B maket')}</div><h3>Şu an denizde</h3>${conditions(now, bearing)}${kiyi ? `<p class="ay-not">Kıyıya göre ${esc(kiyi)}.</p>` : ''}` : ''}
+        ${ilk.length ? `<h3>Bugün ne var?</h3>`.replace('Bugün', day ? 'Yarın' : 'Bugün') : ''}<div class="bk-liste">${ilk.map(fishRow).join('')}</div>${diger.length ? fold('bk-diger', `Diğer ${diger.length} balık`, diger.map(fishRow).join(''), opened(document.getElementById('view-bugun')), 'sub') : ''}
+        ${w ? `<h3>Puan neden ${w.peak.score}?</h3><p class="ay-not">Saat ${C.hhmm(w.peak.row.time)} için, 100 üzerinden.${plan.windows[1] ? ` İkinci iyi zaman ${span(plan.windows[1].from, plan.windows[1].to)}.` : ''}</p>${factorBars(w, top[0]?.name)}` : ''}
+        ${yontemKart(item.yontem || [], app.draft.technique)}
+        <h3>Bu yer</h3>${tip(p)}<dl class="ay-yer">${yakin.length ? `<dt>Yakını</dt><dd>${yakin.map(v => `${esc(v.name)} ${v1(v.km)} km`).join(', ')}</dd>` : ''}${dip || floor ? `<dt>Dip</dt><dd>${esc([floor && `senin işaretin: ${floor}`, dip && `${dip} (yaklaşık)`].filter(Boolean).join('; '))}</dd>` : ''}<dt>Konum</dt><dd class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</dd></dl>
+        <div class="karolar ay-isler">${[['data-act="plan"', 'plan', 'Ayrıntılı plan'], ['data-act="show"', 'nokta', 'Haritada'], !p.mine && ['data-act="save"', 'kaydet', 'Kaydet'], [`data-share="${p.lat},${p.lon}" data-name="${esc(p.name)}"`, 'gonder', 'Gönder']].filter(Boolean).map(([a, r, t]) => `<button type="button" ${a} data-v="${p.id}"><img src="img/k3/${r}.webp" width="76" height="76" alt="" draggable="false"><b>${t}</b></button>`).join('')}</div>
+        ${extras.floorChips(p.lat, p.lon)}<p class="mute">Puan, koşulların balığa ne kadar uyduğunun tahminidir, balık garantisi değildir. Avın serbest ve ulaşımın güvenli olduğunu yerinde kontrol et.</p>`;
 }
 
 export function placeRow(item) {
@@ -463,6 +462,7 @@ function draw(root) {
         ${rest.length ? `<h3 class="grup-ad">Başka yerler</h3><div class="grup yerler">${rest.map(x => placeRow(x)).join('')}</div>` : ''}`;
     const inner = stage(root, first);
     const kept = [...root.querySelectorAll('[data-form="session"] [name]')].filter(x => x.type !== 'file' && x.value !== x.defaultValue).map(x => [x.name, x.value]);
+    const yerine = koru(inner);
     inner.innerHTML = `${choosing ? `<section class="card"><h2>Bölge değiştir</h2><form class="row search" data-form="area"><input name="q" placeholder="Ör. Bandırma" aria-label="Bölge ara" value="${esc(typed)}"><button class="btn">Ara</button></form><div id="areas" class="chips">${places}</div>
         <div class="row wrap"><button type="button" class="btn" data-act="here">Konumum</button></div></section>` : ''}
     ${donus.tripCard()}
@@ -479,6 +479,7 @@ function draw(root) {
     ${memoryCard()}
     ${moreList()}
     ${ortak.summaryCard(result?.shared)}${extras.backupCard()}${install.card()}`;
+    yerine();
     if (Date.now() - sent > 1500) kept.forEach(([name, value]) => { const x = root.querySelector(`[data-form="session"] [name="${name}"]`); if (x) x.value = value; });
 }
 
@@ -538,6 +539,7 @@ export const actions = {
     },
     goto: v => { follow = false; const [lat, lon, name] = v.split('|'); setArea({ lat: Number(lat), lon: Number(lon), name: `${name} çevresi` }); },
     plan: v => app.go('plan', { draft: { ...draftOf(find(v)), date: result.items.find(x => x.p.id === v).date } }),
+    yontem: v => { if (v === app.draft.technique) return; takimSec(v); toast('Takım seçildi, puanlar yenileniyor.', 'ok'); compute(); },
     show: v => app.go('harita', { focus: find(v) }),
     save: async v => {
         const p = find(v);

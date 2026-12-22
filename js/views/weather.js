@@ -6,6 +6,7 @@
 // Hava ekrani: secilen noktanin anlik, saatlik, gelgit ve ay verileri; Windy katman haritasi.
 import { barTrend, siperlik, donusUyariKarti } from '../saha.js';
 import { simge } from '../simge.js';
+import { maketHava as maketVeri } from '../ayrinti.js';
 import { m3, koru, sahneOf } from '../sahne3b.js';
 import * as sicaklik from '../sicaklik.js';
 import * as C from '../core.js';
@@ -33,7 +34,7 @@ const tur = c => (c == null ? null : c >= 95 ? 'firtina' : (c >= 71 && c <= 77) 
 const gunes = row => { const d = new Date(C.toMs(row.time, data.pack.offset) + 1800000), S = window.SunCalc; return { d, g: S.getPosition(d, point.lat, point.lon), a: S.getMoonPosition(d, point.lat, point.lon) }; };
 const sky = (row, n = 34) => { const t = tur(row.code); if (!t) return ''; const gece = gunes(row).g.altitude < -0.05 && (t === 'acik' || t === 'parcali'); return `<img class="hv-res" src="img/k3/hv-${t}${gece ? '-gece' : ''}.webp" width="${n}" height="${n}" alt="${HV[t]}" loading="lazy">`; };
 /** O saatin havasi 3B makete. */
-const maketHava = row => { const { d, g, a } = gunes(row); return { yon: row.dir ?? 0, ruzgar: Math.round((row.wind || 0) * 1.852), dalga: row.wave ?? 0, dalgaYon: row.waveDir ?? null, bulut: (row.cloud ?? 0) / 100, yagis: Math.max(0, row.precip || 0), kar: tur(row.code) === 'kar', firtina: row.code >= 95, sis: tur(row.code) === 'sis', gunesAlt: Math.round(g.altitude * 100) / 100, gunesAz: Math.round((g.azimuth + Math.PI) * 100) / 100, ayAlt: Math.round(a.altitude * 100) / 100, ayAz: Math.round((a.azimuth + Math.PI) * 100) / 100, evre: Math.round(window.SunCalc.getMoonIllumination(d).phase * 100) / 100 }; };
+const maketHava = row => maketVeri(row, data.pack, point.lat, point.lon);
 const vakti = row => { const h = gunes(row).g.altitude * 180 / Math.PI; return h > 9 ? 'gunduz' : h > -7 ? 'alaca' : 'gece'; };
 let secili = 0;   // seritte secili saat (simdiden kac saat sonra)
 

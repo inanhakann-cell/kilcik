@@ -9,9 +9,9 @@ import { esc } from './ui.js';
 import { moonName } from './core.js';
 
 export const m3 = (tur, p, not = '', etiket = '3B canlandırma') => `<div class="sahne3b ${tur}"><canvas data-m3="${tur}" data-p="${esc(JSON.stringify(p))}" role="img" aria-label="${esc(etiket)}"></canvas>${not ? `<p>${not}</p>` : ''}</div>`;
-const AD = { ruzgar: 'ruzgarMaketi', ay: 'ayKuresi', dip: 'dipKesiti', balik: 'balikModeli', atis: 'atisSahnesi', sutun: 'suSutunu', puan: 'puanSahnesi', reis: 'reisSahnesi', tahta: 'cetvelSahnesi' };
-const DOSYA = { sutun: 'sutun', puan: 'sutun', reis: 'reis', tahta: 'cetvel' };
-const YUKLE = { maket: () => import('./canli/maket.js'), sutun: () => import('./canli/sutun.js'), reis: () => import('./canli/reis.js'), cetvel: () => import('./canli/cetvel.js') }, yuklu = {};
+const AD = { ruzgar: 'ruzgarMaketi', ay: 'ayKuresi', dip: 'dipKesiti', balik: 'balikModeli', atis: 'atisSahnesi', sutun: 'suSutunu', puan: 'puanSahnesi', reis: 'reisSahnesi', tahta: 'cetvelSahnesi', kova: 'kovaSahnesi' };
+const DOSYA = { sutun: 'sutun', puan: 'sutun', reis: 'reis', tahta: 'cetvel', kova: 'kova' };
+const YUKLE = { maket: () => import('./canli/maket.js'), sutun: () => import('./canli/sutun.js'), reis: () => import('./canli/reis.js'), cetvel: () => import('./canli/cetvel.js'), kova: () => import('./canli/kova.js') }, yuklu = {};
 export const sahneOf = new WeakMap();
 /** Yeniden cizimden once cagrilir; donen islev ayni verili 3B tuvalleri yerine koyar (sahne bastan kurulmaz, bakis acisi kalir). */
 export function koru(root) {
