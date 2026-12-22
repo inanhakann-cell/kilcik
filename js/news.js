@@ -10,6 +10,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 115, date: '22.12.2026', title: 'Seçilen nokta',
+        items: [
+            'Haritada dokunduğun nokta 3B açılır: tekne üstünde, misina dibe iner, derinliği yanında yazar.',
+            '“Su altı” düğmesi aynı noktanın kesitini, dibini ve akıntısını gösterir.',
+            'Derinlik, kıyıya uzaklık ve dip türü tek bakışta; rüzgar, dalga ve su sıcaklığı hemen altında.',
+            'İşlemler resimli oldu. Noktayı kaydederken adını aynı ekranda yazarsın.'
+        ]
+    },
+    {
         v: 114, date: '22.12.2026', title: 'Oltacı, hava ve pusula',
         items: [
             'Ana ekrandaki oltacı gerçekten avlanıyor: atıyor, bekliyor, vuruş gelince tasmayı vuruyor, sarıyor ve balığı denize bırakıyor. Yağmurda yağmurluk giyer, gece fener ve kafa lambası yanar.',

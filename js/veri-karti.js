@@ -22,7 +22,7 @@ const YON = ['kuzeye', 'kuzeydoğuya', 'doğuya', 'güneydoğuya', 'güneye', 'g
 export const yonE = d => YON[Math.round((((d % 360) + 360) % 360) / 45) % 8];
 const AD = { derin: 'Derinlik', akinti: 'Akıntı', sicak: 'Sıcaklık', berrak: 'Berraklık', dip: 'Dip türü', batik: 'Batık ve kaya', ruzgar: 'Rüzgar', avlar: 'Avlarım' };
 export const KARTLI = ['derin', 'akinti', 'sicak', 'berrak', 'dip', 'batik', 'ruzgar', 'avlar'];
-const DIPAD = { kaya: 'Kaya', kum: 'Kum', camur: 'Çamur', iri: 'Çakıl', cayir: 'Deniz çayırı' };
+export const DIPAD = { kaya: 'Kaya', kum: 'Kum', camur: 'Çamur', iri: 'Çakıl', cayir: 'Deniz çayırı' };
 const ay = () => new Date().getMonth() + 1;
 
 const dipBellek = new Map();

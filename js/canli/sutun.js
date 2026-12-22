@@ -96,7 +96,7 @@ export function suSutunu(cv, o) {
     // Baliklar: en fazla 3 tur
     const sr = (o.turler || []).slice(0, 3).map((ad, i) => { const k = anahtar(ad), n = k === 'ahtapot' ? 1 : 3, m = balik(ad, U.uT, n); scene.add(m); return { m, n, k, i }; }), d3 = new T.Object3D();
     let yaw = mod === 'akinti' ? 0.45 : 0.3, tilt = mod === 'dip' ? 0.34 : mod === 'akinti' ? 0.5 : 0.27;
-    const hed = mod === 'dip' || mod === 'batik' ? -H * 0.66 : -H * 0.44, uz = (mod === 'dip' || mod === 'batik' ? 6.6 : 7.6) * (o.mini ? 0.86 : 1);
+    const hed = o.ust ? -H * 0.36 : mod === 'dip' || mod === 'batik' ? -H * 0.66 : -H * 0.44, uz = (mod === 'dip' || mod === 'batik' ? 6.6 : 7.6) * (o.mini ? 0.86 : o.ust ? 1.08 : 1);
     const s = bagla(cv, {
         scene, camera: cam, cevir: (dx, dy) => { yaw -= dx * 0.009; tilt = Math.max(0.05, Math.min(1.1, tilt + dy * 0.005)); },
         guncelle(t, dt) {

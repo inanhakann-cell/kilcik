@@ -62,14 +62,22 @@ if(uSu>.1){float q=abs(vD-uSu)/max(fwidth(vD),.001);diffuseColor.rgb=mix(vec3(1.
     let igne = [], gr = new T.Group(); scene.add(gr);
     const kurIgne = l => {
         gr.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); scene.remove(gr); gr = new T.Group(); scene.add(gr);
-        igne = l.map((q, i) => { const [x, z] = yer(q.lat, q.lon); if (Math.hypot(x, z) > R * 0.985) return null; const d = oku(x, z), alt = Y(d ?? -1), ust = 0.42 + (i % 3) * 0.13; const cz = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 5), new T.MeshBasicMaterial({ color: '#ffffff' })); cz.position.set(x, (ust + alt) / 2, z); const top = new T.Mesh(new T.SphereGeometry(0.045, 12, 8), new T.MeshBasicMaterial({ color: q.renk || '#ffb81c' })); top.position.set(x, alt + 0.02, z); const e = yazi(q.yazi, 0.22, '#1c1400', q.renk || '#ffb81c'); e.position.set(x, ust + 0.08, z); gr.add(cz, top, e); return { q, i, d, x, z, e, ust, alt, cz, top }; }).filter(Boolean);
+        igne = l.map((q, i) => { const [x, z] = yer(q.lat, q.lon); if (Math.hypot(x, z) > R * 0.985) return null; const d = oku(x, z), alt = Y(d ?? -1), ust = o.bot ? 0.78 : 0.42 + (i % 3) * 0.13; const cz = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 5), new T.MeshBasicMaterial({ color: '#ffffff' })); cz.position.set(x, (ust + alt) / 2, z); const top = new T.Mesh(new T.SphereGeometry(0.045, 12, 8), new T.MeshBasicMaterial({ color: q.renk || '#ffb81c' })); top.position.set(x, alt + 0.02, z); const e = yazi(q.yazi, o.bot ? 0.36 : 0.22, '#1c1400', q.renk || '#ffb81c'); e.position.set(x, ust + 0.08, z); gr.add(cz, top, e); return { q, i, d, x, z, e, ust, alt, cz, top }; }).filter(Boolean);
     };
     kurIgne(o.isaretler || []);
     // Suruklenen bot
     const bot = tekne(), ip = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 1, 4), new T.MeshBasicMaterial({ color: '#ffffff' })), jig = new T.Mesh(new T.SphereGeometry(0.03, 10, 8), new T.MeshBasicMaterial({ color: '#ff5a3c' }));
     const izG = new T.BufferGeometry(); izG.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3)); const iz = new T.Line(izG, new T.LineBasicMaterial({ color: '#ffb81c' })); iz.frustumCulled = false;
     for (const x of [bot, ip, jig, iz]) { x.visible = false; scene.add(x); }
-    let sur = null, surT = 0, yaw = Math.hypot(sx, sz) > N * 0.05 ? Math.atan2(sx, sz) + 0.35 : 0.5, tilt = 0.72, uz = 1, hUz = 1, hd = new T.Vector3(0, -0.35, 0), od = hd.clone(), secili = -1;
+    // Secilen nokta: tam ortada demirli tekne, dibe inen misina ve ziplatilan yem
+    let demir = null;
+    if (o.bot) {
+        const b = tekne(true), m = new T.Mesh(new T.CylinderGeometry(0.007, 0.007, 1, 5), new T.MeshBasicMaterial({ color: '#ffffff' })), y = new T.Mesh(new T.SphereGeometry(0.038, 12, 8), new T.MeshBasicMaterial({ color: '#ff5a3c' }));
+        const h = new T.Mesh(new T.RingGeometry(0.09, 0.105, 36), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, side: T.DoubleSide, depthWrite: false })); h.rotation.x = -Math.PI / 2;
+        b.scale.setScalar(0.27); scene.add(b, m, y, h); demir = { b, m, y, h, dip: Y(oku(0, 0) ?? -1) };
+    }
+    let elde = false;
+    let sur = null, surT = 0, yaw = Math.hypot(sx, sz) > N * 0.05 ? Math.atan2(sx, sz) + 0.35 : 0.5, tilt = 0.72, uz = 1, hUz = 1, hd = new T.Vector3(0, o.bot ? -0.2 : -0.35, 0), od = hd.clone(), secili = -1;
     const v3 = new T.Vector3();
     let bx = null;
     cv.addEventListener('pointerdown', e => { bx = [e.clientX, e.clientY]; });
@@ -80,14 +88,21 @@ if(uSu>.1){float q=abs(vD-uSu)/max(fwidth(vD),.001);diffuseColor.rgb=mix(vec3(1.
         if (en) o.secildi?.(en.i);
     });
     const s = bagla(cv, {
-        scene, camera: cam, cevir: (dx, dy) => { yaw -= dx * 0.008; if (o.egilir) tilt = Math.max(0.12, Math.min(1.45, tilt + dy * 0.006)); },
+        scene, camera: cam, cevir: (dx, dy) => { elde = true; yaw -= dx * 0.008; if (o.egilir) tilt = Math.max(0.12, Math.min(1.45, tilt + dy * 0.006)); },
         guncelle(t, dt) {
             U.uT.value = t; U.uFaz.value += dt * 0.8; isik(U);
             const k = DURGUN() ? 1 : Math.min(1, dt * 4); uz += (hUz - uz) * k; od.lerp(hd, k);
-            const w = uz * 8.8 * Math.max(1, 1.12 / cam.aspect); cam.position.set(od.x + Math.sin(yaw) * Math.cos(tilt) * w, od.y + Math.sin(tilt) * w, od.z + Math.cos(yaw) * Math.cos(tilt) * w); cam.lookAt(od);
+            const w = uz * (o.bot ? 9.5 : 8.8) * Math.max(1, 1.12 / cam.aspect); cam.position.set(od.x + Math.sin(yaw) * Math.cos(tilt) * w, od.y + Math.sin(tilt) * w, od.z + Math.cos(yaw) * Math.cos(tilt) * w); cam.lookAt(od);
+            if (o.doner && !elde && !DURGUN()) yaw += dt * 0.07;
+            if (demir) {
+                const y0 = -su * olc, yuz = Math.max(demir.dip, y0), dy = yuz === y0 ? dalgaY(U, 0, 0) / 3 : 0.03, u = (t * 0.5) % 1, uc = Math.min(yuz, demir.dip + 0.03 + Math.abs(Math.sin(t * 2.2)) * 0.08);
+                demir.b.position.set(0, yuz + dy + 0.012, 0); demir.b.rotation.set(Math.sin(t * 1.5) * 0.05, 0.6, Math.sin(t * 1.1) * 0.05);
+                demir.m.position.set(0.08, (yuz + uc) / 2, 0.2); demir.m.scale.y = Math.max(0.01, yuz - uc); demir.y.position.set(0.08, uc, 0.2);
+                demir.h.position.set(0.08, uc + 0.005, 0.2); demir.h.scale.setScalar(1 + u * 3.2); demir.h.material.opacity = (1 - u) * 0.8;
+            }
             kuzey.quaternion.copy(cam.quaternion);
             kuzey.scale.setScalar(Math.max(0.4, uz)); const ko = Math.max(0.3, uz);
-            for (const q of igne) { const tepe = q.ust * ko; q.e.visible = q.cz.visible = q.top.visible = !sur || q.i === secili; q.cz.scale.set(ko, tepe - q.alt, ko); q.cz.position.y = (tepe + q.alt) / 2; q.top.scale.setScalar(ko); q.e.position.y = tepe + 0.1 * ko; q.e.quaternion.copy(cam.quaternion); q.e.scale.setScalar((q.i === secili ? 1.35 : 1) * Math.max(0.45, uz)); }
+            for (const q of igne) { const tepe = q.ust * ko; q.e.visible = !sur || q.i === secili; q.cz.visible = q.top.visible = q.e.visible && !demir; q.cz.scale.set(ko, tepe - q.alt, ko); q.cz.position.y = (tepe + q.alt) / 2; q.top.scale.setScalar(ko); q.e.position.y = tepe + 0.1 * ko; q.e.quaternion.copy(cam.quaternion); q.e.scale.setScalar((q.i === secili ? 1.35 : 1) * Math.max(0.45, uz)); }
             if (sur) {
                 surT += dt / 11; if (surT > 1.12) surT = 0;
                 const p = Math.min(1, surT), x = sur.a[0] + (sur.b[0] - sur.a[0]) * p, z = sur.a[1] + (sur.b[1] - sur.a[1]) * p, d = oku(x, z), y0 = -su * olc, y = y0 + dalgaY(U, x * 3, z * 3) / 3;
