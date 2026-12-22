@@ -28,10 +28,10 @@ export function yaziYerleri(yazi, liste) {
         const destek = new Set(l.filter(y => y.k !== x.k && km(x.lat, x.lon, y.lat, y.lon) < 45).map(y => y.k)).size;
         x.destek = destek;
         x.es = es(x.k);
-        x.puan = destek * 2 + (x.n - 1) + 2 / x.es + (x.tur ? 0.5 : 0);
+        x.puan = destek * 2 + (x.n - 1) + 2 / x.es + (x.tur ? 0.5 : 0) + (x.tur === 1 ? 0.1 : 0);
     }
     l.sort((a, b) => b.puan - a.puan);
     const guvenli = l.filter(x => x.destek || x.es <= 2), adaylar = [];
-    for (const x of guvenli) if (x.tur && !adaylar.some(y => km(x.lat, x.lon, y.lat, y.lon) < 3) && x.puan >= (guvenli[0]?.puan ?? 0) - 1.5) adaylar.push(x);
+    for (const x of guvenli) if (x.tur && !adaylar.some(y => km(x.lat, x.lon, y.lat, y.lon) < (y.k === x.k ? 8 : 3)) && x.puan >= (guvenli[0]?.puan ?? 0) - 1.5) adaylar.push(x);
     return { adaylar: adaylar.slice(0, 3), yore: guvenli.find(x => x.destek || x.tur) || null };
 }

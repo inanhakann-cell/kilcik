@@ -15,8 +15,9 @@ export const NOTES = [
             'Menüde yeni “Yer bul”: YouTube bağlantısını yapıştır; başlığı ve üç karesi kendiliğinden gelsin, yazıdaki yer adı haritada bulunsun. Anahtar gerekmez.',
             'Yer adı yoksa tepelerden ara: karedeki su çizgisini parmağınla göster, il ya da ilçe yaz. Tepe çizgisi yüzlerce kıyı noktasından görünen gerçek araziyle karşılaştırılır.',
             'Fotoğraf, ekran görüntüsü ve telefondaki video da olur. İçinde konum bilgisi varsa doğrudan haritada açılır.',
-            'Kendi ücretsiz Gemini anahtarını girersen görüntüyü yapay zekâ da inceler; adayları haritayla denetlenir.',
-            '“Ufku karşılaştır” seçilen yerden görünen tepeleri çizer; karelerinle alt alta bakarsın.'
+            'Tepe yoksa işaretlerden ara: açık deniz mi, türbin, kale, mendirek var mı, güneş nereden batıyor? Türkiye kıyısının tamamında bir arada oldukları yerler aranır.',
+            'Gece videosunda çakan feneri bulur: rengi ve ritmi 600’den çok fenerin kaydıyla karşılaştırılır. YouTube’da sen her çakışta düğmeye dokunursun.',
+            'Başlıktaki yer karelerle uyuşmuyorsa uyarır. “Ufku karşılaştır” ve “Fotoğraflarla karşılaştır” ile son kararı gözünle ver. İstersen kendi Gemini anahtarınla yapay zekâ da bakar.'
         ]
     },
     {

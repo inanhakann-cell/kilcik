@@ -77,11 +77,13 @@ export function adBicimleri(ad) {
 // ---- Yapay zeka yaniti ----
 export const YAPILAR = { mendirek: ['breakwater', 'groyne'], iskele: ['pier'], burun: ['cape'], kumsal: ['beach', 'beach_resort'], liman: ['marina', 'breakwater'] };
 const YAPI_AD = { mendirek: 'mendirek', iskele: 'iskele', burun: 'burun', kumsal: 'kumsal', liman: 'liman' };
+// Isaret taramasinin yapilari (isaret-saf.js UZAK ve YAKIN anahtarlari).
+const GORULEN = ['turbin', 'ada', 'kule', 'kale', 'baca', 'vinc', 'ciftlik', 'kopru', 'kumsal', 'kaya', 'iskele', 'mendirek', 'dere'];
 const S = { type: 'STRING' }, N = { type: 'NUMBER', nullable: true };
 export const SEMA = {
     type: 'OBJECT', required: ['uygun', 'ozet', 'ipuclari', 'su', 'yapi', 'adaylar', 'eksik'],
     properties: {
-        uygun: { type: 'BOOLEAN' }, ozet: S, su: { type: 'STRING', enum: ['deniz', 'gol', 'nehir', 'belirsiz'] }, denizYonu: N,
+        uygun: { type: 'BOOLEAN' }, kara: { type: 'STRING', enum: ['yok', 'uzak', 'yakin', 'dip', 'belirsiz'] }, gunes: { type: 'STRING', enum: ['dogus', 'batis', 'yok'] }, gorulen: { type: 'ARRAY', items: { type: 'STRING', enum: GORULEN } }, ozet: S, su: { type: 'STRING', enum: ['deniz', 'gol', 'nehir', 'belirsiz'] }, denizYonu: N,
         yapi: { type: 'STRING', enum: [...Object.keys(YAPILAR), 'kayalik', 'tekne', 'belirsiz'] }, eksik: S,
         ipuclari: { type: 'ARRAY', items: { type: 'OBJECT', required: ['gozlem', 'anlam', 'guc'], properties: { gozlem: S, anlam: S, guc: { type: 'STRING', enum: ['guclu', 'orta', 'zayif'] } } } },
         adaylar: { type: 'ARRAY', items: { type: 'OBJECT', required: ['ad', 'ilce', 'il', 'guven', 'neden', 'karsi', 'yaricapKm'], properties: { ad: S, ilce: S, il: S, lat: N, lon: N, yaricapKm: { type: 'NUMBER' }, guven: { type: 'STRING', enum: ['yuksek', 'orta', 'dusuk'] }, neden: S, karsi: S } } }
@@ -96,6 +98,8 @@ Kurallar:
 - guven=yuksek yalnız okunan veya söylenen yer adı ya da başka yere benzemeyen bir yapı varsa. Genel benzerlik "dusuk" olur.
 - neden: hangi ipucu bu yeri gösteriyor. karsi: bu adayla uyuşmayan ya da eksik olan ne.
 - denizYonu: kıyıdan denize bakış yönü (0 kuzey, 90 doğu). Yalnız güneş, gölge ya da bilinen bir yapıdan çıkarabiliyorsan yaz, yoksa null.
+- kara: denizin karşısında ne var. yok: açık deniz; uzak: ufukta 8 km’den uzak kara; yakin: 2–8 km; dip: 2 km’den yakın. gunes: güneş denizden doğuyorsa dogus, denize batıyorsa batis; ufukta görünmüyorsa yok.
+- gorulen: yalnız karede açıkça görünenler. turbin rüzgâr türbini, ada, kule deniz feneri kulesi, kale, baca uzun fabrika bacası, vinc liman vinci, ciftlik balık çiftliği, kopru büyük asma köprü, kumsal, kaya, iskele, mendirek, dere dere ağzı. Emin değilsen yazma.
 - eksik: videonun hangi tür karesi sonucu iyileştirir, tek cümle.
 ${bolge ? `Kullanıcı bu videonun şu yörede çekildiğini düşünüyor: ${bolge}. Görüntü açıkça başka yeri göstermiyorsa adayları bu yöreden seç; güveni bu yüzden yükseltme.\n` : ''}${not ? `Kullanıcının notu (kanıt değil, ipucu): "${not}"` : ''}`;
 const yazi = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -109,6 +113,7 @@ export function yanitCoz(raw) {
     return {
         uygun: j.uygun !== false, ozet: yazi(j.ozet, 400), eksik: yazi(j.eksik, 240), su: sec(j.su, ['deniz', 'gol', 'nehir'], 'belirsiz'),
         yapi: sec(j.yapi, [...Object.keys(YAPILAR), 'kayalik', 'tekne'], 'belirsiz'), denizYonu: sayi(j.denizYonu) === null ? null : ((j.denizYonu % 360) + 360) % 360,
+        kara: sec(j.kara, ['yok', 'uzak', 'yakin', 'dip'], ''), gunes: sec(j.gunes, ['dogus', 'batis'], ''), gorulen: [...new Set((Array.isArray(j.gorulen) ? j.gorulen : []).filter(x => GORULEN.includes(x)))],
         ipuclari: (Array.isArray(j.ipuclari) ? j.ipuclari : []).slice(0, 8).map(x => ({ gozlem: yazi(x?.gozlem, 160), anlam: yazi(x?.anlam, 200), guc: sec(x?.guc, ['guclu', 'orta'], 'zayif') })).filter(x => x.gozlem),
         adaylar: j.uygun === false ? [] : (Array.isArray(j.adaylar) ? j.adaylar : []).slice(0, 4).map(a => {
             const lat = sayi(a?.lat), lon = sayi(a?.lon), ok = gecerli(lat, lon) && lat > 34 && lat < 43 && lon > 24 && lon < 46;
@@ -159,11 +164,16 @@ export function denet(aday, yanit, o) {
     if (o.yonUyar != null) ekle(o.yonUyar, o.yonUyar ? 'Çevresinde görüntüdeki yöne bakan kıyı var.' : 'Çevresindeki kıyılar görüntüdekinden başka yöne bakıyor.');
     // Tepe cizgisi: dilim, cevredeki butun kiyilar arasindaki sirasi (0 en iyi).
     if (o.ufuk != null) ekle(o.ufuk <= 0.12 ? true : o.ufuk >= 0.5 ? false : null, o.ufuk <= 0.12 ? 'Tepe çizgisi, taranan kıyılar içinde en çok uyanlardan.' : o.ufuk >= 0.5 ? 'Tepe çizgisi buradan görünene benzemiyor.' : 'Tepe çizgisi kararsız: ne belirgin uyuyor ne de aykırı.');
+    // Isaretler: oran, bu cevrenin en iyi uyan kiyiya gore puani.
+    const iz = o.isaret, izKotu = iz && iz.oran < 0.3;
+    if (iz) ekle(izKotu ? false : iz.oran >= 0.6 ? true : null, izKotu ? `Gördüğün işaretler buraya uymuyor: ${iz.uymayan.join(', ')}.` : iz.oran >= 0.6 ? `Gördüğün işaretler bu çevrede var: ${iz.uyan.join(', ')}.` : `Bu çevrede haritada bulunmayan işaret: ${iz.uymayan.join(', ') || 'tam uymuyor'}.`);
     const ufukEk = o.ufuk != null && o.ufuk <= 0.12 ? 1 : 0;
     const puan = ufukEk + { yuksek: 2, orta: 1, dusuk: 0 }[aday.guven] + l.reduce((s, x) => s + (x.ok === null ? 0 : x.ok ? 0.5 : -1), 0);
     // Haritada dogrulanmayan ad "guclu", yalniz benzerlige dayanan aday "olasi" olmaz.
-    const seviye = puan >= 2.5 && aday.guven === 'yuksek' && o.bulundu && !(o.ufuk >= 0.5) ? 'guclu' : puan >= 1 && (aday.guven !== 'dusuk' || ufukEk) ? 'olasi' : 'zayif';
-    return { liste: l, puan, seviye };
+    // Tepe cizgisi tek basina celiski saymaz: dogru yerde de zayif cikabilir.
+    const celiski = Boolean(izKotu || (iz && iz.oran < 0.6 && o.ufuk >= 0.5));
+    const seviye = izKotu ? 'zayif' : puan >= 2.5 && aday.guven === 'yuksek' && o.bulundu && !(o.ufuk >= 0.5) ? 'guclu' : puan >= 1 && (aday.guven !== 'dusuk' || ufukEk) ? 'olasi' : 'zayif';
+    return { liste: l, puan, seviye, celiski };
 }
 
 // ---- Ufuk cizgisi: yukseklik verisinden, noktadan bakinca karanin cizgisi ----
