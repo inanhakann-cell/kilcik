@@ -78,7 +78,7 @@ export function canliMera(cv, o) {
     for (let i = 0; i < 6; i++) { const y0 = i / 6, y1 = (i + 1) / 6, w0 = 0.035 * (1 - y0 * 0.7), w1 = 0.035 * (1 - y1 * 0.7); for (const [x, y, c] of [[-w0, y0, y0], [w0, y0, y0], [w1, y1, y1], [-w0, y0, y0], [w1, y1, y1], [-w1, y1, y1]]) { op.push(x, y, 0); const q = a1.clone().lerp(a2, c); ok.push(q.r, q.g, q.b); } }
     otG.setAttribute('position', new T.Float32BufferAttribute(op, 3)); otG.setAttribute('color', new T.Float32BufferAttribute(ok, 3)); otG.computeVertexNormals();
     const otM = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
-    otM.onBeforeCompile = s => { s.uniforms.uK = kostikU; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat q=uK*1.3+instanceMatrix[3][0]*1.7+instanceMatrix[3][2];transformed.x+=sin(q+position.y*2.)*position.y*position.y*.22;'); };
+    otM.onBeforeCompile = s => { s.uniforms.uK = kostikU; s.uniforms.uAx = ak.x; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uK,uAx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat q=uK*1.3+instanceMatrix[3][0]*1.7+instanceMatrix[3][2];transformed.x+=(sin(q+position.y*2.)*.22+uAx*.9)*position.y*position.y;'); };
     const otN = dipTip === 'cayir' ? 900 : dipTip === 'kaya' ? 240 : 60, ot = new T.InstancedMesh(otG, otM, otN), dm = new T.Object3D();
     for (let i = 0; i < otN; i++) { const kx = (rnd() - 0.5) * 13, kz = -1.6 - rnd() * 10; const x = dipTip === 'cayir' ? kx : Math.round(kx) + (rnd() - 0.5) * 0.5, z = dipTip === 'cayir' ? kz : Math.round(kz) + (rnd() - 0.5) * 0.5; dm.position.set(x, DIP + zY(x, z + 8) - 0.03, z); dm.rotation.y = rnd() * 6; dm.scale.set(1.1, 0.45 + rnd() * (dipTip === 'cayir' ? 0.75 : 0.45), 1); dm.updateMatrix(); ot.setMatrixAt(i, dm.matrix); }
     ot.frustumCulled = false; alt.add(ot);
@@ -97,6 +97,8 @@ export function canliMera(cv, o) {
     }
     baliklar(o.baliklar); let sonB = JSON.stringify(o.baliklar);
 
+    // Gorus (Secchi, m), su rengi ve akinti (sahnede x: saga, z: kiyiya) olcumden gelir; olcum yoksa varsayilan
+    let gorus = null, suRenk = null; const ak = { x: { value: 0 }, z: { value: 0 } }, gec = { x: 0, z: 0 };
     let hedef = o.pack ? anlik(o.pack, o.ms, o.lat, o.lon) : null, simdi = hedef, dalis = 0, dalHedef = 0, yaw = 0, pitch = 0, simsek = 0, sonT = 0;
     const kar = (a, b, k) => a + (b - a) * k, renkSu = new T.Color(), oteki = new T.Vector3();
     const yumusak = k => k * k * (3 - 2 * k);
@@ -124,7 +126,7 @@ export function canliMera(cv, o) {
             deniz.material.uniforms.uAlt.value = suAlti ? 1 : 0;
             kubbe.visible = !suAlti; alt.visible = suAlti; ust.visible = !suAlti;
             const gun = Math.max(U.uGun.value, 0.12);
-            renkSu.setRGB(0.01 + 0.03 * gun, 0.055 + 0.30 * gun, 0.085 + 0.34 * gun); scene.background = suAlti ? renkSu : null; scene.fog.color.copy(renkSu); scene.fog.density = suAlti ? 0.13 : 0.00001;
+            renkSu.setRGB(0.01 + 0.03 * gun, 0.055 + 0.30 * gun, 0.085 + 0.34 * gun); scene.background = suAlti ? renkSu : null; scene.fog.color.copy(renkSu); if (suRenk) { renkSu.lerp(suRenk, 0.45 * gun); scene.fog.color.copy(renkSu); } scene.fog.density = suAlti ? (gorus ? Math.max(0.055, Math.min(0.42, 1.15 / gorus)) : 0.13) : 0.00001;
             kubbe.position.copy(cam.position);
             for (const x of [adam, kayik, yagmur, ...kuslar]) x.visible = !suAlti;
             samandira.position.set(sx, dalgaY(U, sx, sz) + 0.03, sz); samandira.rotation.set(Math.sin(t * 1.3) * 0.15, 0, Math.cos(t * 1.7) * 0.16);
@@ -140,7 +142,7 @@ export function canliMera(cv, o) {
             const f = ust.userData.fener; if (f) { const y = Math.max(0, 1 - U.uGun.value * 1.2), c = (t % 3) < 0.6 ? 1 : 0.05; f.userData.isik.material.opacity = y * c; f.userData.hale.material.opacity = y * c * 0.35; }
             if (suAlti) {
                 huzme.forEach(h => { h.material.opacity = (0.03 + 0.035 * Math.sin(t * 0.6 + h.userData.f)) * U.uGun.value * (1 - U.uBulut.value * 0.6); });
-                toz.position.x = Math.sin(t * 0.1) * 0.5;
+                gec.x = (gec.x + ak.x.value * dt * 1.1) % 3; gec.z = (gec.z + ak.z.value * dt * 1.1) % 3; toz.position.set(Math.sin(t * 0.1) * 0.3 + gec.x, 0, gec.z);
                 for (const q of suruler) {
                     q.uye.forEach((b, i) => {
                         const w = t * b.h * b.yon + b.f, x = Math.cos(w) * b.rx, z = b.cz + Math.sin(w) * b.rz, vx = -Math.sin(w) * b.rx * b.yon, vz = Math.cos(w) * b.rz * b.yon;
@@ -158,6 +160,7 @@ export function canliMera(cv, o) {
         saat(ms) { hedef = anlik(o.pack, ms, o.lat, o.lon); if (DURGUN()) simdi = hedef; s.yenile(); return hedef; },
         dal(v) { dalHedef = v ? 1 : 0; pitch = 0; if (DURGUN()) dalis = dalHedef; s.yenile(); },
         veri(p) { o.pack = p; },
+        su({ gorus: g, renk: r, akinti: a }) { if (g !== undefined) gorus = g; if (r !== undefined) suRenk = r ? new T.Color(...r.map(q => q / 330)) : null; if (a !== undefined) { const k = a ? (a.yon - (o.bearing ?? 0)) * Math.PI / 180 : 0, h = a ? Math.min(1, a.hiz * 0.4) : 0; ak.x.value = Math.sin(k) * h; ak.z.value = -Math.cos(k) * h; } s.yenile(); },
         baliklar(l) { const k = JSON.stringify(l); if (k === sonB) return; sonB = k; baliklar(l); s.yenile(); },
         dip: dipTip, tip, _t: () => sonT
     };

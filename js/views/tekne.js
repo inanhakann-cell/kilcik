@@ -24,6 +24,7 @@ import * as guide from '../guide.js';
 import * as C from '../core.js';
 import { canliKutu } from '../canli-mera.js';
 import { tabanKutu } from '../taban3b.js';
+import { yapiAc } from '../veri-karti.js';
 
 let area = null, radius = 6, ham = null, mesgul = '', bot = null, botAlan = null, harita = null, kosul = null, kosulSoz = null, hedef = 'hepsi', secili = null;
 const taramalar = new Map();          // alan+yaricap -> tarama (oturum boyunca)
@@ -237,7 +238,7 @@ function haritaCiz(liste) {
     liste.forEach((x, i) => isaretler.set(`y${i}`, L.marker([x.lat, x.lon], { icon: ikon(`spotmark ${x.sira >= 65 ? '' : x.sira >= 45 ? 'mid' : 'low'}`, `<b>${i + 1}</b>`), zIndexOffset: 500 })
         .on('click', () => actions.sec(String(i), harita.getContainer().closest('.view'))).addTo(katman)));
     (ham?.engeller?.list || []).forEach((x, i) => isaretler.set(`e${i}`, L.marker([x.lat, x.lon], { icon: ikon('tekne-engel', '⚓') })
-        .bindPopup(balon(`${T.ENGEL_ADI[x.tur]}${x.ad ? `: ${x.ad}` : ''}`, esc(x.derinlik || x.kaynak), x.lat, x.lon, x.ad || T.ENGEL_ADI[x.tur])).addTo(katman)));
+        .on('click', () => yapiAc(x, { derinlik: ham?.g ? derinlikOku(ham.g, x.lat, x.lon) : null })).addTo(katman)));
     kayitli().forEach(s => isaretler.set(`k${s.id}`, L.circleMarker([s.lat, s.lon], { radius: 8, color: '#042f2e', fillColor: '#fbbf24', fillOpacity: 1 })
         .bindPopup(balon(s.name, esc(s.tur), s.lat, s.lon, s.name)).addTo(katman)));
     suruklenmeCiz(liste);
@@ -315,6 +316,8 @@ function draw(root) {
     tabanCiz(root, liste);
     haritaCiz(liste);
 }
+/** Izgaradaki en yakin hucrenin derinligi (m); kara ya da olcum yoksa null. */
+function derinlikOku(g, lat, lon) { const v = g.z[Math.round((lat - g.lat(0)) / (g.lat(1) - g.lat(0)))]?.[Math.round((lon - g.lon(0)) / (g.lon(1) - g.lon(0)))]; return Number.isFinite(v) && v < -0.5 ? Math.round(-v * 10) / 10 : null; }
 const tazele = draw;
 const ortala = () => {
     if (!harita || gorunum !== 'harita') return;   // gizli haritanin boyutu 0: ucus hesabi bozulur, acilinca ortalanir

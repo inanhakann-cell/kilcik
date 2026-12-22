@@ -36,7 +36,7 @@ export function canliKutu(kok) {
             <div class="cm-saatler" aria-hidden="true"></div></div>
         <div class="cm-dugme"><button type="button" data-cm="oynat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M8 5l11 7-11 7Z"/><path class="d" d="M8 5v14M16 5v14"/></svg><span>Günü oynat</span></button><button type="button" data-cm="dal" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c3 0 3 2 6 2s3-2 6-2 3 2 6 2M6 15c3-4 9-4 12 0-3 4-9 4-12 0Zm12 0 3-2.4v4.8ZM9.4 14.6h.01"/></svg><span>Suya dal</span></button></div>`;
     const $ = s => kok.querySelector(s), tuval = $('.cm-tuval'), ray = $('.cm-ray'), giris = ray.querySelector('input'), ip = $('.cm-ip'), okuma = $('.cm-okuma');
-    let v = null, sahne = null, sahneKey = '', t = 0, oynuyor = 0, daldi = false, kayma = 0, isik = '', surus = false;
+    let v = null, sahne = null, sahneKey = '', t = 0, oynuyor = 0, daldi = false, kayma = 0, isik = '', surus = false, sonSaat = '', sonSu = null;
     const bas = () => ms(v.saatler[0].row.time, v.pack.offset), son = () => ms(v.saatler.at(-1).row.time, v.pack.offset);
 
     // Egri, gunun en dusuk ve en yuksek puani arasina yayilir ki farklar gorunsun.
@@ -51,6 +51,7 @@ export function canliKutu(kok) {
         okuma.innerHTML = `<b>${saatYaz(t, v.pack.offset)}</b><span class="${h.safety.level === 'nogo' ? 'bad' : ''}">${v.durum ? v.durum(h) : h.safety.level === 'nogo' ? 'güvenli değil' : `puan ${h.score ?? '--'}`}</span><span>${esc(C.windName(r.dir))} ${C.kmh(r.wind)}</span>${r.wave == null ? '' : `<span>${String(r.wave).replace('.', ',')} m dalga</span>`}`;
         const x = vakit(t, v.lat, v.lon); if (x !== isik) { isik = x; kok.dataset.vakit = x; if (v.ana) document.body.dataset.vakit = x; }
         sahne?.saat(t);
+        if (v.saatte && sonSaat !== `${v.no},${i}`) { sonSaat = `${v.no},${i}`; const e = v.saatte(h, i); if (e) sahne?.su(e); if (e?.baliklar) { v.baliklar = e.baliklar; sahne?.baliklar(e.baliklar); } sonSu = e; }
     }
     const dur = () => { cancelAnimationFrame(kayma); oynuyor = 0; $('[data-cm=oynat]').setAttribute('aria-pressed', 'false'); };
     /** a'dan b'ye sure (ms) icinde yurur. */
@@ -77,7 +78,7 @@ export function canliKutu(kok) {
             const m = await motorYukle();
             if (sahneKey !== key || !kok.isConnected) return;
             sahne = m.canliMera(tuval, { lat: v.lat, lon: v.lon, bearing: v.bearing, yer: v.yer, pack: v.pack, ms: t, baliklar: v.baliklar, dip: v.dip });
-            kok.classList.toggle('uc-yok', !sahne); if (sahne) { kok.classList.add('hazir'); if (daldi) sahne.dal(true); }
+            kok.classList.toggle('uc-yok', !sahne); if (sahne) { kok.classList.add('hazir'); if (daldi) sahne.dal(true); if (sonSu) sahne.su(sonSu); }
         } catch { sahneKey = ''; kok.classList.add('uc-yok'); }
     }
     const konum = e => { const r = ray.getBoundingClientRect(); return bas() + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (son() - bas()); };
@@ -101,6 +102,7 @@ export function canliKutu(kok) {
             if ($('.cm-yazi').dataset.h !== d.yazi) { $('.cm-yazi').dataset.h = d.yazi; $('.cm-yazi').innerHTML = d.yazi; }
             if (!yeni) { yaz(); return; }
             kok.classList.add('dolu');
+            if (v.dalgic && !daldi) $('[data-cm=dal]').click();
             if (!v.saatler.length) { t = Date.now(); rayCiz(); okuma.textContent = ''; const x = vakit(t, v.lat, v.lon); kok.dataset.vakit = x; if (v.ana) document.body.dataset.vakit = x; sahneKur().then(() => sahne?.saat(t)); return; }
             rayCiz(); dur();
             const simdi = Math.max(bas(), Math.min(son(), Date.now())), iyi = v.pencere ? ms(v.pencere.peak?.row.time || v.pencere.from, v.pack.offset) : simdi;
@@ -108,6 +110,7 @@ export function canliKutu(kok) {
             // Acilista simdiden en iyi saate suzulur: cevabin neye benzedigini gosterir.
             if (!DURGUN() && Math.abs(iyi - simdi) > 60000) setTimeout(() => { if (!surus && !oynuyor && v.anahtar === d.anahtar) yuru(t, iyi, 2600); }, 900);
         },
+        saatYenile() { sonSaat = ''; yaz(); },
         bekle(yazi) { if ($('.cm-yazi').dataset.h !== yazi) { $('.cm-yazi').dataset.h = yazi; $('.cm-yazi').innerHTML = yazi; } },
         bosalt() { v = null; ray.hidden = true; $('.cm-saatler').innerHTML = ''; okuma.textContent = ''; }
     };

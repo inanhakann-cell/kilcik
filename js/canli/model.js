@@ -217,9 +217,10 @@ function ahtapotGeo() {
     for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.3, n = []; for (let j = 0; j <= 6; j++) { const t = j / 6, r = 0.05 + t * 0.4, q = a + Math.sin(t * 3 + i) * 0.45; n.push(new T.Vector3(Math.cos(q) * r, 0.03 - 0.09 * Math.sin(t * 2.4) + (t > 0.8 ? 0.04 : 0), Math.sin(q) * r)); } const e = new T.CatmullRomCurve3(n); for (let j = 0; j < 14; j++) { const x = e.getPoint(j / 14), y = e.getPoint((j + 1) / 14), d = y.clone().sub(x), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()), r = 0.03 * (1 - j / 15.5); p.push([new T.CylinderGeometry(r * 0.94, r, d.length() * 1.15, 8), j % 3 ? '#a8553f' : '#bf705a', new T.Matrix4().compose(x.clone().add(y).multiplyScalar(0.5), q, new T.Vector3(1, 1, 1))]); } }
     return birlestir(p);
 }
+const geoBellek = new Map();   // model bir kez kurulur, her sahnede yeniden kullanilir
 /** Turun modeli. adet > 1 ise suru (InstancedMesh). uT ortak zaman degiskenidir; kuyruk golgelendiricide salinir. */
 export function balik(ad, uT, adet = 1) {
-    const a = anahtar(ad), geo = a === 'kalamar' ? kalamarGeo() : a === 'ahtapot' ? ahtapotGeo() : balikGeo(a), sal = a === 'ahtapot' ? 0.35 : 1;
+    const a = anahtar(ad), geo = geoBellek.get(a) || (a === 'kalamar' ? kalamarGeo() : a === 'ahtapot' ? ahtapotGeo() : balikGeo(a)), sal = a === 'ahtapot' ? 0.35 : 1; geoBellek.set(a, geo);
     const m = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.38, metalness: 0 });
     m.onBeforeCompile = s => {
         s.uniforms.uBT = uT;

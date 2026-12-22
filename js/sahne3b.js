@@ -9,14 +9,15 @@ import { esc } from './ui.js';
 import { moonName } from './core.js';
 
 export const m3 = (tur, p, not = '', etiket = '3B canlandırma') => `<div class="sahne3b ${tur}"><canvas data-m3="${tur}" data-p="${esc(JSON.stringify(p))}" role="img" aria-label="${esc(etiket)}"></canvas>${not ? `<p>${not}</p>` : ''}</div>`;
-const AD = { ruzgar: 'ruzgarMaketi', ay: 'ayKuresi', dip: 'dipKesiti', balik: 'balikModeli', atis: 'atisSahnesi' };
+const AD = { ruzgar: 'ruzgarMaketi', ay: 'ayKuresi', dip: 'dipKesiti', balik: 'balikModeli', atis: 'atisSahnesi', sutun: 'suSutunu', puan: 'puanSahnesi' };
+const DOSYA = { sutun: 1, puan: 1 };
 export const sahneOf = new WeakMap();
 /** Yeniden cizimden once cagrilir; donen islev ayni verili 3B tuvalleri yerine koyar (sahne bastan kurulmaz, bakis acisi kalir). */
 export function koru(root) {
     const eski = [...root.querySelectorAll('canvas[data-kuruldu]')];
     return () => { for (const c of eski) { const y = [...root.querySelectorAll('canvas[data-m3]:not([data-kuruldu])')].find(x => x.dataset.m3 === c.dataset.m3 && x.dataset.p === c.dataset.p); if (y) y.replaceWith(c); } };
 }
-let maket = null;
+let maket = null, sutun = null;
 export const motorYukle = () => import('./canli/sahne.js');
 
 // Tuval ekrana yaklasinca kurulur: uzun listelerde bosuna model uretilmez.
@@ -25,12 +26,11 @@ async function baslat(cv) {
         if (cv.dataset.kuruldu) return;
         cv.dataset.kuruldu = '1';
         try {
-            maket ||= import('./canli/maket.js');
-            const f = (await maket)[AD[cv.dataset.m3]];
+            const f = (await (DOSYA[cv.dataset.m3] ? (sutun ||= import('./canli/sutun.js')) : (maket ||= import('./canli/maket.js'))))[AD[cv.dataset.m3]];
             if (!cv.isConnected) return;
             const s = f(cv, JSON.parse(cv.dataset.p));
             if (s) { sahneOf.set(cv, s); cv.dispatchEvent(new CustomEvent('hazir3b', { bubbles: true })); }
-        } catch { maket = null; cv.closest('.sahne3b')?.classList.add('yok'); }
+        } catch { maket = sutun = null; cv.closest('.sahne3b')?.classList.add('yok'); }
 }
 const kur = () => document.querySelectorAll('canvas[data-m3]:not([data-kuruldu]):not([data-izli])').forEach(cv => { cv.dataset.izli = '1'; yaklasan.observe(cv); });
 

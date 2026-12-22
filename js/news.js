@@ -10,6 +10,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 112, date: '22.12.2026', title: 'Denizin üstü canlandı',
+        items: [
+            'Haritada derinlik kabartması, akıntı, su sıcaklığı ve berraklık yalnız denizin üstüne, ölçülen değere göre çiziliyor; karaya taşmıyor.',
+            'Katman kartı: haritanın ortasındaki noktanın değeri ve 3B su sütunu. Karta dokununca büyük ekran açılır.',
+            'Batık ve kaya kayıtları 60’tan 2.128’e çıktı; her birinin 3B maketi, derinliği ve olası balıkları var.',
+            'Balık hareketliliği, seçilen nokta, en iyi meralar, balık seçimi ve av kaydı ekranları 3B oldu.',
+            'Su berraklığı kaç metre göründüğünü söylüyor; uydu görüntüsü yoksa nedenini yazıyor.'
+        ]
+    },
+    {
         v: 111, date: '22.12.2026', title: '3B deniz tabanı',
         items: [
             'Harita ve Tekne ekranında ölçülen derinliklerden 3B deniz tabanı. “Suyu çek” ile çukurları ve kırıkları ortaya çıkarın.',

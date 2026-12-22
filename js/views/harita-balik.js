@@ -12,6 +12,7 @@ import { gomuluDerinlik } from '../places.js';
 import { habitatFit, habitatWhy, featuresAt, loadGrid } from '../seabed.js';
 import { habitat } from '../region.js';
 import { YASAM, FOTO, SPECIES } from '../species.js';
+import { m3 } from '../sahne3b.js';
 import { esc, pill, grade } from '../ui.js';
 
 export const yerler = new Map();
@@ -72,7 +73,7 @@ export const yerSirasi = ad => (snapshot()?.items || []).map(x => {
 }).filter(Boolean).sort((a, b) => b.fit - a.fit);
 export const uyumAd = f => (f >= 1.15 ? ['uygun', 'ok'] : f >= 1 ? ['orta', 'warn'] : ['zayıf', 'mute']);
 export async function siralama(tur) {
-    const kart = await turKarti(tur);
+    const kart = m3('balik', { ad: tur }, '', `${tur} modeli`) + await turKarti(tur);
     if (puansiz(tur)) {
         const s = SPECIES.find(x => x.ad === tur), ay = Number(new Date().toISOString().slice(5, 7)), mevsim = s?.aylar.includes(ay);
         const satir = yerSirasi(tur).slice(0, 12).map(({ x, fit, neden }, i) => `<button type="button" class="satir yer" ${mera.attr(x.p, x.date)}><span><b>${i + 1}. ${esc(x.p.name)}</b><small>${x.p.km.toFixed(1)} km${neden ? ` · ${esc(neden)}` : ''}</small></span><span class="pill ${uyumAd(fit)[1]}">${uyumAd(fit)[0]}</span><i class="ok-isareti" aria-hidden="true">›</i></button>`).join('');
