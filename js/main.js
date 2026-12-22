@@ -187,20 +187,21 @@ try {
     net();
     // Ada uyarilari ekran cizilmeden hazir olsun (uygulamayla gelen dosya).
     await Promise.all([loadLands().catch(() => {}), loadDip()]);
-    // Daha once kullanilan cihazda acilista konum okunur (yeni kullaniciya karsilama ekrani sorar).
-    if (returning) today.followLocation();
+    // Daha once kullanilan cihazda acilista konum okunur (yeni kullanicidan da izin istenir).
+    today.followLocation();
     app.go('bugun');
     // Ana ekran simgesine basili tutunca acilan kisayollar
     const start = new URLSearchParams(location.search).get('git');
     if (start && Object.hasOwn(VIEWS, start)) app.go(start);
     // Arkadastan gelen nokta baglantisi
-    const received = await extras.receiveFromAddress();
-    // Yeni kullanici tanisma sorularini, eski kullanici guncelleme notunu bir kez gorur.
-    if (!returning) { news.markSeen(); if (!received) await welcome.firstRun(); }
+    await extras.receiveFromAddress();
+    // Yeni kullanici tek acilis ekrani gorur; eski kullanici guncelleme notunu bir kez gorur.
+    if (!returning) news.markSeen();
     else if (news.unseen()) news.open();
     ses.start();
     // Bildirim izni sorusu diger acilis pencerelerinden sonra bir kez cikar.
-    push.prompt();
+    // Ilk acilista sorulmaz; ikinci gelisten itibaren.
+    if (returning) push.prompt();
     window.addEventListener('hashchange', () => extras.receiveFromAddress());
     session.backfill().catch(() => {});
     window.addEventListener('online', () => session.backfill().catch(() => {}));

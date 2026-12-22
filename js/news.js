@@ -10,6 +10,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 109, date: '22.12.2026', title: 'Daha sade ana ekran',
+        items: [
+            'Nereye, saat kaçta ve hangi balık cevabı artık en üstte.',
+            'Aynı rüzgar ve dalga bilgisini tekrar eden kartlar kaldırıldı; fırtına ve "çıkılmaz" uyarıları yine en üstte çıkar.',
+            'Alt menüde olan düğmeler ana ekrandan kaldırıldı.',
+            'İlk açılış tek ekrana indi. Takım ve hedef balık Menü → Başlangıç tercihleri’nden seçilir.'
+        ]
+    },
+    {
         v: 108, date: '17.12.2026', title: 'Daha sağlam kayıtlar',
         items: [
             'Av kaydında tarih, boy, ağırlık ve adet artık kontrol edilir; anlamsız değer girersen neyin yanlış olduğu yazılır.',

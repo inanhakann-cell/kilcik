@@ -27,7 +27,7 @@ import * as push from '../push.js';
 import * as ortak from '../ortak.js';
 import { FACTOR_NAMES } from '../core.js';
 import { dipLine } from '../dip.js';
-import { face, greeting, seascape, nowLook } from '../maskot.js';
+import { greeting, seascape, nowLook } from '../maskot.js';
 import { simge, daire, satir, grup } from '../simge.js';
 import * as mera from '../mera.js';
 import * as sicaklik from '../sicaklik.js';
@@ -319,7 +319,7 @@ function hero(item, open) {
     const factors = w ? [...w.peak.factors].sort((a, b) => b.points / b.max - a.points / a.max) : [];
     const reason = [...factors.slice(0, 3).map(f => ['ok', '✓', f.text]), ...factors.slice(-2).filter(f => f.points / f.max < 0.6).map(f => ['warn', '△', f.text])];
     const floor = extras.floorText(p.lat, p.lon);
-    const serit = seritHtml(w ? w.peak.safety.level : 'unknown', [now ? `${C.windName(now.dir)} ${C.kmh(now.wind)}` : '', now && now.wave != null ? `dalga ${now.wave} m ${denizHali(now.wave)}` : '', best ? `${saatEtiketi(best.from)} ${span(best.from, best.to)}` : '']);
+    const serit = w?.peak.safety.level !== 'nogo' ? '' : seritHtml('nogo', [now ? `${C.windName(now.dir)} ${C.kmh(now.wind)}` : '', now && now.wave != null ? `dalga ${now.wave} m ${denizHali(now.wave)}` : '', best ? `${saatEtiketi(best.from)} ${span(best.from, best.to)}` : '']);
     return `${serit}<section class="card hero"><div class="bas"><div><p class="etiket ${cls}">${day ? 'Yarın' : 'Bugün'} · ${word}</p><h1><button type="button" class="ad-dugme" ${mera.attr(p, item.date)}>${esc(p.name)} <span aria-hidden="true">›</span></button></h1>
         <p class="mute">${p.km.toFixed(1)} km uzakta · şans <b class="${grade(plan.score)[1]}">${grade(plan.score)[0]}</b></p></div><button type="button" class="puan-dugme" aria-label="Mera sayfasını aç" ${mera.attr(p, item.date)}>${bucket(plan.score)}</button></div>
         ${best ? `<p class="best"><span class="mute">${target ? `${esc(target.name)} için en iyi saat` : 'En iyi saat'}</span><span class="when">${span(best.from, best.to)}</span></p>` : `<p class="bad">${plan.allUnsafe ? 'Güvenli saat yok.' : 'Bugün için saat kalmadı; Yarın’a bakın.'}</p>`}
@@ -327,7 +327,7 @@ function hero(item, open) {
         ${top.length ? `<p class="ozet"><small>Balık</small><span>${top.map(f => esc(f.name)).join(' · ')}</span></p>` : ''}
         ${yontemSatir(item)}
         ${day ? yarinSatir(item) : now ? `<p class="ozet"><small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : ` · ${now.wave} m dalga`}</span></p>` : ''}
-        ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))} <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar</a></p>` : ''}
+        ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))} <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar</a></p>` : `<p class="mute"><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar ›</a></p>`}
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button>${session.active() ? '' : '<button type="button" class="btn" data-act="sesstart">Ava başladım</button>'}</div>
         ${fold('why', 'Ayrıntı', `${nearLine(p.lat, p.lon)}${floor ? `<p class="mute">Dip: ${esc(floor)}</p>` : ''}${top.length ? `<p><b>Yem:</b> ${esc(top[0].bait)}</p>` : ''}${yontemListe(item)}${dipLine(p.lat, p.lon)}${now ? `<h3>Şu an</h3>${conditions(now, item.ctx?.bearing ?? null)}` : ''}<p>Puan <b>${plan.score ?? '--'}/100</b>${plan.windows[1] ? ` · ikinci saat ${span(plan.windows[1].from, plan.windows[1].to)}` : ''}${item.shoreWind ? ` · rüzgar ${item.shoreWind}` : ''}${item.shoreWave ? ` · dalga ${item.shoreWave}` : ''}</p><p class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p>${strip(plan)}${factorBars(w)}${tip(p)}
             ${reason.map(([c, icon, text]) => `<p class="${c}">${icon} ${esc(text)}</p>`).join('')}${fish.slice(0, 8).map(fishRow).join('')}
@@ -401,12 +401,9 @@ const bestThree = () => {
     const best = [...(result?.week || [])].sort((a, b) => b.w.score - a.w.score).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date));
     return best.length ? `<section class="card"><p class="etiket vurgu">Haftanın en iyi ${best.length} zamanı</p>${best.map(x => `<button type="button" class="zaman" ${mera.attr(x.p, x.date)}><b>${esc(shortDay(x.date))}</b><span>${span(x.w.from, x.w.to)}<small>${esc(x.p.name)}</small></span><b class="${grade(x.w.score)[1]}">${x.w.score}<small>${x.w.peak.safety.level === 'go' ? '/100' : 'dikkat'}</small></b></button>`).join('')}</section>` : '';
 };
-const TILES = [['data-act="explore"', 'mera', 'a', 'Meralar', 'Çevredeki tüm yerler'], ['data-nav="plan"', 'plan', 'b', 'Av planla', 'Yer, gün ve teknik'], ['data-act="weather"', 'hava', 'c', 'Hava ve deniz', 'Rüzgar, dalga, basınç'], ['data-nav="kilcik"', '', '', 'Kılçık’a sor', 'Yer, saat, yem, yasak']];
-const SMALL = [['data-nav="noktalar"', 'nokta', 'b', 'Noktalarım', 'Kayıtlı meralar'], ['data-nav="turler"', 'balik', 'c', 'Balık rehberi', 'Yem ve yasal boy'], ['data-nav="rozet"', 'rozet', 'd', 'Rozetlerim', 'Rütbe ve albüm'], ['data-ust="tani"', 'kamera', 'a', 'Balığı tanı', 'Fotoğraftan tür']];
-const tiles = () => `<div class="kutular">${TILES.map(([attr, icon, tone, title, text]) => `<button type="button" class="kutu" ${attr}>${icon ? daire(icon, tone) : `<i class="daire yuz">${face(40)}</i>`}<b>${title}</b><small>${text}</small></button>`).join('')}</div>
-    <button type="button" class="serit" data-nav="gunluk">${daire('kayit', 'koyu')}<span><b>Av kaydet</b><small>Balığını veya boş dönüşünü günlüğe yaz</small></span><i class="ok-isareti" aria-hidden="true">›</i></button>
-    <div class="kutular">${SMALL.map(([attr, icon, tone, title, text]) => `<button type="button" class="kutu yatik" ${attr}>${daire(icon, tone)}<span><b>${title}</b><small>${text}</small></span></button>`).join('')}</div>`;
-const moreList = () => grup('Daha fazlası', satir('data-nav="tekne"', 'tekne', 'Tekne&Bot&Kano') + satir('data-nav="arsiv"', 'arsiv', 'Av arşivi') + satir('data-nav="planlar"', 'takvim', 'Kayıtlı planlar') + satir('data-nav="takim"', 'canta', 'Takım çantam') + satir('data-nav="rehber"', 'dugum', 'Takım ve düğüm rehberi') + packRow() + satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek'));
+const SMALL = [['data-nav="plan"', 'plan', 'b', 'Av planla', 'Yer, gün ve teknik'], ['data-nav="noktalar"', 'nokta', 'b', 'Noktalarım', 'Kayıtlı meralar'], ['data-nav="turler"', 'balik', 'c', 'Balık rehberi', 'Yem ve yasal boy'], ['data-nav="rozet"', 'rozet', 'd', 'Rozetlerim', 'Rütbe ve albüm'], ['data-ust="tani"', 'kamera', 'a', 'Balığı tanı', 'Fotoğraftan tür']];
+const tiles = () => `<div class="kutular">${SMALL.map(([attr, icon, tone, title, text]) => `<button type="button" class="kutu yatik" ${attr}>${daire(icon, tone)}<span><b>${title}</b><small>${text}</small></span></button>`).join('')}</div>`;
+const moreList = () => grup('Daha fazlası', satir('data-nav="tekne"', 'tekne', 'Tekne ekranı') + satir('data-nav="arsiv"', 'arsiv', 'Av arşivi') + satir('data-nav="planlar"', 'takvim', 'Kayıtlı planlar') + satir('data-nav="takim"', 'canta', 'Takım çantam') + satir('data-nav="rehber"', 'dugum', 'Takım ve düğüm rehberi') + packRow() + satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek'));
 
 /** Kilcik'in yanitlari icin son hesap. */
 export const snapshot = () => (result ? { ...result, label: label() } : null);
@@ -484,11 +481,11 @@ function draw(root) {
     ${donus.tripCard()}
     ${gidis.card(session.active())}
     ${session.active() ? session.card() : ''}
-    ${tab === 'hafta' ? firtina.card(result?.storm) : (first ? firtina.panel(first.pack, first.date, first.pack.offset, day === 1) : '')}
+    ${tab === 'hafta' ? firtina.card(result?.storm) : (first ? firtina.alert(first.pack, first.date, first.pack.offset) : '')}
     <div class="secici yenili">${chips('day', [['0', 'Bugün'], ['1', 'Yarın'], ['hafta', 'Hafta']], tab)}<button type="button" class="yuvarlak" data-act="refresh" aria-label="Yenile" title="Yenile" ${busy ? 'disabled' : ''}>${simge('yenile', 20)}</button></div>
     ${(result?.notes || []).map(n => `<p class="banner warn">${esc(n)}</p>`).join('')}
     ${searchFailed ? '<p class="banner warn">Yer arama servisi şu an yanıt vermiyor; iskele ve mendirek adları eksik olabilir.</p>' : ''}
-    ${ready && result.items.length && tab !== 'hafta' ? denizKart() : ''}
+    ${ready && result.items.length && tab !== 'hafta' && (modSec.get() === 'bot' || denizOzeti(result.items, { yarin: day === 1, storm: result.storm }).karar === 'hayir') ? denizKart() : ''}
     <div class="cols"><div>${first && tab !== 'hafta' ? hero(first, open) + donusUyariKarti(first.pack.rows, modSec.limits(app.state.settings)) + pusulaKart(bugunUyum(app.state.catches, first.pack, first.plan.windows[0]?.peak.row, first.p.name)) : body}
     ${tab === 'hafta' ? '' : bestThree()}</div><div>${tiles()}</div></div>
     ${first && tab !== 'hafta' ? body : ''}

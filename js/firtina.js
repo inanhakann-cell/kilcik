@@ -40,6 +40,15 @@ export function card(s, offset = 10800) {
         <p class="alt"><span>KILÇIK’ın tahminidir</span><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmî uyarılar ›</a></p></section>`;
 }
 
+/** Ana ekran: yalniz firtina uyarisi (sakin havada kart yok; ruzgar ve dalga karar kartinda yazar). */
+export function alert(pack, date, offset = 10800) {
+    if (!pack?.rows?.length || !date) return '';
+    const s = C.stormOn(pack, date, Date.now());
+    if (s) return card(s, offset);
+    const other = C.stormAhead(pack);
+    return other ? `<p class="banner warn">${esc(day(other.from))} ${esc(C.hhmm(other.from))} için fırtına bekleniyor; o güne bakın.</p>` : '';
+}
+
 /** Secilen gune ait kart: o gun firtinaliysa firtina karti; degilse o gunun sakin hava ozeti.
  *  Baska bir yakin gun (48 sa) firtinaliysa altina kucuk bir uyari satiri eklenir. */
 export function panel(pack, date, offset = 10800, yarin = false) {
