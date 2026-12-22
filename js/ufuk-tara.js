@@ -38,15 +38,16 @@ async function karolariHazirla(noktalar, ilerleme) {
     }
     if (kotu > yok.length / 4) throw new Error('Yükseklik haritası alınamadı.');
 }
-/** Noktadan 360 derece kara acisi ve en yuksek noktanin uzakligi. */
+/** Noktadan 360 derece kara acisi, 12 m agac ve bina payli aci, en yuksek noktanin uzakligi. */
 function panorama(lat, lon) {
-    const pan = new Float32Array(360), uzak = new Float32Array(360);
+    const pan = new Float32Array(360), ust = new Float32Array(360), uzak = new Float32Array(360);
     for (let y = 0; y < 360; y++) {
-        const e = H.ufukAci(H.UFUK_KM.map(d => { const k = H.karoYeri(...H.otele(lat, lon, y, d), d < 14 ? 11 : 9); return depo.get(k.ad)?.[k.i / 4] ?? 0; }));
+        const h = H.UFUK_KM.map(d => { const k = H.karoYeri(...H.otele(lat, lon, y, d), d < 14 ? 11 : 9); return depo.get(k.ad)?.[k.i / 4] ?? 0; }), e = H.ufukAci(h);
         pan[y] = e.aci;
         uzak[y] = e.km || 0;
+        ust[y] = H.ufukAci(h.map(v => (v > 1 ? v + 12 : v))).aci;
     }
-    return { pan, uzak };
+    return { pan, ust, uzak };
 }
 export async function noktaPanorama(lat, lon) { await karolariHazirla([{ lat, lon }]); return panorama(lat, lon); }
 
@@ -65,15 +66,14 @@ async function kiyiNoktalari(c, km, adim) {
     }
     return out;
 }
-/** data: adresli kareden siluet; ufku okunamayan kare icin null. */
-export async function kareSiluet(url) {
+/** Kareyi cizgi hesabi icin kucuk boyda okur: { d, w, h }. */
+export async function kareOku(url) {
     const m = new Image();
     m.src = url;
     await m.decode();
-    const h = Math.max(60, Math.round(U.UW * m.naturalHeight / m.naturalWidth)), g = Object.assign(document.createElement('canvas'), { width: U.UW, height: h }).getContext('2d', { willReadFrequently: true });
-    g.drawImage(m, 0, 0, U.UW, h);
-    const s = U.siluet(U.gokCizgisi(g.getImageData(0, 0, U.UW, h).data, U.UW, h), U.UW);
-    return U.bilgili(s) ? s : null;
+    const w = U.UW, h = Math.max(60, Math.min(570, Math.round(w * m.naturalHeight / m.naturalWidth))), g = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true });
+    g.drawImage(m, 0, 0, w, h);
+    return { d: g.getImageData(0, 0, w, h).data, w, h };
 }
 
 const EN_COK = 420;
@@ -85,10 +85,11 @@ export async function tara(siluetler, merkezler, { ilerleme, surer = () => true 
     if (noktalar.length > EN_COK) noktalar = noktalar.filter((_, i) => i % Math.ceil(noktalar.length / EN_COK) === 0);
     if (noktalar.length < 12) return [];
     await karolariHazirla(noktalar, (n, t) => ilerleme?.(`Yükseklik haritası alınıyor… ${n}/${t}`));
-    const hazir = siluetler.slice().sort((a, b) => b.kara * b.deniz - a.kara * a.deniz).slice(0, 4).map(U.hazirla), out = [];
+    const hazir = siluetler.slice(0, 5).map(U.hazirla), out = [];
     for (const [i, p] of noktalar.entries()) {
         if (i % 12 === 0) { ilerleme?.(`Tepe çizgisi ${noktalar.length} kıyı noktasıyla karşılaştırılıyor… %${Math.round(100 * i / noktalar.length)}`); await nefes(); if (!surer()) return []; }
-        out.push({ ...p, uyum: U.ortakUyum(hazir, panorama(p.lat, p.lon).pan) });
+        const n = panorama(p.lat, p.lon);
+        out.push({ ...p, uyum: U.ortakUyum(hazir, n.pan, n.ust) });
     }
     return out.sort((a, b) => b.uyum - a.uyum);
 }
