@@ -13,6 +13,7 @@ export const NOTES = [
         v: 118, date: '22.12.2026', title: 'Yer bul',
         items: [
             'Menüde yeni “Yer bul”: fotoğraf, ekran görüntüsü, video ya da YouTube bağlantısı ver, av yerini tahmin etsin.',
+            'Videoda ufkun ve karşı kıyının göründüğü kareler kendiliğinden seçilir. Yöreyi biliyorsan yaz, isabet artar.',
             'Her aday haritayla denetlenir: adı var mı, kıyıda mı, iskele veya mendirek tutuyor mu, kıyı doğru yöne bakıyor mu.',
             '“Ufku karşılaştır” o noktadan görünen tepeleri çizer; görüntüyle yan yana bakıp yeri doğrularsın.',
             'Bulunan yeri mera sayfasında açabilir, haritada görebilir veya noktalarına kaydedebilirsin.',

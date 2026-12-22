@@ -21,7 +21,7 @@ const EN_COK = 12, KARE = 8, KAYIT = 'yer-tespit';
 const SEVIYE = { guclu: ['Güçlü aday', 'ok'], olasi: ['Olası', 'warn'], zayif: ['Zayıf tahmin', 'mute'] };
 const YAPI_COGUL = { mendirek: 'mendirekler', iskele: 'iskeleler', burun: 'burunlar', kumsal: 'kumsallar', liman: 'limanlar' };
 // Katman kapansa da eklenenler kalir; uygulama kapaninca silinir.
-let kareler = [], konum = null, metin = '', sonuc = null, is = '', hata = '', box = null, map = null, sira = 0;
+let kareler = [], konum = null, metin = '', bolge = '', sonuc = null, is = '', hata = '', box = null, map = null, sira = 0;
 const bekle = ms => new Promise(r => { setTimeout(r, ms); });
 const $ = s => box?.querySelector(s);
 const acik = () => katman.isOpen('yerbul') && box?.isConnected;
@@ -32,24 +32,29 @@ const olay = (el, ad, ms) => new Promise((resolve, reject) => {
     el.addEventListener(ad, () => { clearTimeout(t); resolve(); }, { once: true });
     el.addEventListener('error', () => { clearTimeout(t); reject(new Error('acilamadi')); }, { once: true });
 });
-/** Videodan esit aralikli kareler; video telefondan cikmaz. */
-async function videoKareleri(file, adet) {
+/** Videoya esit araliklarla bakar, ufku ve gokyuzu gorunen kareleri secer; video telefondan cikmaz. */
+async function videoKareleri(file, adet, bak = adet * 3) {
     const url = URL.createObjectURL(file), v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: url });
     try {
         const hazir = olay(v, 'loadeddata', 20000);
         v.load();
         await hazir;
-        const k = Math.min(1, 1000 / Math.max(v.videoWidth, v.videoHeight)), c = Object.assign(document.createElement('canvas'), { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) }), x = c.getContext('2d'), out = [];
+        const k = Math.min(1, 1000 / Math.max(v.videoWidth, v.videoHeight)), c = Object.assign(document.createElement('canvas'), { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) }), x = c.getContext('2d'), aday = [];
+        const y = Object.assign(document.createElement('canvas'), { width: 48, height: 27 }).getContext('2d', { willReadFrequently: true });
         const sure = Number.isFinite(v.duration) ? v.duration : 1;
-        for (let i = 0; i < adet; i++) {
+        for (let i = 0; i < bak; i++) {
             const git = olay(v, 'seeked', 8000);
-            v.currentTime = Math.min(sure - 0.05, sure * (i + 0.5) / adet);
+            v.currentTime = Math.min(sure - 0.05, sure * (i + 0.5) / bak);
             try { await git; } catch { continue; }
             x.drawImage(v, 0, 0, c.width, c.height);
-            out.push(c.toDataURL('image/jpeg', 0.75));
+            y.drawImage(c, 0, 0, 48, 27);
+            aday.push({ puan: H.karePuani(y.getImageData(0, 0, 48, 27).data), url: c.toDataURL('image/jpeg', 0.75) });
+            is = `Videodan kareler seçiliyor… ${i + 1}/${bak}`;
+            const d = $('[data-y=bul]');
+            if (d) d.textContent = is;
         }
-        if (!out.length) throw new Error('kare yok');
-        return out;
+        if (!aday.length) throw new Error('kare yok');
+        return H.kareSec(aday.map(a => a.puan), adet).map(i => aday[i].url);
     } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
 }
 async function dosyaEkle(files) {
@@ -85,9 +90,14 @@ async function adBul(a) {
         const r = await api.getJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&countrycodes=tr,cy&limit=5&accept-language=tr`);
         return (Array.isArray(r) ? r : []).map(x => ({ lat: Number(x.lat), lon: Number(x.lon) })).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
     };
-    let l = await ara([a.ad, a.ilce, a.il].filter(Boolean).join(', '));
-    // Arama servisi saniyede bir istek kabul eder.
-    if (!l.length && a.ilce) { await bekle(1100); l = await ara([a.ad, a.il].filter(Boolean).join(', ')); }
+    const adlar = H.adBicimleri(a.ad), sorular = [...adlar.map(x => [x, a.ilce !== x && a.ilce, a.il !== x && a.il]), [adlar[0], a.il !== adlar[0] && a.il]].map(x => x.filter(Boolean).join(', '));
+    let l = [];
+    for (const [i, q] of [...new Set(sorular)].entries()) {
+        // Arama servisi saniyede bir istek kabul eder.
+        if (i) await bekle(1100);
+        l = await ara(q);
+        if (l.length) break;
+    }
     if (a.lat != null) l.sort((p, q) => H.km(a.lat, a.lon, p.lat, p.lon) - H.km(a.lat, a.lon, q.lat, q.lon));
     return l[0] || null;
 }
@@ -96,7 +106,11 @@ async function adayDenetle(a, y) {
     let yer = null;
     try { yer = await adBul(a); o.bulundu = Boolean(yer); } catch { /* arama servisi yanit vermedi: bilinmiyor */ }
     if (yer && a.lat != null) o.adKm = H.km(a.lat, a.lon, yer.lat, yer.lon);
-    const p = yer || (a.lat != null ? { lat: a.lat, lon: a.lon } : null);
+    let p = yer || (a.lat != null ? { lat: a.lat, lon: a.lon } : null);
+    // Ad dogrulandiysa ve modelin noktasi 3 km icinde, kiyiya da yakinsa o nokta koy merkezinden daha isabetlidir.
+    if (yer && o.adKm != null && o.adKm <= 3) {
+        try { await loadRegion(a.lat, a.lon); if (H.kiyiBilgi(landPack(a.lat, a.lon)?.ways || [], a.lat, a.lon)?.km <= 1) p = { lat: a.lat, lon: a.lon }; } catch { /* kiyi verisi yok: haritadaki yer kalir */ }
+    }
     let uyan = [];
     const yaricap = yer ? a.yaricap : Math.max(a.yaricap, 5);
     if (p && (y.su === 'deniz' || y.su === 'belirsiz')) {
@@ -121,6 +135,7 @@ async function bul() {
     const mine = ++sira;
     const surer = () => mine === sira;
     metin = $('textarea')?.value ?? metin;
+    bolge = $('[name=yb-bolge]')?.value ?? bolge;
     const y = H.yaziCoz(metin);
     hata = '';
     if (!kareler.length && !y.video) {
@@ -132,7 +147,7 @@ async function bul() {
     is = y.video ? 'Video izleniyor… Bir iki dakika sürebilir.' : 'Görüntüler inceleniyor…';
     ciz();
     try {
-        const parts = [...(y.video ? [{ file_data: { file_uri: y.video }, video_metadata: { fps: 0.25 } }] : []), ...kareler.map(resimParcasi), { text: H.istem({ not: y.not, video: Boolean(y.video), adet: kareler.length }) }];
+        const parts = [...(y.video ? [{ file_data: { file_uri: y.video }, video_metadata: { fps: 0.25 } }] : []), ...kareler.map(resimParcasi), { text: H.istem({ bolge: bolge.trim(), not: y.not, video: Boolean(y.video), adet: kareler.length }) }];
         const ayar = { responseMimeType: 'application/json', responseSchema: H.SEMA, temperature: 0.2, ...(y.video ? { mediaResolution: 'MEDIA_RESOLUTION_LOW' } : {}) };
         const yanit = H.yanitCoz(await sor(parts, { sistem: H.SISTEM, ayar, ms: y.video ? 240000 : 90000 }));
         if (!surer()) return;
@@ -169,24 +184,33 @@ async function konumGoster(k) {
 }
 
 // ---- Ufuk cizgisi ----
+// Yukseklik karolari: AWS Terrain Tiles (ucretsiz, anahtarsiz). Hava servisinin gunluk sinirini harcamaz.
+const karo = ad => new Promise((resolve, reject) => {
+    const m = Object.assign(new Image(), { crossOrigin: 'anonymous' }), t = setTimeout(() => reject(new Error('sure')), 40000);
+    m.onload = () => {
+        clearTimeout(t);
+        const g = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }).getContext('2d', { willReadFrequently: true });
+        g.drawImage(m, 0, 0);
+        resolve(g.getImageData(0, 0, 256, 256).data);
+    };
+    m.onerror = () => { clearTimeout(t); reject(new Error('karo')); };
+    m.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${ad}.png`;
+});
 const YON = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 async function ufuk(i, dugme) {
     const a = sonuc.adaylar[i], el = dugme.parentElement.nextElementSibling;
     if (!el.hidden) { el.hidden = true; return; }
     el.hidden = false;
     if (el.dataset.hazir) return;
-    el.innerHTML = '<p class="mute">Kara yükseklikleri alınıyor…</p>';
+    el.innerHTML = '<p class="mute">Kara yükseklikleri alınıyor… Yavaş bağlantıda yarım dakika sürebilir.</p>';
     try {
-        const anahtar = `ufuk:${a.lat.toFixed(3)},${a.lon.toFixed(3)}`;
+        const anahtar = `ufuk2:${a.lat.toFixed(3)},${a.lon.toFixed(3)}`;
         let cizgi = await cacheGet(anahtar);
         if (!cizgi) {
-            const isin = H.ufukNoktalari(a.lat, a.lon, a.yon ?? 0, 4, a.yon == null ? 90 : 45), pts = isin.flatMap(x => x.pts), h = [];
-            for (let j = 0; j < pts.length; j += 100) {
-                const b = pts.slice(j, j + 100), r = await api.getJson(`https://api.open-meteo.com/v1/elevation?latitude=${b.map(p => p[0].toFixed(4))}&longitude=${b.map(p => p[1].toFixed(4))}`);
-                h.push(...r.elevation);
-            }
-            const n = H.UFUK_KM.length;
-            cizgi = isin.map((x, j) => ({ yon: x.yon, ...H.ufukAci(h.slice(j * n, (j + 1) * n)) }));
+            const isin = a.yon == null ? H.ufukNoktalari(a.lat, a.lon, 0, 4, 90) : H.ufukNoktalari(a.lat, a.lon, a.yon, 2, 91);
+            const yer = isin.map(x => x.pts.map(p => H.karoYeri(...p))), karolar = new Map();
+            await Promise.all([...new Set(yer.flat().map(k => k.ad))].map(async ad => karolar.set(ad, await karo(ad))));
+            cizgi = isin.map((x, j) => ({ yon: x.yon, ...H.ufukAci(yer[j].map(k => H.karoMetre(karolar.get(k.ad), k.i))) }));
             cacheSet(anahtar, cizgi);
         }
         el.innerHTML = ufukHtml(cizgi);
@@ -194,14 +218,14 @@ async function ufuk(i, dugme) {
     } catch { el.innerHTML = '<p class="bad">Yükseklik verisi alınamadı. Biraz sonra yeniden deneyin.</p>'; }
 }
 function ufukHtml(l) {
-    const g = 12, w = (l.length - 1) * g, taban = 104, en = Math.max(...l.map(x => x.aci)), olcek = Math.min(26, 74 / Math.max(en, 0.4));
-    const ust = l.map((x, i) => `${i * g} ${(taban - x.aci * olcek).toFixed(1)}`);
-    const yonler = l.map((x, i) => (Math.round(x.yon) % 45 < 4 ? `<text x="${i * g}" y="128">${YON[Math.round(x.yon / 45) % 8]}</text>` : '')).join('');
+    const g = 1080 / l.length, w = (l.length - 1) * g, taban = 104, en = Math.max(...l.map(x => x.aci)), olcek = Math.min(26, 74 / Math.max(en, 0.4));
+    const ust = l.map((x, i) => `${(i * g).toFixed(1)} ${(taban - x.aci * olcek).toFixed(1)}`);
+    const yonler = l.map((x, i) => { const o = l[(i + 1) % l.length].yon, k = Math.ceil(x.yon / 45) * 45; return i < l.length - 1 && H.aciFark(k, x.yon) < H.aciFark(o, x.yon) ? `<text x="${(i * g).toFixed(1)}" y="128">${YON[(k / 45) % 8]}</text>` : ''; }).join('');
     const tepe = l.reduce((p, x) => (x.aci > p.aci ? x : p));
     const bos = l.filter(x => x.aci < 0.03).length / l.length;
-    return `<div class="yb-ufuk"><svg viewBox="-6 0 ${w + 12} 134" width="${w + 12}" height="134" role="img" aria-label="Bu noktadan görünen ufuk çizgisi"><path class="kara" d="M0 ${taban}L${ust.join('L')}L${w} ${taban}Z"/><path class="su" d="M0 ${taban}H${w}V112H0Z"/>${yonler}</svg></div>
-        <p>${en < 0.03 ? 'Buradan denize bakınca karşıda kara görünmez. Görüntüde karşı kıyı varsa bu aday yanlıştır.' : `En yüksek kara ${YON[Math.round(tepe.yon / 45) % 8]} yönünde, yaklaşık ${String(tepe.km).replace(".", ",")} km uzakta${bos > 0.25 ? '; boş görünen yerler açık deniz' : ''}. Tepelerin sırasını görüntüyle karşılaştırın.`}</p>
-        <p class="mute">Çizgi yükseklik verisinden hesaplanır, dikey abartılıdır. Binalar, ağaçlar ve küçük kayalar görünmez.</p>`;
+    return `${kareler.length ? `<div class="yb-serit buyuk">${kareler.map(k => `<img src="${k}" alt="Eklediğiniz kare">`).join('')}</div>` : ''}<div class="yb-ufuk"><svg viewBox="-6 0 ${w + 12} 134" width="${w + 12}" height="134" role="img" aria-label="Bu noktadan görünen ufuk çizgisi"><path class="kara" d="M0 ${taban}L${ust.join('L')}L${w} ${taban}Z"/><path class="su" d="M0 ${taban}H${w}V112H0Z"/>${yonler}</svg></div>
+        <p>${en < 0.03 ? 'Buradan denize bakınca karşıda kara görünmez. Görüntüde karşı kıyı varsa bu aday yanlıştır.' : `En yüksek kara ${YON[Math.round(tepe.yon / 45) % 8]} yönünde, yaklaşık ${(tepe.km < 10 ? tepe.km.toFixed(1).replace('.', ',') : Math.round(tepe.km))} km uzakta${bos > 0.25 ? '; boş görünen yerler açık deniz' : ''}. Tepelerin sırasını görüntüyle karşılaştırın.`}</p>
+        <p class="mute">Çizgi yükseklik verisinden hesaplanır, dikey abartılıdır. Binalar, ağaçlar ve küçük kayalar görünmez. Yükseklik: AWS Terrain Tiles.</p>`;
 }
 
 // ---- Ekran ----
@@ -212,6 +236,7 @@ function girisHtml() {
         ${kareler.length ? `<div class="yb-serit">${kareler.map((k, i) => `<button type="button" data-y="sil" data-v="${i}" aria-label="${i + 1}. kareyi kaldır"><img src="${k}" alt=""><i aria-hidden="true">✕</i></button>`).join('')}${kareler.length < EN_COK ? secici('yb-arti', simge('arti', 26)) : ''}</div>`
         : secici('yb-ekle', '<img src="img/k3/yerbul.webp" width="92" height="92" alt=""><span><b>Fotoğraf veya video seç</b><small>Karşı kıyının, tepelerin ya da tabelanın göründüğü kareler en iyisi</small></span>')}
         <label class="yb-yazi">YouTube bağlantısı ve bildiklerin<textarea rows="3" maxlength="2000" placeholder="Bağlantıyı yapıştır. Video başlığını, duyduğun yer adını yaz.">${esc(metin)}</textarea></label>
+        <label class="yb-yazi">Tahmini yöre (isteğe bağlı)<input name="yb-bolge" maxlength="60" autocomplete="off" placeholder="Örnek: Biga kıyıları" value="${esc(bolge)}"></label>
         <p class="yb-okundu mute" aria-live="polite">${okunan(y)}</p>
         ${hata === 'anahtar' ? `<div class="yb-anahtar"><p>Yer tahmini kendi ücretsiz Google Gemini anahtarınızla çalışır. Anahtarı bir kez Ayarlar’a girersiniz.</p><button type="button" class="btn big" data-nav="ayarlar">Ayarlar’a git</button></div>` : hata ? `<p class="bad" role="alert">${esc(hata)}</p>` : ''}
         ${konum && kareler.length ? `<button type="button" class="btn big" data-y="konum">${esc(konum.nereden)} var: haritada göster</button>` : ''}
@@ -238,6 +263,7 @@ function sonucHtml() {
         ${a.some(x => x.lat != null) ? '<div class="yb-harita" aria-label="Adayların haritası"></div>' : ''}
         ${a.length ? '' : '<section class="card"><h2>Yer adı verecek kadar ipucu yok</h2><p class="mute">Yanlış yer göstermektense boş bırakıldı.</p></section>'}
         ${sonuc.ozet ? `<p class="yb-ozet">${esc(sonuc.ozet)}</p>` : ''}${a.map(adayHtml).join('')}
+        ${a.length && a.every(x => x.guven === 'dusuk') && !bolge.trim() ? '<section class="card"><h2>Yöreyi yazıp yeniden deneyin</h2><p>Görüntü birçok yere benziyor. Yukarıdaki “Tahmini yöre” kutusuna il ya da ilçe yazarsanız adaylar o çevreden seçilir.</p></section>' : ''}
         ${sonuc.ipuclari.length ? `<section class="card"><h2>Görülen ipuçları</h2><ul class="yb-ipucu">${sonuc.ipuclari.map(x => `<li class="${x.guc}"><b>${esc(x.gozlem)}</b><span>${esc(x.anlam)}</span></li>`).join('')}</ul></section>` : ''}
         ${sonuc.eksik && !sonuc.kesin ? `<section class="card"><h2>Sonucu iyileştirmek için</h2><p>${esc(sonuc.eksik)}</p></section>` : ''}
         ${sonuc.kesin ? '' : '<p class="mute">Bunlar tahmindir. Gitmeden önce ufku ve uydu görüntüsünü karşılaştırın, avın serbest olduğunu kontrol edin.</p>'}
@@ -276,8 +302,8 @@ function haritaKur() {
 export async function open() {
     box = katman.open('yerbul', 'alt', 'Yer bul', `${katman.bar('Yer bul')}<div class="yb"></div>`);
     const kutu = box;
-    kutu.addEventListener('change', e => { if (e.target.type === 'file') { metin = $('textarea').value; const f = [...e.target.files]; if (f.length) dosyaEkle(f); } });
-    kutu.addEventListener('input', e => { if (e.target.matches('textarea')) { metin = e.target.value; $('.yb-okundu').textContent = okunan(H.yaziCoz(metin)); } });
+    kutu.addEventListener('change', e => { if (e.target.type === 'file') { metin = $('textarea').value; bolge = $('[name=yb-bolge]').value; const f = [...e.target.files]; if (f.length) dosyaEkle(f); } });
+    kutu.addEventListener('input', e => { if (e.target.name === 'yb-bolge') bolge = e.target.value; if (e.target.matches('textarea')) { metin = e.target.value; $('.yb-okundu').textContent = okunan(H.yaziCoz(metin)); } });
     kutu.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].filter(x => /^(image|video)\//.test(x.type)); if (f.length) { e.preventDefault(); dosyaEkle(f); } });
     kutu.addEventListener('click', async e => {
         const b = e.target.closest('[data-y]');
