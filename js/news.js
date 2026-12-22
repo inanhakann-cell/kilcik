@@ -16,6 +16,7 @@ export const NOTES = [
             'Katman kartı: haritanın ortasındaki noktanın değeri ve 3B su sütunu. Karta dokununca büyük ekran açılır.',
             'Batık ve kaya kayıtları 60’tan 2.128’e çıktı; her birinin 3B maketi, derinliği ve olası balıkları var.',
             'Balık hareketliliği, seçilen nokta, en iyi meralar, balık seçimi ve av kaydı ekranları 3B oldu.',
+            'Haritada artık yalnız bölgenizin 25 km çevresindeki, derinliği ve yolu uygun meralar var; her birinin puanı hesaplanmıştır. Anlamsız kıyı işaretleri kalktı.',
             'Su berraklığı kaç metre göründüğünü söylüyor; uydu görüntüsü yoksa nedenini yazıyor.'
         ]
     },

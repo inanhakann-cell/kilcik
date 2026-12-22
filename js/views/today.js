@@ -48,8 +48,9 @@ let busy = false;
 let queued = false;
 let progress = '';
 let choosing = false;   // bolge secme kutusu acik mi
-// Meralar en yakin kiyinin 90 km cevresinden aranir; en elverisli 20 yer icin canli hava alinir.
-const ARAMA_KM = 90, ARAMA_SAYI = 20;
+// Meralar bolgenizin (deniz uzaksa en yakin kiyinin) 25 km cevresinden aranir; en elverisli 20 yer icin canli hava alinir.
+export const ARAMA_KM = 25;
+const  ARAMA_SAYI = 20;
 // Dip turu (kiyi gozlemi, tortu haritasi, habitat servisi); yavas servis 4 sn'den fazla beklenmez, yer basina bir kez sorulur.
 const dipler = new Map();
 const dipAd = new Map();
@@ -190,21 +191,22 @@ async function compute() {
         const found = (hub.none ? [] : cached?.list || []).map(p => {
             const km = distanceKm(here.lat, here.lon, p.lat, p.lon);
             return { ...p, km, name: p.named ? p.name : `${p.kind} · ${km.toFixed(1)} km` };
-        });
+        }).filter(p => hub.far || p.km <= ARAMA_KM);
         const key = `${hub.lat},${hub.lon}`;
         if (!hub.none && !cached?.fresh && searching !== key && searchFailed !== key) {
             searching = key;
             findPlaces(hub.lat, hub.lon, ARAMA_KM, ARAMA_SAYI, here)
                 .then(() => { searching = ''; compute(); }, () => { searching = ''; searchFailed = key; paint(); });
         }
-        const saved = app.state.spots.map(s => ({ ...s, mine: true, bonus: 0, km: distanceKm(area.lat, area.lon, s.lat, s.lon) })).filter(s => s.km <= 60);
+        const saved = app.state.spots.map(s => ({ ...s, mine: true, bonus: 0, km: distanceKm(area.lat, area.lon, s.lat, s.lon) })).filter(s => (hub.far ? distanceKm(hub.lat, hub.lon, s.lat, s.lon) : s.km) <= ARAMA_KM);
         const mine = await onSameLand(area, saved);
         const list = [...mine, ...found.filter(p => !mine.some(m => distanceKm(m.lat, m.lon, p.lat, p.lon) < 0.5))].slice(0, ARAMA_SAYI);
-        // Yer listesi cok kisaysa eldeki kiyi cizgisinden en yakin noktalar eklenir (ic noktalar mera sayilmaz).
-        if (list.length < 3) {
-            const extra = (await coastPlaces(hub.lat, hub.lon, 25, 6, here))
+        // Olculere uyan hic yer yoksa ekran bos kalmasin diye en yakin kiyi noktalari gosterilir; bu acikca yazilir.
+        if (!list.length && !searching) {
+            const extra = (await coastPlaces(hub.lat, hub.lon, ARAMA_KM, 4, here))
                 .filter(p => !list.some(m => distanceKm(m.lat, m.lon, p.lat, p.lon) < 0.8))
                 .map(p => ({ ...p, km: distanceKm(here.lat, here.lon, p.lat, p.lon) }));
+            if (extra.length) notes.push(`${ARAMA_KM} km içinde ölçülere uyan mera kaydı yok; en yakın kıyı noktaları gösteriliyor.`);
             list.push(...extra.map(p => (p.name.startsWith('Kıyı noktası') ? { ...p, name: `Kıyı noktası · ${p.km.toFixed(1)} km` } : p)));
         }
         if (!list.length && !hub.far) {
@@ -273,13 +275,14 @@ async function compute() {
         items.sort((a, b) => b.rank - a.rank);
         // Yonteme gore puan: ilk yerler icin her yontemle ayni gunun plani (yalniz ruzgar ve dalga uygunlugu degisir).
         for (const it of items.slice(0, 4)) it.yontem = yontemPuanlari(id => planFor(it.pack, { ...it.ctx, technique: id }, it.date), it.fish);
-        result = { items, week: haftaSec(week), at: Date.now(), day: asked, notes, storm, shared: result?.shared };
+        result = { items, merkez: { lat: hub.lat, lon: hub.lon }, week: haftaSec(week), at: Date.now(), day: asked, notes, storm, shared: result?.shared };
         // Ortak ozet beklemeden gelir; sunucu yavassa ekran gecikmez.
         const mineResult = result;
         ortak.summary(here.lat, here.lon).then(shared => { if (shared && result === mineResult) { result.shared = shared; paint(); } });
     } finally {
         busy = false;
         progress = '';
+        window.dispatchEvent(new Event('kilcik:meralar'));
         if (queued) { queued = false; compute(); } else paint();
     }
 }
@@ -512,6 +515,9 @@ async function setArea(next) {
     paint();
     compute();
 }
+
+/** Haritadan bolge degistirme: meralar yeni yerin cevresinde aranir. */
+export const bolgeYap = (lat, lon, name) => { follow = false; return setArea({ lat, lon, name }); };
 
 export const actions = {
     bildirimac: async () => { await push.hatirlatAc(); paint(); },

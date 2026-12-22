@@ -244,3 +244,4 @@ body.harita-acik .kartli .yuzen [data-act=addpoint]{display:none}body.harita-aci
 .hr-tur{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.hr-tur span{padding:10px 12px;border-radius:16px;background:var(--card);font-weight:700;line-height:1.2}.hr-tur span:only-child{grid-column:1/-1}.hr-tur i{display:block;width:100%;height:5px;border-radius:3px;margin-bottom:8px}.hr-tur small{display:block;font-weight:500;color:var(--mute)}
 .hr .guvenlik{padding:11px 14px;border-radius:15px;background:var(--card);margin:0 0 10px}.hr .guvenlik.nogo{background:#c33a28;color:#fff;font-weight:700}.hr .guvenlik.caution{color:var(--warn)}.hr .not{margin:0 2px 8px}.hr .ikili{margin:12px 0}
 .kt.resimli img{height:82px}
+#bolge-gec{justify-self:center;min-height:46px;margin:0;box-shadow:0 8px 20px -6px #03131f}#bolge-gec[hidden]{display:none}.harita-kutu:has(.katman-panel:not([hidden])) #bolge-gec{visibility:hidden}

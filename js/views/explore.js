@@ -22,7 +22,7 @@ import { dipLine } from '../dip.js';
 import * as extras from '../extras.js';
 import { app, $, esc, chips, toast, locate, uid, persist, download, copy, mapsUrl, mapTabs, pill, grade, opened as openFolds, fold, SAFETY } from '../ui.js';
 
-const opts = { radius: 35, day: 0, mode: 'kiyi', quiet: false, sort: 'puan', islands: false };
+const opts = { radius: 25, day: 0, mode: 'kiyi', quiet: false, sort: 'puan', islands: false };
 // Biga ve cevresinin tum anakara kiyisi bu merkez ve yaricapla kapsanir.
 const BIGA_COAST = { name: 'Biga kıyıları', lat: 40.40, lon: 27.28 };
 let area = null;
@@ -245,7 +245,7 @@ function draw(root) {
         <button class="btn primary big" data-act="near" ${busy ? 'disabled' : ''}>Bulunduğum yerin kıyısını tara</button>
         ${fold('ayar', 'Başka bölge ve ayarlar', `<div class="row wrap">${chips('day', [['0', 'Bugün'], ['1', 'Yarın']], String(opts.day))}${chips('mode', [['kiyi', 'Kıyıdan'], ['tekne', 'Tekneden']], opts.mode)}</div>
         <form class="row search" data-form="explore"><input name="q" placeholder="Başka bölge ara" aria-label="Bölge ara" value="${esc(typed)}"><button class="btn">Ara</button></form><div class="chips">${places}</div>
-        <p class="mute">Arama yarıçapı</p>${chips('radius', [['5', '5 km'], ['15', '15 km'], ['25', '25 km'], ['35', '35 km'], ['45', '45 km']], String(opts.radius))}
+        <p class="mute">Arama yarıçapı</p>${chips('radius', [['5', '5 km'], ['15', '15 km'], ['25', '25 km']], String(opts.radius))}
         <label class="check"><input type="checkbox" data-field="islands" ${opts.islands ? 'checked' : ''}> Adaları ve karşı kıyıyı da tara</label>
         <button class="btn big" data-act="run" ${busy ? 'disabled' : ''}>Seçili bölgede meraları bul</button>
         <button class="btn big" data-act="biga" ${busy ? 'disabled' : ''}>Biga ve çevresi: tüm kıyı</button>`, folds, 'sub')}

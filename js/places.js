@@ -25,7 +25,22 @@ export const distanceKm = (a, b, c, d) => {
 
 const overpass = (query, ms = 40000) => Promise.any(SERVERS.map(server => getJson(`${server}?data=${encodeURIComponent(query)}`, ms)));
 
-const placeKey = (lat, lon, km) => `places:${lat.toFixed(2)},${lon.toFixed(2)},${km}`;
+/**
+ * Yer gercekten mera olabilir mi? Olculere bakar: atis mesafesindeki (200 m) derinlik d, dip farki ch, aciklik op (%), dere agzi dg (m), yola uzaklik y (m).
+ * d = -1: atis mesafesinde olcum yok. Suya uzanan yapida (iskele, mendirek) acik denize bakiyorsa kabul edilir; burun ve sahilde derinlik kanitlanmadan alinmaz.
+ * Olcu hic yoksa (Turkiye karosu disi) elenmez.
+ */
+export function meraOlur(x) {
+    if (x.d === undefined) return true;
+    if (x.y !== undefined && x.y > 600) return false;
+    if (x.k === 'fishing') return true;
+    const dere = x.dg !== undefined && x.dg <= 1500, derin = x.d >= 3 || (x.d >= 2 && ((x.ch || 0) >= 1 || dere));
+    if (x.k === 'breakwater' || x.k === 'groyne') return (x.op ?? 0) >= 25 || derin;
+    if (x.k === 'pier') return derin || x.d === 2 || (x.d === -1 && (x.op ?? 0) >= 40);
+    return derin;
+}
+
+const placeKey = (lat, lon, km) => `mera2:${lat.toFixed(2)},${lon.toFixed(2)},${km}`;
 /** Kayitli arama sonucu: { list, fresh } veya null. */
 export async function cachedPlaces(lat, lon, km = 25, home = { lat, lon }) {
     const c = await cacheGet(placeKey(lat, lon, km));
@@ -38,10 +53,10 @@ export async function findPlaces(lat, lon, km = 25, limit = 10, home = { lat, lo
     // Biga disinda once bolgenin kiyi cizgisi, yer adlari ve dip verisi indirilir.
     await loadRegion(lat, lon).catch(() => null);
     const around = `(around:${km * 1000},${lat},${lon})`;
-    const wide = km > 30 ? await wideTiles(lat, lon, km).catch(() => null) : null;
+    const wide = km >= 20 ? await wideTiles(lat, lon, km).catch(() => null) : null;
     const region = wide || regionData(lat, lon, km);
     const r = region ? {
-        elements: region.structures.filter(x => !x.x && !x.ay && KINDS[x.k] && distanceKm(lat, lon, x.a, x.o) <= km).map(x => {
+        elements: region.structures.filter(x => !x.x && !x.ay && KINDS[x.k] && meraOlur(x) && distanceKm(lat, lon, x.a, x.o) <= km).map(x => {
             const tags = x.k === 'cape' ? { natural: 'cape' } : x.k === 'fishing' ? { leisure: 'fishing' } : x.k === 'beach' ? { natural: 'beach' } : { man_made: x.k };
             return { key: x.id, lat: x.a, lon: x.o, d: x.d, op: x.op, ch: x.ch, pr: x.pr, dg: x.dg, dgn: x.dgn, tags: { ...tags, name: x.n } };
         })
@@ -60,7 +75,7 @@ export async function findPlaces(lat, lon, km = 25, limit = 10, home = { lat, lo
     // Hesap agir oldugu icin yalniz one cikan adaylara bakilir.
     const all = base.slice(0, Math.max(200, limit * 10))
         .map(p => ({ ...p, ceza: ulasimCezasi(wide ? ulasimVeri(wide, p.lat, p.lon, p.id) : ulasim(p.lat, p.lon, p.id)) }))
-        .filter(p => p.ceza < 100).sort((a, b) => score(b) - score(a));
+        .filter(p => p.ceza < 15).sort((a, b) => score(b) - score(a));
     // Arada deniz olan adalar onerilmez; kiyi cizgisi alinamazsa eleme yapilmaz.
     let reachable = all, lands = null;
     if (wide) lands = landmasses(toPoints(wide.ways));
@@ -70,8 +85,8 @@ export async function findPlaces(lat, lon, km = 25, limit = 10, home = { lat, lo
         if (ways) reachable = sameLand(landmasses(ways), home, all);
     }
     const homeLand = lands && islandAt(lands, home.lat, home.lon);
-    // Genis aramada yerler kiyiya yayilsin: birbirine 2 km'den yakin iki yer, bir turden 5'ten fazla yer alinmaz.
-    const gap = wide ? 2 : 0.8, perKind = wide ? 5 : 6;
+    // Genis aramada yerler kiyiya yayilsin: birbirine 1 km'den yakin iki yer, bir turden 9'dan fazla yer alinmaz.
+    const gap = wide ? 1 : 0.8, perKind = wide ? 9 : 6;
     const list = [];
     for (const p of reachable) {
         if (list.length >= limit) break;

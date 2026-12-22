@@ -10,11 +10,11 @@ import { validCoord } from '../core.js';
 import * as explore from './explore.js';
 import * as extras from '../extras.js';
 import * as guide from '../guide.js';
-import { islandWarning, nearLine, structuresIn, loadRegion, distanceKm, ulasimSatiri } from '../places.js';
+import { islandWarning, nearLine, loadRegion, distanceKm, ulasimSatiri } from '../places.js';
 import * as mera from '../mera.js';
 import * as hareket from '../hareket.js';
 import * as katman from '../katman.js';
-import { snapshot } from './today.js';
+import { snapshot, bolgeYap, ARAMA_KM } from './today.js';
 import { simge } from '../simge.js';
 import { cacheGet, cacheSet } from '../store.js';
 import { dipLine } from '../dip.js';
@@ -150,55 +150,37 @@ function drawMarks() {
 }
 
 // Meranin olculen dibi (kiyi gozlemi / EMODnet tortu ve habitat haritasi) ve derinligi (EMODnet Bathymetry).
-const KIND = { pier: 'İskele', breakwater: 'Mendirek', groyne: 'Mahmuz', cape: 'Burun', fishing: 'Olta yeri' };
-const count = (n = 0, word = 'mera') => { const el = $('#harita-sayi'); if (el) el.textContent = n ? `${n.toLocaleString('tr-TR')} ${word} ekranda` : 'Simgeler kapalı'; };
-let summary = null;
-/** Uzak bakista butun kiyinin kumeleri (uygulamayla gelen ozet); dokununca yaklasir. */
-async function drawClusters() {
-    summary ||= fetch('data/ozet.json').then(r => r.json()).catch(() => []);
-    const list = await summary;
-    if (!pinsOn || map.getZoom() >= 10) return;
-    const z = map.getZoom(), step = 70 * 360 / (256 * 2 ** z), b = map.getBounds().pad(0.05), box = new Map();
-    let total = 0;
-    for (const [a, o, n] of list) {
-        if (!b.contains([a, o])) continue;
-        const key = `${Math.round(a / step / 0.78)},${Math.round(o / step)}`, v = box.get(key) || { a: 0, o: 0, n: 0 };
-        v.a += a * n; v.o += o * n; v.n += n; total += n;
-        box.set(key, v);
-    }
-    pins.clearLayers();
-    for (const v of box.values()) {
-        const at = [v.a / v.n, v.o / v.n], d = v.n < 10 ? 30 : v.n < 60 ? 36 : v.n < 250 ? 42 : 48;
-        window.L.marker(at, { title: `Bu kümede ${v.n} mera`, alt: `Bu kümede ${v.n} mera`, icon: window.L.divIcon({ className: 'kume', iconSize: [d, d], html: `<b>${v.n > 999 ? `${(v.n / 1000).toFixed(1).replace('.', ',')}b` : v.n}</b>` }) })
-            .on('click', () => map.flyTo(at, Math.min(11, z + 2.5), { duration: 0.7 })).addTo(pins);
-    }
-    count(total, 'mera');
-}
-/** Yakindaki avlanma yerleri; uzaktan bakinca harita kalabaliklasmasin diye gizlenir. */
+const count = n => { const el = $('#harita-sayi'); if (el) el.textContent = n === undefined ? 'Mera işaretleri kapalı' : n ? `${ARAMA_KM} km içinde ${n} mera` : snapshot() ? `${ARAMA_KM} km içinde uygun mera yok` : 'Meralar hesaplanıyor'; };
+let cember = null;
+/** Haritada yalniz bolgenin 25 km cevresinde puani hesaplanmis meralar durur; puansiz isaret konmaz. */
 async function drawPins() {
     if (!map || !pins) return;
-    pins.clearLayers();
+    pins.clearLayers(); cember?.remove(); cember = null;
+    const s = snapshot(), L = window.L;
+    if (s?.merkez && map.getZoom() >= 8) cember = L.circle([s.merkez.lat, s.merkez.lon], { radius: ARAMA_KM * 1000, color: '#ffffff', weight: 1.5, opacity: 0.55, dashArray: '3 7', fill: false, interactive: false }).addTo(map);
+    bolgeOner(s);
     if (!pinsOn) return count();
-    if (map.getZoom() < 10) return drawClusters();
-    const c = map.getCenter().wrap();
-    await loadRegion(c.lat, c.lng).catch(() => null);
-    if (!pinsOn || map.getZoom() < 10) return;
-    const b = map.getBounds();
-    const scored = (snapshot()?.items || []).filter(x => b.contains([x.p.lat, x.p.lon]) && (!tur || puansiz(tur) || turPuani(x, tur)));
-    const extra = tur ? [] : structuresIn(b.getSouth(), b.getWest(), b.getNorth(), b.getEast())
-        .filter(x => KIND[x.k] && !scored.some(s => distanceKm(s.p.lat, s.p.lon, x.a, x.o) < 0.25))
-        .sort((x, y) => Boolean(y.n) - Boolean(x.n)).slice(0, map.getZoom() >= 13 ? 80 : 30);
-    pins.clearLayers();
-    const add = (p, item) => {
-        const look = hareket.pin(item);
-        window.L.marker([p.lat, p.lon], { title: p.name, alt: p.name, icon: window.L.divIcon({ className: `igne ${look.cls}`, iconSize: [40, 49], iconAnchor: [20, 47], html: look.html }) })
+    const scored = (s?.items || []).filter(x => !tur || puansiz(tur) || turPuani(x, tur));
+    if (map.getZoom() < 8.5 && s?.merkez && scored.length) {
+        // Uzaktan igneler ust uste binmesin: bolge tek isaret
+        L.marker([s.merkez.lat, s.merkez.lon], { title: 'Bölgenizdeki meralar', alt: 'Bölgenizdeki meralar', icon: L.divIcon({ className: 'kume', iconSize: [42, 42], html: `<b>${scored.length}</b>` }) }).on('click', () => map.flyTo([s.merkez.lat, s.merkez.lon], 10.5, { duration: 0.8 })).addTo(pins);
+        return count(scored.length);
+    }
+    for (const x of scored) {
+        const t = tur && turPuani(x, tur), look = hareket.pin(t ? { ...x, fish: [{ ...t.f, score: t.val }], plan: { ...x.plan, score: t.val } } : x), p = x.p;
+        L.marker([p.lat, p.lon], { title: p.name, alt: p.name, zIndexOffset: Math.round((x.plan.score || 0) * 4), icon: L.divIcon({ className: `igne ${look.cls}`, iconSize: [40, 49], iconAnchor: [20, 47], html: look.html }) })
             .on('click', () => hareket.open({ ...p, pin: true, known: true }, () => select(p.lat, p.lon, p.name))).addTo(pins);
-    };
-    extra.forEach(x => add({ lat: x.a, lon: x.o, name: x.n || KIND[x.k] || 'Kıyı yeri', kind: KIND[x.k] || 'Kıyı yeri', water: 'tuzlu' }));
-    scored.forEach(x => { const t = tur && turPuani(x, tur); add(x.p, t ? { ...x, fish: [{ ...t.f, score: t.val }], plan: { ...x.plan, score: t.val } } : x); });
+    }
     yuz.etiketler();
-    count(extra.length + scored.length, 'mera');
+    count(scored.length);
 }
+/** Harita bolgenin disina kaydirilinca oraya gecmek tek dokunus. */
+function bolgeOner(s) {
+    const b = $('#bolge-gec'); if (!b) return;
+    const c = map.getCenter(), uzak = s?.merkez && map.getZoom() >= 10 && distanceKm(c.lat, c.lng, s.merkez.lat, s.merkez.lon) > ARAMA_KM;
+    b.hidden = !uzak;
+}
+
 function scoreChip() {
     const s = snapshot();
     const x = s?.items[0];
@@ -226,7 +208,7 @@ function arrive(at, zoom) {
 let area = null;   // Bugun ekranindan gelen bolge
 
 function topList(spots) {
-    if (!spots) return '<p class="mute">Haritayı bir kıyıya getirip tarayın ya da bir noktaya dokunun. Balıklı iğneye dokunun: o meranın saat saat balık hareketliliği açılır. Yeşil yüksek, sarı orta, turuncu düşük, kırmızı gitme; lacivert henüz hesaplanmadı. İğnenin altındaki sayı av puanıdır. Sarı nokta: noktalarım, pembe: avlarım.</p>';
+    if (!spots) return '<p class="mute">Haritayı bir kıyıya getirip tarayın ya da bir noktaya dokunun. Balıklı iğneye dokunun: o meranın saat saat balık hareketliliği açılır. Yeşil yüksek, sarı orta, turuncu düşük, kırmızı gitme; İğnenin altındaki sayı av puanıdır. Sarı nokta: noktalarım, pembe: avlarım.</p>';
     return `<h3>Son taramada en iyiler</h3>${spots.slice(0, 3).map((s, i) => `<button type="button" class="card window" data-act="top" data-v="${i}"><b>${i + 1}. ${esc(s.place || `${s.lat}, ${s.lon}`)}</b>${pill(s.total)}<small>${s.f.depth.toFixed(0)} m${s.bottom ? ` · ${esc(s.bottom.name)}` : ''}${s.fish[0] ? ` · ${esc(s.fish[0].name)}` : ''}</small></button>`).join('')}<button type="button" class="btn big" data-nav="kesif">Tüm liste</button>`;
 }
 
@@ -237,7 +219,7 @@ export async function render(root, params = {}) {
         <div class="h-ust">${mapTabs('harita')}
             <form class="row search" data-form="search" hidden><input name="q" placeholder="Yer ara (ör. Karabiga)" aria-label="Yer ara"><button class="btn primary">Ara</button></form>
             <div id="results" class="chips"></div>
-            ${params.pick ? '<p class="banner warn">Plan için haritada bir noktaya dokunun.</p>' : ''}${scoreChip()}<p class="h-sayi"><span id="harita-sayi">Meralar yükleniyor</span></p></div>
+            ${params.pick ? '<p class="banner warn">Plan için haritada bir noktaya dokunun.</p>' : ''}${scoreChip()}<p class="h-sayi"><span id="harita-sayi">Meralar hesaplanıyor</span></p><button type="button" class="btn primary" id="bolge-gec" data-act="bolge" hidden>Meraları burada ara</button></div>
         <div class="h-sol" role="toolbar" aria-label="Harita araçları"><button type="button" class="cam${tur ? ' secili' : ''}" data-act="balik" aria-expanded="${balikPanel}">${simge('balik', 22)}<span>${tur ? esc(tur.split(' / ')[0]) : 'Balıklar'}</span></button><button type="button" class="cam" data-act="layers" aria-expanded="${panel}">${simge('katman', 22)}<span>Katmanlar</span></button><button type="button" class="cam" data-act="taban">${simge('tas', 22)}<span>3B taban</span></button><button type="button" class="cam" data-act="explore">${simge('hedef', 22)}<span>Burayı tara</span></button></div>
         <div class="yuzen">
             <button type="button" class="yuvarlak" data-act="find" aria-label="Haritada yer ara">${simge('ara')}</button>
@@ -247,7 +229,7 @@ export async function render(root, params = {}) {
             <div class="kt-kay"><div class="secici"><div class="chips"><button type="button" class="chip ${base === 'uydu' ? 'on' : ''}" data-act="base" data-v="uydu" aria-pressed="${base === 'uydu'}">Uydu</button><button type="button" class="chip ${base === 'harita' ? 'on' : ''}" data-act="base" data-v="harita" aria-pressed="${base === 'harita'}">Çizim harita</button></div></div>
             <h3>Denizin üstünde göster</h3><div class="kt-izgara">${resimli('dip', dipOn, 'Dip türü', 'kaya, kum, çamur', 'dip')}${Object.entries(EK).map(([k, [ad, aciklama]]) => resimli(`ek-${k}`, Boolean(ekAcik[k]), ad, aciklama, k)).join('')}</div>
             <label class="kt-koyu" hidden><span>Renk yoğunluğu</span><input type="range" min="25" max="100" step="1" value="${koyuluk}" data-koyuluk></label>
-            <h3>Hava ve işaretler</h3><div class="kt-izgara">${yazili('pins', pinsOn, 'Meralar', 'puanlı iğneler', 'mera')}${yazili('marks', seaOn, 'Deniz işaretleri', 'fener, şamandıra', 'iskele')}${yazili('wind', windOn, 'Rüzgar', 'canlı akış', 'hava')}${yazili('radar', Boolean(radar), 'Yağış radarı', 'son bulutlar', 'uyari')}</div>
+            <h3>Hava ve işaretler</h3><div class="kt-izgara">${yazili('pins', pinsOn, 'Meralar', '25 km içindekiler', 'mera')}${yazili('marks', seaOn, 'Deniz işaretleri', 'fener, şamandıra', 'iskele')}${yazili('wind', windOn, 'Rüzgar', 'canlı akış', 'hava')}${yazili('radar', Boolean(radar), 'Yağış radarı', 'son bulutlar', 'uyari')}</div>
             <button type="button" class="btn" data-act="all">Bütün kıyıları göster</button></div></div><i class="nisan" aria-hidden="true"></i><div id="veri-kart"></div>
         <div class="katman-panel balik-panel" ${balikPanel ? '' : 'hidden'}></div></div>`;
     ensureMap();
@@ -310,6 +292,11 @@ document.addEventListener('input', e => { if (!e.target.matches?.('[data-koyuluk
 const press = (root, name, on) => root.querySelector(`[data-act=${name}]`)?.setAttribute('aria-pressed', on);
 export const actions = {
     // Ekrandaki alan taranir: yaricap 3-45 km ile sinirli.
+    bolge: async (v, root) => {
+        const c = map.getCenter().wrap(), b = root.querySelector('#bolge-gec');
+        b.hidden = true; moved = true;
+        const soz = bolgeYap(Number(c.lat.toFixed(4)), Number(c.lng.toFixed(4)), 'Haritada seçilen bölge'); drawPins(); toast(`Bölge değişti; ${ARAMA_KM} km çevredeki meralar aranıyor.`); await soz;
+    },
     explore: () => {
         const c = map.getCenter().wrap();
         map.setView(map.getCenter(), map.getZoom(), { animate: false });
@@ -398,6 +385,13 @@ export const actions = {
     wind: (v, root) => { windOn = !windOn; press(root, 'wind', windOn); yuz.ac('ruzgar', windOn); kartYenile(windOn ? 'ruzgar' : ''); },
     goto: (v, root) => { const [lat, lon] = v.split(',').map(Number); moved = true; root.querySelector('.h-ust form').hidden = true; $('#results').innerHTML = ''; map.setView([lat, lon], 13, { animate: false }); select(lat, lon); }
 };
+
+// Yeni hesap bitince acik haritadaki igneler, puan ve cember tazelenir
+window.addEventListener('kilcik:meralar', () => {
+    if (!host?.isConnected || document.querySelector('#view-harita')?.hidden) return;
+    drawPins(); const yeni = scoreChip(), eski = document.querySelector('.h-ust .harita-puan');
+    if (eski) eski.outerHTML = yeni; else if (yeni) document.querySelector('.h-sayi')?.insertAdjacentHTML('beforebegin', yeni);
+});
 
 export async function submit(form) {
     const q = form.q.value.trim();
