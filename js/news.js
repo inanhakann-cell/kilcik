@@ -14,7 +14,7 @@ export const NOTES = [
         items: [
             'Av provası: gideceğin avı evden çıkıştan dönüşe kadar saat saat 3B izle. Işık, rüzgar, dalga ve balıklar o saatin tahminiyle çizilir; Kılçık anlatır, istersen sesli okur.',
             'Çantan: o avın karanlığına, yağmuruna ve balığına göre hazırlanan liste. Hazır olanı işaretle.',
-            'Kılçık artık 3B ve teknesinde. Alt çubuktaki halkası denizi söyler: yeşil sakin, sarı dikkat, kırmızı gitme.',
+            'Kılçık artık 3B bir Karadeniz balıkçısı: kasketi, pos bıyığı ve tulumuyla teknesinde. Alt çubuktaki halkası denizi söyler: yeşil sakin, sarı dikkat, kırmızı gitme.',
             'Alınır mı: balığı 3B ölçü tahtasında ölç, yasal sınırı hemen gör. İnternetsiz çalışır.',
             'Menü tek ekranda ve resimli; iki ayrı menüdeki aynı satırlar kalktı.',
             'Kılçık’a sor sadeleşti: sorunun yanıtı balonda, önceki sorular altta.'

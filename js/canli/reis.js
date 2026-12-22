@@ -10,45 +10,53 @@ import { anlik } from './sahne.js';
 
 const S = (r, w = 24, h = 18) => new T.SphereGeometry(r, w, h);
 const yum = (ek = {}) => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0, ...ek });
-const TEN = '#e3a57c', TEN2 = '#d48f69', SAKAL = '#6a4029', SAKAL2 = '#7f5135', MONT = '#f2b01e', MONT2 = '#d8940f', BERE = '#c7402f', BERE2 = '#f3ead6', LACI = '#1c3550';
+const TEN = '#dc9a70', TEN2 = '#c98058', KIR = '#a9795c', BIYIK = '#4a3a30', BIYIK2 = '#574639', SAC = '#574a41', MONT = '#f2b01e', MONT2 = '#d8940f', TULUM = '#e8792b', TULUM2 = '#c05c17', KASKET = '#2b3438', KASKET2 = '#39454a', LACI = '#1f3a56', LACI2 = '#2c4e70';
 
-/** ek: { yagmur, gece } kapuson ve kafa lambasi. */
+/** Karadenizli balikci. ek: { yagmur, gece }: yagmurda sari musamba ve kapuson, gece kafa lambasi. */
 export function reis(ek = {}) {
-    const g = new T.Group(), bas = new T.Group(), govde = new T.Group(), m = yum();
-    // Govde: sari yagmurluk, lacivert kazak
-    govde.add(new T.Mesh(birlestir([
-        [new T.CylinderGeometry(0.5, 0.66, 0.95, 28), MONT, M(0, -0.62, 0, 0, 0, 0, 1, 1, 0.72)], [S(0.52), MONT, M(0, -0.17, 0, 0, 0, 0, 1.05, 0.5, 0.74)],
-        [new T.CylinderGeometry(0.23, 0.29, 0.3, 20), LACI, M(0, 0.02, 0.02)], [new T.TorusGeometry(0.25, 0.055, 10, 26), LACI, M(0, 0.1, 0.02, Math.PI / 2)],
-        [new T.BoxGeometry(0.035, 0.9, 0.03), MONT2, M(0, -0.62, 0.45, -0.07)], ...[-0.3, -0.55, -0.8].map(y => [S(0.036, 10, 8), '#f7f0da', M(0.075, y, 0.43 + (-y - 0.3) * 0.1)]),
-        [new T.TorusGeometry(0.36, 0.075, 10, 26, Math.PI * 1.5), MONT2, M(0, 0.0, -0.02, Math.PI / 2 - 0.25, 0, Math.PI * 0.75 + Math.PI / 2, 1, 0.9, 1)]
-    ]), m));
-    // Bas
-    const p = [[S(0.4, 32, 26), TEN, M(0, 0.52, 0, 0, 0, 0, 0.94, 1.06, 0.93)]];
-    for (const s of [-1, 1]) p.push([S(0.085, 14, 10), TEN2, M(s * 0.385, 0.5, -0.01, 0, 0, 0, 0.6, 1, 0.8)], [S(0.12, 16, 12), '#e08f70', M(s * 0.2, 0.42, 0.27, 0, 0, 0, 1, 0.7, 0.5)]);
-    p.push([S(0.082, 18, 14), TEN2, M(0, 0.47, 0.41, 0, 0, 0, 0.95, 1, 1)], [S(0.05, 14, 10), TEN2, M(0, 0.55, 0.38, 0, 0, 0, 0.8, 1.7, 0.8)]);
-    // Sakal: alt yuzu saran kume kume yumaklar
-    let n = 0; const yumak = (x, y, z, r) => { p.push([S(r, 12, 9), n++ % 3 ? SAKAL : SAKAL2, M(x, y, z)]); };
-    for (let i = 0; i <= 12; i++) { const a = -1.72 + 3.44 * i / 12, k = Math.cos(a); yumak(Math.sin(a) * 0.36, 0.33 - k * 0.12, Math.cos(a) * 0.32 + 0.01, 0.105); yumak(Math.sin(a) * 0.29, 0.22 - k * 0.1, Math.cos(a) * 0.29 + 0.02, 0.115); }
-    for (let i = 0; i <= 6; i++) { const a = -0.9 + 1.8 * i / 6; yumak(Math.sin(a) * 0.19, 0.06 - Math.cos(a) * 0.05, Math.cos(a) * 0.2 + 0.06, 0.1); }
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) p.push([S(0.062 - i * 0.008, 12, 9), SAKAL2, M(s * (0.045 + i * 0.055), 0.372 + i * i * 0.005, 0.405 - i * 0.02, 0, 0, 0, 1.15, 0.8, 0.8)]);
-    // Bere ya da kapuson
-    if (ek.yagmur) { p.push([new T.SphereGeometry(0.52, 30, 20, 0, 6.2832, 0, 1.75), MONT, M(0, 0.57, -0.1, -0.62)], [new T.TorusGeometry(0.44, 0.06, 12, 36), MONT2, M(0, 0.55, 0.03, -0.2, 0, 0, 0.98, 1.1, 1)]); }
+    const g = new T.Group(), bas = new T.Group(), govde = new T.Group(), m = yum(), ust = ek.yagmur ? MONT : LACI, ust2 = ek.yagmur ? MONT2 : LACI2;
+    const gv = [[new T.CylinderGeometry(0.5, 0.66, 0.95, 28), ust, M(0, -0.62, 0, 0, 0, 0, 1, 1, 0.72)], [S(0.52), ust, M(0, -0.17, 0, 0, 0, 0, 1.05, 0.5, 0.74)],
+        [new T.CylinderGeometry(0.23, 0.29, 0.3, 20), LACI, M(0, 0.02, 0.02)], [new T.TorusGeometry(0.25, 0.06, 10, 26), LACI2, M(0, 0.1, 0.02, Math.PI / 2)], [new T.TorusGeometry(0.265, 0.05, 10, 26), LACI, M(0, 0.035, 0.02, Math.PI / 2)]];
+    if (ek.yagmur) gv.push([new T.BoxGeometry(0.035, 0.9, 0.03), MONT2, M(0, -0.62, 0.45, -0.07)], ...[-0.3, -0.55, -0.8].map(y => [S(0.036, 10, 8), '#f7f0da', M(0.075, y, 0.43 + (-y - 0.3) * 0.1)]), [new T.TorusGeometry(0.36, 0.075, 10, 26, Math.PI * 1.5), MONT2, M(0, 0.0, -0.02, Math.PI / 2 - 0.25, 0, Math.PI * 0.75 + Math.PI / 2, 1, 0.9, 1)]);
     else {
-        p.push([new T.SphereGeometry(0.425, 30, 18, 0, 6.2832, 0, 1.42), BERE, M(0, 0.71, -0.03, -0.12, 0, 0, 1, 1.06, 1)], [new T.TorusGeometry(0.385, 0.075, 12, 34), BERE2, M(0, 0.765, -0.01, Math.PI / 2 - 0.12)]);
-        for (let i = 0; i < 30; i++) { const a = i / 30 * 6.2832; p.push([new T.CylinderGeometry(0.02, 0.02, 0.1, 6), '#e6dabf', M(Math.cos(a) * 0.447, 0.765 - Math.sin(a) * 0.052, Math.sin(a) * 0.45 - 0.01)]); }
-        for (let i = 0; i < 16; i++) { const a = i * 2.4, q = 0.09 * Math.sqrt((i + 0.5) / 16); p.push([S(0.055, 8, 6), i % 2 ? BERE2 : '#e4d8bd', M(Math.cos(a) * q, 1.17 + Math.cos(q * 14) * 0.03, Math.sin(a) * q - 0.08)]); }
+        // Yun kazagin orgu damarlari ve ustunde askili balikci tulumu
+        for (let i = -4; i <= 4; i++) if (Math.abs(i) > 2) gv.push([new T.CylinderGeometry(0.02, 0.02, 0.36, 8), LACI2, M(i * 0.095, -0.24, 0.375 - Math.abs(i) * 0.03, -0.3)]);
+        gv.push([new T.CylinderGeometry(0.565, 0.69, 0.66, 30), TULUM, M(0, -0.8, 0, 0, 0, 0, 1, 1, 0.745)], [new T.CylinderGeometry(0.53, 0.575, 0.34, 24, 1, true, -0.62, 1.24), TULUM, M(0, -0.36, 0.012, 0, 0, 0, 1, 1, 0.8)], [new T.TorusGeometry(0.53, 0.022, 8, 24, 1.24), TULUM2, M(0, -0.19, 0.012, Math.PI / 2, 0, Math.PI / 2 - 0.62, 1, 0.8, 1)], [new T.BoxGeometry(0.3, 0.17, 0.03), TULUM2, M(0, -0.46, 0.452, -0.06)]);
+        for (const s of [-1, 1]) gv.push([new T.TorusGeometry(0.36, 0.045, 8, 24, 2.5), TULUM, M(s * 0.255, -0.235, 0.03, 0, Math.PI / 2, 0, 1, 0.86, 1)], [new T.BoxGeometry(0.09, 0.3, 0.03), TULUM, M(s * 0.255, -0.09, 0.345, -0.52)], [S(0.045, 14, 10), '#e9e2cf', M(s * 0.255, -0.225, 0.43, 0, 0, 0, 1, 1, 0.5)]);
     }
-    if (ek.gece) p.push([new T.TorusGeometry(ek.yagmur ? 0.5 : 0.455, 0.022, 8, 36), '#1d2529', M(0, 0.8, -0.02, Math.PI / 2 - 0.12)], [new T.CylinderGeometry(0.075, 0.085, 0.09, 18), '#2a3439', M(0, 0.86, ek.yagmur ? 0.52 : 0.45, Math.PI / 2 - 0.2)]);
+    govde.add(new T.Mesh(birlestir(gv), m));
+    const p = [[S(0.4, 32, 26), TEN, M(0, 0.52, 0, 0, 0, 0, 0.93, 1.07, 0.93)], [S(0.33, 28, 20), TEN, M(0, 0.29, 0.045, 0, 0, 0, 0.98, 0.78, 0.94)],
+        // Kirli sakal: cene ve yanaklarin altini saran ince golge
+        [new T.SphereGeometry(0.337, 32, 18, 0, 6.2832, 1.12, 2.03), KIR, M(0, 0.291, 0.047, 0.2, 0, 0, 0.99, 0.79, 0.95)]];
+    for (const s of [-1, 1]) {
+        p.push([S(0.095, 14, 10), TEN2, M(s * 0.385, 0.5, -0.02, 0, 0, 0, 0.55, 1.1, 0.8)], [S(0.12, 18, 14), '#dd8b66', M(s * 0.215, 0.43, 0.245, 0, 0, 0, 1, 0.75, 0.5)]);
+        // Kir dusmus sakaklar
+        for (let i = 0; i < 6; i++) p.push([S(0.062 - i * 0.004, 10, 8), i % 2 ? SAC : '#756960', M(s * (0.365 - i * 0.003), 0.7 - i * 0.058, 0.06 + i * 0.012, 0, 0, 0, 0.55, 1, 1)]);
+        // Goz kenari cizgileri
+        for (let i = 0; i < 2; i++) p.push([new T.CylinderGeometry(0.005, 0.005, 0.055, 6), '#b06c4a', M(s * 0.272, 0.585 - i * 0.034, 0.268, 0, s * 0.8, s * (1.25 + i * 0.4))]);
+        // Pos biyik: burnun altindan yana ve asagi acilan kalin tutamlar
+        for (let i = 0; i < 8; i++) { const k = i / 7; p.push([S(0.078 - k * 0.036, 14, 10), i % 3 === 1 ? BIYIK2 : BIYIK, M(s * (0.03 + k * 0.235), 0.372 - k * k * 0.085, 0.4 - k * k * 0.105, 0, 0, -s * (0.25 + k * 0.5), 1.35, 0.86, 0.8)]); }
+    }
+    // Burun: hafif kemerli
+    p.push([S(0.078, 18, 14), TEN2, M(0, 0.462, 0.425, 0, 0, 0, 0.95, 0.9, 1)], [S(0.052, 16, 12), TEN2, M(0, 0.535, 0.408, -0.2, 0, 0, 0.8, 1.6, 0.95)], ...[-1, 1].map(s => [S(0.042, 12, 9), TEN2, M(s * 0.058, 0.447, 0.395)]));
+    if (ek.yagmur) { p.push([new T.SphereGeometry(0.52, 30, 20, 0, 6.2832, 0, 1.75), MONT, M(0, 0.57, -0.1, -0.62)], [new T.TorusGeometry(0.44, 0.06, 12, 36), MONT2, M(0, 0.55, 0.03, -0.2, 0, 0, 0.98, 1.1, 1)]); for (let i = -4; i <= 4; i++) p.push([S(0.075, 10, 8), SAC, M(i * 0.062, 0.85 - i * i * 0.006, 0.23 - i * i * 0.006)]); }
+    else {
+        // Yun kasket: dolgun tepe, kasnak ve one inen siperlik
+        p.push([new T.CylinderGeometry(0.405, 0.4, 0.13, 36), KASKET2, M(0, 0.82, -0.01, -0.08, 0, 0, 0.95, 1, 0.97)], [S(0.47, 36, 20), KASKET, M(0, 0.92, 0.0, 0.1, 0, 0, 1.0, 0.33, 1.04)], [S(0.032, 12, 8), KASKET2, M(0, 1.072, -0.02)],
+            [new T.CylinderGeometry(0.36, 0.37, 0.035, 36, 1, false, -1.12, 2.24), KASKET, M(0, 0.81, 0.16, 0.2, 0, 0, 1, 1, 1)], [new T.TorusGeometry(0.365, 0.02, 8, 30, 2.24), '#1d2427', M(0, 0.81, 0.16, Math.PI / 2 + 0.2, 0, Math.PI / 2 - 1.12, 1, 1, 1)]);
+        for (let i = 0; i < 4; i++) p.push([new T.TorusGeometry(0.47, 0.009, 5, 40), '#1f272a', M(0, 0.92, 0, 0.1, i * Math.PI / 4 + 0.39, 0, 1, 0.33, 1.02)]);
+    }
+    if (ek.gece) p.push([new T.TorusGeometry(ek.yagmur ? 0.5 : 0.41, 0.022, 8, 36), '#11181b', M(0, 0.83, -0.02, Math.PI / 2 - 0.05)], [new T.CylinderGeometry(0.07, 0.08, 0.09, 18), '#e9e2cf', M(0, 0.86, ek.yagmur ? 0.52 : 0.5, Math.PI / 2 - 0.2)]);
     bas.add(new T.Mesh(birlestir(p), m));
-    if (ek.gece) { const l = new T.Mesh(new T.CircleGeometry(0.066, 20), new T.MeshBasicMaterial({ color: '#fff6cf' })); l.position.set(0, 0.87, ek.yagmur ? 0.568 : 0.498); l.rotation.x = -0.2; const h = new T.Mesh(new T.CircleGeometry(0.24, 26), new T.MeshBasicMaterial({ color: '#ffe9a0', transparent: true, opacity: 0.14, blending: T.AdditiveBlending, depthWrite: false })); h.position.set(0, 0.87, ek.yagmur ? 0.58 : 0.51); bas.add(l, h); }
+    if (ek.gece) { const z = ek.yagmur ? 0.568 : 0.548, l = new T.Mesh(new T.CircleGeometry(0.06, 20), new T.MeshBasicMaterial({ color: '#fff6cf' })); l.position.set(0, 0.87, z); l.rotation.x = -0.2; const h = new T.Mesh(new T.CircleGeometry(0.2, 26), new T.MeshBasicMaterial({ color: '#ffe9a0', transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false })); h.position.set(0, 0.87, z + 0.012); bas.add(l, h); }
     // Gozler, kapaklar, kaslar, agiz ayri: canlandirilir
     const goz = [-1, 1].map(s => {
         const q = new T.Group(); q.position.set(s * 0.148, 0.575, 0.305);
         q.add(new T.Mesh(S(0.082), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25 })));
-        const b = new T.Group(), ir = new T.Mesh(S(0.047, 18, 12), new T.MeshStandardMaterial({ color: '#3d7a8c', roughness: 0.2 })), gb = new T.Mesh(S(0.028, 14, 10), new T.MeshBasicMaterial({ color: '#0c1418' })), pr = new T.Mesh(S(0.011, 8, 6), new T.MeshBasicMaterial({ color: '#ffffff' }));
+        const b = new T.Group(), ir = new T.Mesh(S(0.047, 18, 12), new T.MeshStandardMaterial({ color: '#3f8f86', roughness: 0.2 })), gb = new T.Mesh(S(0.028, 14, 10), new T.MeshBasicMaterial({ color: '#0c1418' })), pr = new T.Mesh(S(0.011, 8, 6), new T.MeshBasicMaterial({ color: '#ffffff' }));
         ir.position.z = 0.062; ir.scale.z = 0.5; gb.position.z = 0.077; gb.scale.z = 0.5; pr.position.set(0.017, 0.021, 0.09); b.add(ir, gb, pr); q.add(b);
         const kp = new T.Mesh(new T.SphereGeometry(0.0875, 20, 12, 0, 6.2832, 0, 1.5), new T.MeshStandardMaterial({ color: TEN2, roughness: 0.8, side: T.DoubleSide })); q.add(kp);
-        const ks = new T.Mesh(birlestir([0, 1, 2, 3].map(i => [S(0.034, 10, 8), SAKAL, M((i - 1.5) * 0.045, -Math.abs(i - 1.5) * 0.008, 0, 0, 0, 0, 1.2, 0.75, 0.8)])), m); ks.position.set(s * 0.15, 0.7, 0.385); bas.add(q, ks);
+        const ks = new T.Mesh(birlestir([0, 1, 2, 3].map(i => [S(0.034, 10, 8), BIYIK, M((i - 1.5) * 0.045, -Math.abs(i - 1.5) * 0.008, 0, 0, 0, 0, 1.3, 0.95, 0.8)])), m); ks.position.set(s * 0.15, 0.7, 0.385); bas.add(q, ks);
         return { b, kp, ks, s };
     });
     const agiz = new T.Mesh(S(0.075, 18, 12), new T.MeshStandardMaterial({ color: '#5c1f1a', roughness: 0.9 })), dil = new T.Mesh(S(0.05, 14, 10), new T.MeshStandardMaterial({ color: '#d9685c', roughness: 0.7 })); agiz.position.set(0, 0.29, 0.375); dil.position.set(0, 0.268, 0.4); bas.add(agiz, dil);
@@ -56,8 +64,8 @@ export function reis(ek = {}) {
     // Kollar: omuzdan ve dirsekten doner
     const kol = [-1, 1].map(s => {
         const o = new T.Group(), d = new T.Group(); o.position.set(s * 0.5, -0.2, 0);
-        o.add(new T.Mesh(birlestir([[S(0.17), MONT, M()], [new T.CylinderGeometry(0.155, 0.14, 0.44, 16), MONT, M(0, -0.24, 0)], [S(0.145), MONT, M(0, -0.46, 0)]]), m)); d.position.y = -0.46;
-        const e = [[new T.CylinderGeometry(0.14, 0.125, 0.36, 16), MONT, M(0, -0.18, 0)], [new T.TorusGeometry(0.115, 0.035, 8, 20), MONT2, M(0, -0.36, 0, Math.PI / 2)], [S(0.115, 16, 12), TEN, M(0, -0.47, 0, 0, 0, 0, 0.95, 1, 0.65)], [S(0.045, 10, 8), TEN, M(-s * 0.1, -0.44, 0.03, 0, 0, 0, 0.9, 1.4, 0.9)]];
+        o.add(new T.Mesh(birlestir([[S(0.17), ust, M()], [new T.CylinderGeometry(0.155, 0.14, 0.44, 16), ust, M(0, -0.24, 0)], [S(0.145), ust, M(0, -0.46, 0)]]), m)); d.position.y = -0.46;
+        const e = [[new T.CylinderGeometry(0.14, 0.125, 0.36, 16), ust, M(0, -0.18, 0)], [new T.TorusGeometry(0.115, 0.035, 8, 20), ust2, M(0, -0.36, 0, Math.PI / 2)], [S(0.115, 16, 12), TEN, M(0, -0.47, 0, 0, 0, 0, 0.95, 1, 0.65)], [S(0.045, 10, 8), TEN, M(-s * 0.1, -0.44, 0.03, 0, 0, 0, 0.9, 1.4, 0.9)]];
         for (let i = 0; i < 4; i++) e.push([S(0.036, 10, 8), TEN, M((i - 1.5) * 0.05, -0.585 + Math.abs(i - 1.4) * 0.014, 0, 0, 0, 0, 0.9, 1.7, 0.9)]);
         d.add(new T.Mesh(birlestir(e), m)); o.add(d); g.add(o); return { o, d, s };
     });
@@ -71,7 +79,7 @@ export function reis(ek = {}) {
             git('el', el === 'selam' ? 1 : el === 'goster' ? 2 : el === 'dur!' ? 3 : 0, Math.min(1, a * 0.7));
             const ka = poz?.goz ? 1 : (t % 3.7 < 0.13 || t % 9.1 < 0.12) && !poz ? 1 : 0; git('kirp', ka, poz ? 1 : Math.min(1, dt * 34)); git('bakX', konusur ? Math.sin(t * 0.9) * 0.12 : Math.sin(t * 0.37) * 0.3, a * 0.5);
             bas.rotation.set(Math.sin(t * 0.8) * 0.03 + (konusur ? Math.sin(t * 4.3) * 0.035 : 0) + h.kas * 0.05, poz ? poz.yon ?? 0 : h.bakX * 0.55, Math.sin(t * 0.6) * 0.03 + (poz?.egim ?? 0)); govde.scale.set(1, 1 + Math.sin(t * 1.5) * 0.008, 1);
-            for (const q of goz) { q.b.rotation.set(0, poz ? 0 : h.bakX * 0.6, 0); q.kp.rotation.x = -1.0 + 1.9 * h.kirp + h.kas * 0.22; q.ks.rotation.z = q.s * (-0.1 + h.kas * 0.42) * -1; q.ks.position.y = 0.7 + (konusur ? 0.012 * Math.sin(t * 3) : 0) - h.kas * 0.012; }
+            for (const q of goz) { q.b.rotation.set(0, poz ? 0 : h.bakX * 0.6, 0); q.kp.rotation.x = -0.72 + 1.62 * h.kirp + h.kas * 0.22; q.ks.rotation.z = q.s * (-0.16 + h.kas * 0.46); q.b.visible = h.kirp < 0.55; q.ks.position.y = 0.7 + (konusur ? 0.012 * Math.sin(t * 3) : 0) - h.kas * 0.012; }
             const gul = 1 - h.kas; agiz.scale.set(1.25 + gul * 0.45 - h.konus * 0.35, 0.3 + gul * 0.22 + h.konus * 0.6, 0.55); dil.scale.set(1.1, 0.35 + h.konus * 0.4, 0.5); dil.position.y = 0.268 - h.konus * 0.012;
             const s1 = kol[0], s2 = kol[1], w = h.el; // 0 dizde, 1 selam, 2 goster, 3 dur
             const uc = (d, x) => Math.max(0, 1 - Math.abs(w - d)) * x;
