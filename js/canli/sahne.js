@@ -52,7 +52,7 @@ export function canliMera(cv, o) {
         ust.add(kayalar(l, 9, ['#a08f78', '#8b7c69', '#b3a28a', '#77705f', '#94866f'])); zemin = 0.6;
     }
     const hv = havaKat(ust, U), tulum = ruzgarTulumu(tip === 'kumsal' ? 1.9 : 1.75);
-    { const y = { iskele: [0.12, 0.64, -2.75], mendirek: [-1.75, 0.55, -3.9], kumsal: [1.55, 0.15, -1.2], burun: [-2.35, 0.75, -3.4] }[tip]; if (y) { tulum.position.set(...y); ust.add(tulum); } }
+    { const y = { iskele: [2.3, -0.1, -9], mendirek: [-1.75, 0.55, -3.9], kumsal: [1.55, 0.15, -1.2], burun: [-2.35, 0.75, -3.4] }[tip]; if (y) { tulum.position.set(...y); if (tip === 'iskele') { tulum.scale.setScalar(1.4); const ds = kayalar([[2.3, -0.1, -9, 0.55, 0.5], [2.75, -0.2, -9.2, 0.45, 0.5], [1.9, -0.2, -8.9, 0.4, 0.5]], 3); ust.add(ds); } ust.add(tulum); } }
     // Ayak, kova ve fener gercek zemine oturur: yukaridan asagi isin atilir, suya gelen esya kondurulmaz.
     if (tip !== 'tekne') {
         ust.updateMatrixWorld(true); const isin = new T.Raycaster(), asagi = new T.Vector3(0, -1, 0), kat = (x, z) => { isin.set(new T.Vector3(x, 4, z), asagi); return isin.intersectObjects(ust.children.filter(c => c !== hv.g), true)[0]?.point.y ?? -9; };
