@@ -17,7 +17,7 @@ export const NOTES = [
             'Fotoğraf, ekran görüntüsü ve telefondaki video da olur. İçinde konum bilgisi varsa doğrudan haritada açılır.',
             'Tepe yoksa işaretlerden ara: açık deniz mi, türbin, kale, mendirek var mı, güneş nereden batıyor? Türkiye kıyısının tamamında bir arada oldukları yerler aranır.',
             'Gece videosunda çakan feneri bulur: rengi ve ritmi 600’den çok fenerin kaydıyla karşılaştırılır. YouTube’da sen her çakışta düğmeye dokunursun.',
-            'Başlıktaki yer karelerle uyuşmuyorsa uyarır. “Ufku karşılaştır” ve “Fotoğraflarla karşılaştır” ile son kararı gözünle ver. İstersen kendi Gemini anahtarınla yapay zekâ da bakar.'
+            'Başlıktaki yer karelerle uyuşmuyorsa uyarır. “Ufku karşılaştır” ve “Fotoğraflarla karşılaştır” ile son kararı gözünle ver. İstersen kendi Gemini anahtarınla yapay zekâ da bakar. Hepsinin anlatımı ekrandaki “Nasıl çalışır?” bölümünde.'
         ]
     },
     {

@@ -15,6 +15,7 @@ import { noktaPanorama, tara, dilim, ayikla } from './ufuk-tara.js';
 import { yaziYerleri, duz } from './yer-adi-saf.js';
 import * as su from './su-cizgisi.js';
 import * as isaret from './isaret.js';
+import { nasilHtml } from './yer-nasil.js';
 import { ara, ozetle, yerde, sayi, fenerAd, fenerler } from './isaret-saf.js';
 import { cacheGet, cacheSet } from './store.js';
 import { noktaEkle } from './nokta.js';
@@ -27,7 +28,7 @@ const SEVIYE = { guclu: ['Güçlü aday', 'ok'], olasi: ['Olası', 'warn'], zayi
 const YAPI_COGUL = { mendirek: 'mendirekler', iskele: 'iskeleler', burun: 'burunlar', kumsal: 'kumsallar', liman: 'limanlar' };
 // Katman kapansa da eklenenler kalir; uygulama kapaninca silinir.
 // kareler: { url, yt, ...su cizgisi durumu (su-cizgisi.js) }
-let kareler = [], secili = -1, yt = { id: '', baslik: '', kanal: '' }, konum = null, metin = '', bolge = '', sonuc = null, secim = isaret.bos(), is = '', hata = '', bilgi = '', box = null, map = null, sira = 0;
+let kareler = [], secili = -1, yt = { id: '', baslik: '', kanal: '' }, konum = null, metin = '', bolge = '', sonuc = null, secim = isaret.bos(), is = '', hata = '', bilgi = '', nasil = false, box = null, map = null, sira = 0;
 const bekle = ms => new Promise(r => { setTimeout(r, ms); });
 const $ = s => box?.querySelector(s);
 const acik = () => katman.isOpen('yerbul') && box?.isConnected;
@@ -431,7 +432,7 @@ function ciz(kaydir = false) {
     const y = $('.yaprak').scrollTop;
     map?.remove();
     map = null;
-    $('.yb').innerHTML = `${girisHtml()}<div class="yb-sonuc">${is ? '' : sonucHtml()}</div>`;
+    $('.yb').innerHTML = `${girisHtml()}${is ? '' : nasilHtml(nasil)}<div class="yb-sonuc">${is ? '' : sonucHtml()}</div>`;
     $('.yaprak').scrollTop = y;
     const kutu = $('.yb-cizgi-kutu'), k = kareler[secili];
     if (k?.px && !is) { kutu.innerHTML = su.html(k); su.kur(kutu, k, ne => { if (ne === 'kapat') secili = -1; metin = $('textarea').value; bolge = $('[name=yb-bolge]').value; if (ne === 'kapat') ciz(); }); }
@@ -465,6 +466,8 @@ export async function open() {
     kutu.addEventListener('change', e => { if (e.target.type === 'file') { metin = $('textarea').value; bolge = $('[name=yb-bolge]').value; const f = [...e.target.files]; if (f.length) dosyaEkle(f); } });
     kutu.addEventListener('input', e => { if (e.target.name === 'yb-bolge') bolge = e.target.value; if (e.target.matches('textarea')) { metin = e.target.value; const y = H.yaziCoz(metin); $('.yb-okundu').innerHTML = okunan(y); if (y.video && yt.id !== y.video.slice(-11)) ytAl(y.video); } });
     kutu.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].filter(x => /^(image|video)\//.test(x.type)); if (f.length) { e.preventDefault(); dosyaEkle(f); } });
+    // Ilk acilista anlatim aciktir; kapatilinca bir daha kendiliginden acilmaz.
+    kutu.addEventListener('toggle', e => { if (!e.target.matches?.('.yb-nasil') || !e.target.isConnected) return; nasil = e.target.open; if (!nasil) cacheSet('yer-nasil', 1); }, true);
     kutu.addEventListener('click', async e => {
         const b = e.target.closest('[data-y]');
         if (!b) return;
@@ -481,5 +484,6 @@ export async function open() {
         if (b.dataset.y === 'kaydet' && await noktaEkle(a.lat, a.lon, sonuc.kesin ? a.ad : `${a.ad} (tahmin)`)) { b.disabled = true; b.textContent = 'Kaydedildi'; }
     });
     sonuc ||= (await cacheGet(KAYIT)) || null;
+    nasil = !sonuc && !kareler.length && !(await cacheGet('yer-nasil'));
     ciz();
 }
