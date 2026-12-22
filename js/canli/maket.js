@@ -8,7 +8,7 @@ import { T, bagla, ORTAK, gokKubbesi, denizYuzeyi, isiklar, ortamYaz, dalgaY, to
 import { kayalar, fener, tekne, balikci, balik, birlestir, mat, M } from './model.js';
 
 const R = Math.PI / 180;
-function yazi(metin, boy = 0.34, renk = '#ffffff', zemin = '') {
+export function yazi(metin, boy = 0.34, renk = '#ffffff', zemin = '') {
     const c = document.createElement('canvas'), g = c.getContext('2d'), f = "800 56px 'SofiaDar',sans-serif"; g.font = f;
     c.width = Math.ceil(g.measureText(metin).width) + (zemin ? 36 : 12); c.height = 72; g.font = f; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (zemin) { g.fillStyle = zemin; g.beginPath(); g.roundRect?.(0, 0, c.width, c.height, 18); g.fill(); }

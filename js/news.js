@@ -10,6 +10,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 111, date: '22.12.2026', title: '3B deniz tabanı',
+        items: [
+            'Harita ve Tekne ekranında ölçülen derinliklerden 3B deniz tabanı. “Suyu çek” ile çukurları ve kırıkları ortaya çıkarın.',
+            'Bot merasında “Sürüklenmeyi oynat”: botun 15 dakikada nereden geçeceği ve altındaki derinlik.',
+            'Tekne ekranı yenilendi: bugünün deniz sahnesi, kaydırmalı yakıt hesabı ve sade mera listesi.',
+            'Harita araçları tek çubukta; katmanlar resimli kutularla açılır, renk yoğunluğu ayarlanır.',
+            'iPhone’da haritanın altında kalan boş bant için düzeltme.'
+        ]
+    },
+    {
         v: 110, date: '22.12.2026', title: 'Canlı kıyı',
         items: [
             'Ana ekranda seçilen meranın 3B sahnesi var: güneş, ay, bulut, dalga ve rüzgar o saatin tahmininden gelir. Saat eğrisini kaydırın ya da “Günü oynat”a dokunun.',

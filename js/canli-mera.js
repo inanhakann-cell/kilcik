@@ -26,6 +26,7 @@ function egri(p) {
     return d;
 }
 
+let no = 0;   // kirpma maskesi kimlikleri ekranlar arasinda cakismasin
 export function canliKutu(kok) {
     kok.classList.add('canli-mera');
     kok.innerHTML = `<canvas class="cm-tuval" role="img" aria-label="Meranın 3B canlandırması"></canvas><div class="cm-golge" aria-hidden="true"></div>
@@ -39,14 +40,15 @@ export function canliKutu(kok) {
     const bas = () => ms(v.saatler[0].row.time, v.pack.offset), son = () => ms(v.saatler.at(-1).row.time, v.pack.offset);
 
     // Egri, gunun en dusuk ve en yuksek puani arasina yayilir ki farklar gorunsun.
+    const deg = h => (v.olcu ? v.olcu(h) : h.score) ?? 0;
     const yuk = p => 10 + 38 * ((p ?? 0) - v.alt) / Math.max(12, v.ust - v.alt);
     function yaz() {
         if (!v?.saatler.length) return;
         const k = son() > bas() ? (t - bas()) / (son() - bas()) : 0, i = Math.min(v.saatler.length - 1, Math.max(0, Math.round((t - bas()) / 3600000))), h = v.saatler[i], r = h.row;
         ip.style.left = `${Math.max(0, Math.min(1, k)) * 100}%`;
-        const f = Math.max(0, Math.min(v.saatler.length - 1, (t - bas()) / 3600000)), f0 = Math.floor(f), s0 = v.saatler[f0].score ?? 0, s1 = v.saatler[Math.min(f0 + 1, v.saatler.length - 1)].score ?? 0; ip.style.bottom = `${yuk(s0 + (s1 - s0) * (f - f0))}px`;
+        const f = Math.max(0, Math.min(v.saatler.length - 1, (t - bas()) / 3600000)), f0 = Math.floor(f), s0 = deg(v.saatler[f0]), s1 = deg(v.saatler[Math.min(f0 + 1, v.saatler.length - 1)]); ip.style.bottom = `${yuk(s0 + (s1 - s0) * (f - f0))}px`;
         giris.value = String(Math.round(t / 60000)); giris.setAttribute('aria-valuetext', `${saatYaz(t, v.pack.offset)}, puan ${h.score ?? 'yok'}`);
-        okuma.innerHTML = `<b>${saatYaz(t, v.pack.offset)}</b><span class="${h.safety.level === 'nogo' ? 'bad' : ''}">${h.safety.level === 'nogo' ? 'güvenli değil' : `puan ${h.score ?? '--'}`}</span><span>${esc(C.windName(r.dir))} ${C.kmh(r.wind)}</span>${r.wave == null ? '' : `<span>${String(r.wave).replace('.', ',')} m dalga</span>`}`;
+        okuma.innerHTML = `<b>${saatYaz(t, v.pack.offset)}</b><span class="${h.safety.level === 'nogo' ? 'bad' : ''}">${v.durum ? v.durum(h) : h.safety.level === 'nogo' ? 'güvenli değil' : `puan ${h.score ?? '--'}`}</span><span>${esc(C.windName(r.dir))} ${C.kmh(r.wind)}</span>${r.wave == null ? '' : `<span>${String(r.wave).replace('.', ',')} m dalga</span>`}`;
         const x = vakit(t, v.lat, v.lon); if (x !== isik) { isik = x; kok.dataset.vakit = x; if (v.ana) document.body.dataset.vakit = x; }
         sahne?.saat(t);
     }
@@ -60,7 +62,7 @@ export function canliKutu(kok) {
     function rayCiz() {
         const n = v.saatler.length; ray.hidden = n < 2; $('.cm-saatler').hidden = n < 2; $('[data-cm=oynat]').hidden = n < 2;
         if (n < 2) return;
-        const p = v.saatler.map((h, i) => [i / (n - 1) * 300, 60 - yuk(h.score)]), d = egri(p), w = v.pencere;
+        const p = v.saatler.map((h, i) => [i / (n - 1) * 300, 60 - yuk(deg(h))]), d = egri(p), w = v.pencere;
         const x = iso => Math.max(0, Math.min(300, (ms(iso, v.pack.offset) - bas()) / (son() - bas()) * 300));
         ray.querySelector('svg').innerHTML = `<defs><clipPath id="cmk${v.no}"><rect x="${w ? x(w.from) : 0}" y="0" width="${w ? Math.max(6, x(w.to) - x(w.from)) : 0}" height="60"/></clipPath></defs><path class="alan" d="${d}L300 60L0 60Z"/><path class="cizgi" d="${d}" vector-effect="non-scaling-stroke"/><g clip-path="url(#cmk${v.no})"><path class="alan iyi" d="${d}L300 60L0 60Z"/><path class="cizgi iyi" d="${d}" vector-effect="non-scaling-stroke"/></g>`;
         const adim = Math.max(1, Math.ceil(n / 6));
@@ -78,7 +80,6 @@ export function canliKutu(kok) {
             kok.classList.toggle('uc-yok', !sahne); if (sahne) { kok.classList.add('hazir'); if (daldi) sahne.dal(true); }
         } catch { sahneKey = ''; kok.classList.add('uc-yok'); }
     }
-    let no = 0, baliklarKey = '';
     const konum = e => { const r = ray.getBoundingClientRect(); return bas() + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (son() - bas()); };
     ray.addEventListener('pointerdown', e => { dur(); surus = true; ray.setPointerCapture(e.pointerId); t = konum(e); yaz(); });
     ray.addEventListener('pointermove', e => { if (surus) { t = konum(e); yaz(); } });
@@ -96,7 +97,7 @@ export function canliKutu(kok) {
         /** d: { lat, lon, bearing, yer, pack, saatler, pencere, baliklar, dip, yazi, ana, anahtar } */
         ver(d) {
             const yeni = !v || v.anahtar !== d.anahtar; v = { ...d, no: ++no };
-            const pu = v.saatler.map(h => h.score ?? 0); v.alt = Math.min(...pu, 100); v.ust = Math.max(...pu, 0);
+            const pu = v.saatler.map(deg); v.alt = Math.min(...pu, 100); kok.classList.toggle('dalmasiz', Boolean(v.dalmasiz)); v.ust = Math.max(...pu, 0);
             if ($('.cm-yazi').dataset.h !== d.yazi) { $('.cm-yazi').dataset.h = d.yazi; $('.cm-yazi').innerHTML = d.yazi; }
             if (!yeni) { yaz(); return; }
             kok.classList.add('dolu');

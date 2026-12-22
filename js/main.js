@@ -67,6 +67,12 @@ const root = () => $(`#view-${current}`);
 $('#reis').innerHTML = face(46);
 acilis();
 
+// iPhone ana ekran uygulamasinda kisa sayfalarda gorunen alan, ust cubuk kadar kisa hesaplaniyor ve altta bos bant kaliyor.
+// Aradaki fark olculur; harita o kadar asagi uzatilir.
+const bant = () => { const p = navigator.standalone === true && innerHeight > innerWidth, f = p ? Math.max(screen.width, screen.height) - innerHeight : 0; document.documentElement.style.setProperty('--bant', `${f > 0 && f < 120 ? f : 0}px`); };
+bant();
+for (const o of ['resize', 'orientationchange', 'pageshow']) window.addEventListener(o, () => { bant(); setTimeout(bant, 400); });
+
 let depth = 0;   // geri donulebilecek ekran sayisi
 // Alt menu sekmeleri arasinda gecis yatay kayma degil, hafif belirme olur.
 const TAB = ['bugun', 'kesif', 'harita', 'hava', 'gunluk', 'kilcik'];
@@ -93,16 +99,18 @@ app.go = (name, params = {}, fromHistory = false) => {
     }
     document.querySelectorAll('[data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === current || (b.dataset.nav === 'daha' && IN_MORE.includes(current)) || (b.matches('nav [data-nav="kesif"]') && IN_SPOTS.includes(current) && PHONE.matches) ? 'page' : 'false'));
     $('#back').hidden = depth === 0;
-    $('#hizli').hidden = !['bugun', 'hava', 'tekne', 'kesif'].includes(current);
+    $('#hizli').hidden = !['bugun', 'hava', 'kesif'].includes(current);
     $('#baslik').textContent = TITLES[current] || '';
     $('#bar').hidden = current === 'bugun';
     document.body.classList.toggle('harita-acik', current === 'harita');
-    const page = PAGES[current];
+    const page = current === 'tekne' ? null : PAGES[current];
+    document.body.classList.toggle('tekne-acik', current === 'tekne');
     $('#sayfa').hidden = !page;
     if (page) $('#sayfa').innerHTML = `${daire(page[0])}<div><h1>${page[1]}</h1><p>${page[2]}</p></div>`;
     $('#menu').hidden = current === 'bugun' || current === 'daha';
     VIEWS[current].render(root(), params);
     window.scrollTo(0, fromHistory ? positions[depth] || 0 : 0);
+    bant();
 };
 
 history.replaceState({ view: 'bugun', depth: 0 }, '');
@@ -111,6 +119,9 @@ window.addEventListener('popstate', e => {
     depth = e.state?.depth || 0;
     app.go(e.state?.view || 'bugun', {}, true);
 });
+
+// Harita kosesindeki kaynak baglantilari uygulamadan cikarmasin; ayri sekmede acilir.
+document.addEventListener('click', e => { const a = e.target.closest?.('.leaflet-control-attribution a'); if (a) { a.target = '_blank'; a.rel = 'noopener'; } }, true);
 
 document.addEventListener('click', e => {
     if (e.target.closest('#back')) return history.back();

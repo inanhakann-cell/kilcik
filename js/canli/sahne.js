@@ -10,7 +10,7 @@ import { kayalar, iskele, fener, tekne, balikci, mantar, marti, balik, mat, anah
 const BOY = { levrek: 48, cipura: 32, karagoz: 26, mercan: 34, eskina: 38, minekop: 42, lufer: 34, palamut: 44, mirmir: 26, kalamar: 28, zargana: 46, kefal: 42, melanurya: 24, akya: 62, barbunya: 20, sarpa: 28, iskorpit: 26, ahtapot: 44, kolyoz: 28, sazan: 50, turna: 64, sudak: 50, yayin: 80, tatlisulevregi: 26, alabalik: 34, tatlisukefali: 34 };
 const DIPTE = ['ahtapot', 'iskorpit', 'barbunya', 'mirmir', 'eskina', 'mercan', 'yayin'];
 /** Yerin turunden sahne tipi. */
-export const kiyiTipi = (p = {}) => { const t = `${p.kind || ''} ${p.name || ''}`.toLocaleLowerCase('tr-TR'); return /iskele|liman|rıhtım/.test(t) ? 'iskele' : /mendirek|dalgakıran|mahmuz|fener/.test(t) ? 'mendirek' : /kumsal|plaj|sahil/.test(t) ? 'kumsal' : 'burun'; };
+export const kiyiTipi = (p = {}) => { if (p.sahne) return p.sahne; const t = `${p.kind || ''} ${p.name || ''}`.toLocaleLowerCase('tr-TR'); return /iskele|liman|rıhtım/.test(t) ? 'iskele' : /mendirek|dalgakıran|mahmuz|fener/.test(t) ? 'mendirek' : /kumsal|plaj|sahil/.test(t) ? 'kumsal' : 'burun'; };
 
 /** Verilen ana (ms) ait hava: saatler arasi yumusak gecis; gunes ve ay konumu hesaplanir. */
 export function anlik(pack, ms, lat, lon) {
@@ -33,6 +33,7 @@ export function canliMera(cv, o) {
     const tip = kiyiTipi(o.yer), adam = balikci(), samandira = mantar(); samandira.scale.setScalar(1.7);
     let zemin = 0.5; const yerAdam = new T.Vector3(-0.62, 0, -2.6);
     if (tip === 'iskele') { const i = iskele(8.6); i.position.set(-0.75, 0.62, 5.6); ust.add(i); zemin = 0.66; yerAdam.z = -2.2; }
+    else if (tip === 'tekne') { zemin = 0.46; yerAdam.set(-0.55, 0, -2.3); }
     else if (tip === 'mendirek') {
         const l = [];
         for (let i = 0; i < 95; i++) { const t = i / 95, x = -1.3 - t * t * 13 + (rnd() - 0.5) * 2.2, z = 4 - t * 34; l.push([x, -0.12 + rnd() * 0.42, z, 0.55 + rnd() * 0.45]); }
@@ -49,6 +50,8 @@ export function canliMera(cv, o) {
         ust.add(kayalar(l, 9, ['#a08f78', '#8b7c69', '#b3a28a', '#77705f', '#94866f'])); zemin = 0.6;
     }
     adam.position.set(yerAdam.x, zemin, yerAdam.z); ust.add(adam); scene.add(samandira);
+    // Tekne sahnesi: balikci botun icinde, bot dalgayla birlikte kalkar ve yatar
+    const bot = tip === 'tekne' ? tekne() : null; if (bot) { bot.scale.setScalar(1.25); bot.position.set(-0.15, 0, -2.3); ust.add(bot); bot.attach(adam); adam.position.set(-0.55, 0.24, 0); adam.scale.setScalar(0.82); }
     const sx = 0.75, sz = yerAdam.z - 5.4;
     const misinaG = new T.BufferGeometry(); misinaG.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(72), 3));
     const misina = new T.Line(misinaG, new T.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.65 })); misina.frustumCulled = false; scene.add(misina);
@@ -126,6 +129,7 @@ export function canliMera(cv, o) {
             for (const x of [adam, kayik, yagmur, ...kuslar]) x.visible = !suAlti;
             samandira.position.set(sx, dalgaY(U, sx, sz) + 0.03, sz); samandira.rotation.set(Math.sin(t * 1.3) * 0.15, 0, Math.cos(t * 1.7) * 0.16);
             adam.userData.kam.rotation.x = Math.sin(t * 0.8) * 0.012 - Math.max(0, Math.sin(t * 0.33) - 0.985) * 6;
+            if (bot) { const q = bot.position, y = dalgaY(U, q.x, q.z); bot.position.y = y * 0.85 + 0.06; bot.rotation.z = Math.max(-0.3, Math.min(0.3, (dalgaY(U, q.x + 1, q.z) - dalgaY(U, q.x - 1, q.z)) * 0.32)); bot.rotation.x = Math.max(-0.3, Math.min(0.3, (dalgaY(U, q.x, q.z - 0.7) - dalgaY(U, q.x, q.z + 0.7)) * 0.4)); bot.visible = !suAlti; }
             // Misina: kamis ucundan samandiraya, hafif sarkik
             adam.updateWorldMatrix(true, true); adam.userData.uc.getWorldPosition(oteki);
             const P = misinaG.attributes.position; for (let i = 0; i < 24; i++) { const k = i / 23; P.setXYZ(i, kar(oteki.x, sx, k), kar(oteki.y, samandira.position.y + 0.3, k) - Math.sin(k * Math.PI) * 0.35, kar(oteki.z, sz, k)); } P.needsUpdate = true;

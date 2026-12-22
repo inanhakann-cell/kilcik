@@ -23,6 +23,7 @@ import * as deniz from '../deniz.js';
 import { yerler, yerKey, sinirli, yerYukle, turPuani, turlar, kucukFoto, turSirasi, puansiz, yerSirasi, uyumAd, siralama, digerTurler } from './harita-balik.js';
 import { YASAM, FOTO, SPECIES } from '../species.js';
 import { suHalkasi } from '../hareket-ui.js';
+import { tabanKutu } from '../taban3b.js';
 import { app, $, esc, uid, toast, locate, persist, mapsUrl, mapTabs, pill, grade, windPaint } from '../ui.js';
 
 let map = null;
@@ -38,16 +39,26 @@ let dipOn = false, dipLayer = null;
 // Ek deniz katmanlari: [panelde yazan ad, kurucu]
 const lejantDurum = text => { const el = document.querySelector('.lejant-durum'); if (el) { el.textContent = text; el.hidden = !text; } };
 const EK = {
-    derin: ['Derinlik çizgileri', m => deniz.derinlik(m, lejantDurum), '5, 10, 20, 50 m çizgileri. Atış mesafende su ne kadar derin?'],
-    akinti: ['Akıntı okları', m => deniz.akinti(m, lejantDurum), 'Akıntının yönü ve hızı. Akıntı kenarında balık toplanır.'],
-    berrak: ['Su berraklığı', () => deniz.berraklik(), 'Uydudan berrak mı, bulanık mı? Sahte rengini buna göre seç.'],
-    sicak: ['Su sıcaklığı', m => deniz.sicaklik(m, lejantDurum), 'Balığın sevdiği sıcaklıktaki koyları bulursun.'],
-    batik: ['Batık ve resifler', m => deniz.batiklar(m, lejantDurum), 'Balık toplanır, ama takılma riski yüksektir.'],
-    avlar: ['Avlarım', m => deniz.avlarim(m, () => app.state.catches), 'Kendi avlarının yeri; en verimli noktaların.']
+    derin: ['Derinlik çizgileri', m => deniz.derinlik(m, lejantDurum), '5, 10, 20 ve 50 metre'],
+    akinti: ['Akıntı okları', m => deniz.akinti(m, lejantDurum), 'yönü ve hızı'],
+    berrak: ['Su berraklığı', () => deniz.berraklik(), 'berrak mı, bulanık mı'],
+    sicak: ['Su sıcaklığı', m => deniz.sicaklik(m, lejantDurum), 'ılık koyları bul'],
+    batik: ['Batık ve resifler', m => deniz.batiklar(m, lejantDurum), 'balık toplar, takım takar'],
+    avlar: ['Avlarım', m => deniz.avlarim(m, () => app.state.catches), 'kendi kayıtların']
 };
 // Katmanlar menusunde resimli satir: onizleme, ad, ne ise yaradigi
-const resimli = (act, on, ad, aciklama, resim) => `<button type="button" class="satir katman-satir" data-act="${act}" aria-pressed="${on}"><img src="img/katman/${resim}.jpg" alt="" loading="lazy" width="56" height="56"><span><b>${ad}</b><small>${aciklama}</small></span><i class="anahtar" aria-hidden="true"></i></button>`;
-const yazili = (act, on, ad, aciklama) => `<button type="button" class="satir katman-satir" data-act="${act}" aria-pressed="${on}"><span><b>${ad}</b><small>${aciklama}</small></span><i class="anahtar" aria-hidden="true"></i></button>`;
+const resimli = (act, on, ad, aciklama, resim) => `<button type="button" class="kt resimli" data-act="${act}" aria-pressed="${on}"><img src="img/katman/${resim}.jpg" alt="" loading="lazy" width="160" height="90"><span><b>${ad}</b><small>${aciklama}</small></span></button>`;
+const yazili = (act, on, ad, aciklama, ikon) => `<button type="button" class="kt" data-act="${act}" aria-pressed="${on}">${simge(ikon, 22)}<span><b>${ad}</b><small>${aciklama}</small></span></button>`;
+let koyuluk = 78;   // renkli katmanlarin yogunlugu (%)
+const renkliAcik = () => (dipOn ? dipLayer : ['berrak', 'sicak'].filter(k => ekAcik[k]).map(k => ekKatman[k])[0]);
+function koyulukUygula() {
+    const l = renkliAcik(), v = koyuluk / 100;
+    const uygula = x => { if (x?.setOpacity && x.getContainer) x.setOpacity(v); else x?.eachLayer?.(uygula); };
+    uygula(l);
+    document.querySelector('.kt-koyu')?.toggleAttribute('hidden', !l);
+    const n = Object.values(ekAcik).filter(Boolean).length + (dipOn ? 1 : 0), b = document.querySelector('.h-sol [data-act=layers]');
+    if (b) { b.classList.toggle('secili', n > 0); b.dataset.n = n || ''; }
+}
 const ekAcik = {}, ekKatman = {};
 // Renkli zemin katmanlari ust uste binince okunmuyor: ayni anda yalniz biri acik.
 const RENKLI = ['dip', 'berrak', 'sicak'];
@@ -55,6 +66,7 @@ const KISA = { dip: 'Dip', derin: 'Derinlik', akinti: 'Akıntı', berrak: 'Berra
 let lejantSec = '', lejantKapali = false;
 // Tek lejant karti; acik katmanlar ustte kucuk dugme. Secili dugmeye tekrar dokununca kart kapanir.
 function lejantYenile(root, yeni) {
+    koyulukUygula();
     const kutu = root.querySelector('.lejantlar');
     if (!kutu) return;
     const kartlar = [...kutu.querySelectorAll('[data-lejant]')], acik = kartlar.filter(e => !e.hidden).map(e => e.dataset.lejant);
@@ -115,16 +127,9 @@ function popupFor(lat, lon, name, extra = '') {
     const box = document.createElement('div');
     box.className = 'popup';
     box.innerHTML = `<b>${esc(name)}</b><br><span class="mono">${lat.toFixed(5)}, ${lon.toFixed(5)}</span>${extra}<p class="olcu-satir mute">Kıyıya uzaklık ve derinlik ölçülüyor…</p>
-        <button class="btn primary" data-p="hareket">Balık hareketliliği</button>
-        <button class="btn" data-p="mera">Mera sayfası</button>
-        <button class="btn" data-p="weather">Hava durumu</button>
-        <button class="btn" data-p="guide">Noktaya götür</button>
-        <button class="btn" data-p="plan">Burada planla</button>
-        <button class="btn" data-p="save">Noktayı kaydet</button>
-        <button class="btn" data-p="tekne">Tekne&Bot&Kano: burayı tara</button>
-        <button class="btn" data-p="log">Buraya av ekle</button>
-        <button class="btn" data-p="send">Arkadaşıma gönder</button>
-        <a class="btn" href="${mapsUrl(lat, lon)}" target="_blank" rel="noopener">Yol tarifi</a>${nearLine(lat, lon)}${islandWarning(lat, lon)}${ulasimSatiri(lat, lon)}${dipLine(lat, lon)}`;
+        <div class="pop-izgara"><button class="btn primary genis" data-p="hareket">Balık hareketliliği</button><button class="btn" data-p="mera">Mera sayfası</button><button class="btn" data-p="taban">3B taban</button><button class="btn" data-p="guide">Oraya götür</button><button class="btn" data-p="save">Kaydet</button></div>
+        <details class="pop-daha"><summary>Diğer işlemler</summary><div class="pop-izgara"><button class="btn" data-p="weather">Hava</button><button class="btn" data-p="plan">Av planla</button><button class="btn" data-p="log">Av ekle</button><button class="btn" data-p="send">Gönder</button><button class="btn genis" data-p="tekne">Tekneyle burayı tara</button>
+        <a class="btn" href="${mapsUrl(lat, lon)}" target="_blank" rel="noopener">Yol tarifi</a></div></details>${nearLine(lat, lon)}${islandWarning(lat, lon)}${ulasimSatiri(lat, lon)}${dipLine(lat, lon)}`;
     // Kiyi = 0 m kabul edilir; noktanin kiyiya uzakligi ve cevresinin (120 m) ortalama derinligi.
     olc(lat, lon).then(r => { const el = box.querySelector('.olcu-satir'); if (el) { el.textContent = r ? r.metin : 'Kıyı ve derinlik ölçülemedi (bağlantı).'; el.classList.toggle('mute', !r); } });
     box.addEventListener('click', async e => {
@@ -132,6 +137,7 @@ function popupFor(lat, lon, name, extra = '') {
         const named = name === 'Seçilen nokta' ? '' : name;
         if (act === 'guide') return guide.open(lat, lon, name);
         if (act === 'hareket') return hareket.open(map, { lat, lon, name: named || 'Seçilen nokta', water: app.draft.water }, () => menuAt(lat, lon, name));
+        if (act === 'taban') return tabanAc(lat, lon, 1800, named || 'Seçilen nokta');
         if (act === 'mera') return mera.open({ lat, lon, name: named || 'Seçilen nokta', water: app.draft.water });
         if (act === 'send') return extras.share(lat, lon, named || 'Mera');
         if (act === 'weather') app.go('hava', { point: { lat, lon, name: named || 'Seçilen nokta' } });
@@ -176,7 +182,7 @@ function drawMarks() {
 
 // Meranin olculen dibi (kiyi gozlemi / EMODnet tortu ve habitat haritasi) ve derinligi (EMODnet Bathymetry).
 const KIND = { pier: 'İskele', breakwater: 'Mendirek', groyne: 'Mahmuz', cape: 'Burun', fishing: 'Olta yeri' };
-const count = (n = 0, word = 'mera') => { const el = $('#harita-sayi'); if (el) el.textContent = n ? `${n.toLocaleString('tr-TR')} ${word} · ekranda` : 'Simgeler kapalı'; };
+const count = (n = 0, word = 'mera') => { const el = $('#harita-sayi'); if (el) el.textContent = n ? `${n.toLocaleString('tr-TR')} ${word} ekranda` : 'Simgeler kapalı'; };
 let summary = null;
 /** Uzak bakista butun kiyinin kumeleri (uygulamayla gelen ozet); dokununca yaklasir. */
 async function drawClusters() {
@@ -274,17 +280,18 @@ export async function render(root, params = {}) {
         <div class="h-ust">${mapTabs('harita')}
             <form class="row search" data-form="search" hidden><input name="q" placeholder="Yer ara (ör. Karabiga)" aria-label="Yer ara"><button class="btn primary">Ara</button></form>
             <div id="results" class="chips"></div>
-            ${params.pick ? '<p class="banner warn">Plan için haritada bir noktaya dokunun.</p>' : ''}${scoreChip()}</div>
-        <div class="h-sol"><button type="button" class="cam${tur ? ' secili' : ''}" data-act="balik" aria-expanded="${balikPanel}">${simge('balik', 20)} ${tur ? esc(tur) : 'Balıklar'}</button><button type="button" class="cam" data-act="layers" aria-expanded="${panel}">${simge('katman', 20)} Katmanlar</button><button type="button" class="cam" data-act="explore">${simge('hedef', 20)} Bu kıyıyı tara</button><span class="cam"><i class="nokta"></i><span id="harita-sayi">Meralar yükleniyor</span></span></div>
+            ${params.pick ? '<p class="banner warn">Plan için haritada bir noktaya dokunun.</p>' : ''}${scoreChip()}<p class="h-sayi"><span id="harita-sayi">Meralar yükleniyor</span></p></div>
+        <div class="h-sol" role="toolbar" aria-label="Harita araçları"><button type="button" class="cam${tur ? ' secili' : ''}" data-act="balik" aria-expanded="${balikPanel}">${simge('balik', 22)}<span>${tur ? esc(tur.split(' / ')[0]) : 'Balıklar'}</span></button><button type="button" class="cam" data-act="layers" aria-expanded="${panel}">${simge('katman', 22)}<span>Katmanlar</span></button><button type="button" class="cam" data-act="taban">${simge('tas', 22)}<span>3B taban</span></button><button type="button" class="cam" data-act="explore">${simge('hedef', 22)}<span>Burayı tara</span></button></div>
         <div class="yuzen">
             <button type="button" class="yuvarlak" data-act="find" aria-label="Haritada yer ara">${simge('ara')}</button>
-            <button type="button" class="yuvarlak" data-act="best" aria-label="En iyi meralar">${simge('rozet')}</button>
-            <button type="button" class="yuvarlak" data-act="all" aria-label="Bütün kıyılar">${simge('mera')}</button>
             <button type="button" class="yuvarlak" data-act="addpoint" aria-label="Haritanın ortasına nokta ekle">${simge('arti')}</button>
             <button type="button" class="yuvarlak vurgulu" data-act="locate" aria-label="Konumum">${simge('hedef')}</button></div>
-        <div class="katman-panel" ${panel ? '' : 'hidden'}><button type="button" class="x-kapat" aria-label="Kapat" data-act="layers">✕</button><p class="katman-ad">Harita katmanları</p><div class="secici"><div class="chips"><button type="button" class="chip ${base === 'uydu' ? 'on' : ''}" data-act="base" data-v="uydu">Uydu</button><button type="button" class="chip ${base === 'harita' ? 'on' : ''}" data-act="base" data-v="harita">Harita</button></div></div>
-            <p class="katman-grup">Deniz ve dip</p><div class="grup">${resimli('dip', dipOn, 'Dip türü', 'Dip kaya mı, kum mu, çamur mu? Kayada levrek ve sargoz, kumda çipura aranır.', 'dip')}${Object.entries(EK).map(([k, [ad, , aciklama]]) => resimli(`ek-${k}`, Boolean(ekAcik[k]), ad, aciklama, k)).join('')}</div>
-            <p class="katman-grup">Genel</p><div class="grup">${yazili('pins', pinsOn, 'Meralar', 'Puanlı mera iğneleri.')}${yazili('marks', seaOn, 'Deniz işaretleri', 'Fener, şamandıra ve liman işaretleri.')}${yazili('radar', Boolean(radar), 'Yağış radarı', 'Son yağmur bulutları.')}${yazili('wind', windOn, 'Rüzgar okları', 'Şu anki rüzgarın yönü ve hızı.')}</div></div><div class="lejantlar"><div class="lejant-sekme"></div>${dipKatman.legend(dipOn).replace('class="dip-lejant"', 'class="dip-lejant" data-lejant="dip"')}${Object.keys(EK).map(k => `<div class="ek-lejant" data-lejant="${k}"${ekAcik[k] ? '' : ' hidden'}>${deniz.LEJANT[k]}</div>`).join('')}<p class="lejant-durum" hidden></p></div>
+        <div class="katman-panel" ${panel ? '' : 'hidden'}><div class="kt-ust"><b>Katmanlar</b><button type="button" class="x-kapat" aria-label="Kapat" data-act="layers">✕</button></div>
+            <div class="kt-kay"><div class="secici"><div class="chips"><button type="button" class="chip ${base === 'uydu' ? 'on' : ''}" data-act="base" data-v="uydu" aria-pressed="${base === 'uydu'}">Uydu</button><button type="button" class="chip ${base === 'harita' ? 'on' : ''}" data-act="base" data-v="harita" aria-pressed="${base === 'harita'}">Çizim harita</button></div></div>
+            <h3>Deniz ve dip</h3><div class="kt-izgara">${resimli('dip', dipOn, 'Dip türü', 'kaya, kum, çamur', 'dip')}${Object.entries(EK).map(([k, [ad, , aciklama]]) => resimli(`ek-${k}`, Boolean(ekAcik[k]), ad, aciklama, k)).join('')}</div>
+            <label class="kt-koyu" hidden><span>Renk yoğunluğu</span><input type="range" min="25" max="100" step="1" value="${koyuluk}" data-koyuluk></label>
+            <h3>Üstünde göster</h3><div class="kt-izgara">${yazili('pins', pinsOn, 'Meralar', 'puanlı iğneler', 'mera')}${yazili('marks', seaOn, 'Deniz işaretleri', 'fener, şamandıra', 'iskele')}${yazili('wind', windOn, 'Rüzgar okları', 'şu anki rüzgar', 'hava')}${yazili('radar', Boolean(radar), 'Yağış radarı', 'son bulutlar', 'uyari')}</div>
+            <button type="button" class="btn" data-act="all">Bütün kıyıları göster</button></div></div><div class="lejantlar"><div class="lejant-sekme"></div>${dipKatman.legend(dipOn).replace('class="dip-lejant"', 'class="dip-lejant" data-lejant="dip"')}${Object.keys(EK).map(k => `<div class="ek-lejant" data-lejant="${k}"${ekAcik[k] ? '' : ' hidden'}>${deniz.LEJANT[k]}</div>`).join('')}<p class="lejant-durum" hidden></p></div>
         <div class="katman-panel balik-panel" ${balikPanel ? '' : 'hidden'}></div></div>`;
     ensureMap();
     $('#map-slot').append(host);
@@ -328,6 +335,20 @@ function mark(spots) {
     ])).addTo(map);
 }
 
+/** Haritanin gorunen yerini 3B deniz tabani olarak acar; meralar puaniyla isaretlenir. */
+function tabanAc(lat, lon, yaricap, ad = '') {
+    const icinde = p => distanceKm(lat, lon, p.lat, p.lon) * 1000 < yaricap * 0.97;
+    const renk = v => (v >= 65 ? '#5be39a' : v >= 45 ? '#ffb81c' : '#a9bccb');
+    const yer = [...(ad ? [{ lat, lon, ad, yazi: 'Burası', renk: '#ffffff' }] : []), ...(snapshot()?.items || []).filter(x => icinde(x.p)).slice(0, 8).map(x => ({ lat: x.p.lat, lon: x.p.lon, ad: x.p.name, p: x.p, date: x.date, puan: x.plan.score, yazi: String(x.plan.score ?? '?'), renk: renk(x.plan.score) })), ...shown.filter(icinde).slice(0, 8).map((q, i) => ({ lat: q.lat, lon: q.lon, ad: q.place || `Tarama ${i + 1}`, puan: q.total, derin: q.f?.depth, yazi: `T${i + 1}`, renk: renk(q.total) }))];
+    const box = katman.open('taban', 'alt', '3B deniz tabanı', `${katman.bar(ad ? esc(ad) : '3B deniz tabanı')}<div class="tb-kap"></div>`);
+    const k = tabanKutu(box.querySelector('.tb-kap'), { egilir: true, secildi: i => {
+        const x = yer[i]; k.sec(i);
+        k.bilgi(`<p><b>${esc(x.ad)}</b>${x.puan == null ? '' : `, puan ${x.puan}`}${x.derin ? `, ${x.derin.toFixed(0)} m` : ''}</p><div class="row wrap">${x.p ? `<button type="button" class="btn primary" ${mera.attr(x.p, x.date)}>Mera sayfası</button>` : ''}<button type="button" class="btn" data-guide="${x.lat},${x.lon}" data-name="${esc(x.ad)}">Oraya götür</button></div>`);
+    } });
+    const w = snapshot()?.items[0]?.now;
+    k.ver({ merkez: { lat, lon }, yaricap, isaretler: yer, ruzgar: (w?.wind || 5) * 1.852, ruzgarYon: w?.dir ?? 0 }).then(ok => { if (ok) k.bilgi(yer.length ? '<p class="mute">İşarete dokunun; parmakla her yöne çevirin.</p>' : '<p class="mute">Parmakla her yöne çevirin.</p>'); });
+}
+document.addEventListener('input', e => { if (!e.target.matches?.('[data-koyuluk]')) return; koyuluk = Number(e.target.value); koyulukUygula(); });
 const press = (root, name, on) => root.querySelector(`[data-act=${name}]`)?.setAttribute('aria-pressed', on);
 export const actions = {
     // Ekrandaki alan taranir: yaricap 3-45 km ile sinirli.
@@ -349,16 +370,16 @@ export const actions = {
         // Dip/derinlik verisi bir kez yuklenir; liste ve siralama ayni puani gosterir.
         if (!yerler.size) { box.hidden = false; box.innerHTML = '<p class="mute">Meraların dip ve derinlik verisi alınıyor…</p>'; await yerYukle(snapshot()?.items || []); if (!balikPanel) return; }
         const list = turlar();
-        box.innerHTML = `<button type="button" class="x-kapat" aria-label="Kapat" data-act="balik">✕</button><p class="katman-ad">Balığa göre meralar</p>${list.length
+        box.innerHTML = `<div class="kt-ust"><b>Balığa göre meralar</b><button type="button" class="x-kapat" aria-label="Kapat" data-act="balik">✕</button></div><div class="kt-kay">${list.length
             ? `<div class="grup balik-liste"><button type="button" class="satir" data-act="tur" data-v="" aria-pressed="${!tur}"><span><b>Tüm balıklar</b><small>genel av puanı</small></span></button>${list.map(([ad, val]) => `<button type="button" class="satir" data-act="tur" data-v="${esc(ad)}" aria-pressed="${tur === ad}">${kucukFoto(ad)}<span><b>${esc(ad)}</b><small>en iyi merada</small></span><span class="pill ${grade(val)[1]}"><b>${val}</b></span></button>`).join('')}</div>${digerTurler(list, tur)}`
-            : '<p class="mute">Bölgenizin meraları henüz hesaplanmadı. Önce Bugün ekranını açın, sonra tekrar deneyin.</p>'}`;
+            : '<p class="mute">Bölgenizin meraları henüz hesaplanmadı. Önce Bugün ekranını açın, sonra tekrar deneyin.</p>'}</div>`;
     },
     tur: async (v, root) => {
         tur = v;
         actions.balik(v, root);
         const b = root.querySelector('[data-act=balik]');
         b.classList.toggle('secili', Boolean(tur));
-        b.innerHTML = `${simge('balik', 20)} ${tur ? esc(tur) : 'Balıklar'}`;
+        b.innerHTML = `${simge('balik', 22)}<span>${tur ? esc(tur.split(' / ')[0]) : 'Balıklar'}</span>`;
         drawPins();
         if (!tur) return;
         if ((snapshot()?.items || []).some(x => !yerler.has(yerKey(x.p)))) toast('Meraların dip ve derinlik verisi alınıyor…');
@@ -370,10 +391,11 @@ export const actions = {
         siralama(tur);
     },
     layers: (v, root) => { if (balikPanel && !panel) actions.balik(v, root); panel = !panel; root.querySelector('.katman-panel').hidden = !panel; root.querySelector('[data-act=layers]').setAttribute('aria-expanded', panel); },
-    base: (v, root) => { bases[base].remove(); base = v; bases[v].addTo(map); if (seaOn) bases.deniz.remove().addTo(map); root.querySelectorAll('[data-act=base]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); },
+    base: (v, root) => { bases[base].remove(); base = v; bases[v].addTo(map); if (seaOn) bases.deniz.remove().addTo(map); root.querySelectorAll('[data-act=base]').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); },
     marks: (v, root) => { seaOn = !seaOn; if (seaOn) bases.deniz.addTo(map); else bases.deniz.remove(); press(root, 'marks', seaOn); },
     find: (v, root) => { const f = root.querySelector('.h-ust form'); f.hidden = !f.hidden; if (f.hidden) $('#results').innerHTML = ''; else f.q.focus(); },
-    all: () => { moved = true; home(true); },
+    all: (v, root) => { moved = true; if (panel) actions.layers(v, root); home(true); },
+    taban: () => { const c = map.getCenter().wrap(); if (map.getZoom() < 9) return toast('3B taban için haritayı bir kıyıya yaklaştırın.', 'bad'); tabanAc(c.lat, c.lng, Math.min(12000, Math.max(1200, map.distance(c, [c.lat, map.getBounds().getEast()]) * 1.25))); },
     best: () => {
         const s = snapshot();
         const rows = (s?.items || []).slice(0, 6).map(x => `<button type="button" class="satir yer" ${mera.attr(x.p, x.date)}><span><b>${esc(x.p.name)}</b><small>${x.p.km.toFixed(1)} km · ${esc(grade(x.plan.score)[0])}</small></span>${pill(x.plan.score)}<i class="ok-isareti" aria-hidden="true">›</i></button>`).join('');
