@@ -24,6 +24,7 @@ import * as kaptan from './views/kaptan.js';
 import * as rozet from './views/rozet.js';
 import * as tekne from './views/tekne.js';
 import * as proView from './views/pro.js';
+import * as atis from './views/atis.js';
 import { face } from './maskot.js';
 import { acilis } from './acilis.js';
 import './sahne3b.js';
@@ -52,12 +53,12 @@ if (window.top !== window.self) {
     throw new Error('cerceve icinde');
 }
 
-const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet, tekne, pro: proView };
-const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Menü', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim', tekne: 'Tekne&Bot&Kano' };
+const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet, tekne, atis, pro: proView };
+const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Menü', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim', tekne: 'Tekne&Bot&Kano', atis: 'Atış simülatörü' };
 // Her ekranin basligi: simge, ad, tek cumle
-const PAGES = { hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Sahte, takım ve düğüm', 'Hangi balığa hangi sahte, renk ve takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Menü', 'Tüm ekranlar ve tercihler'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'], pro: ['rozet', 'KILÇIK Pro', 'Ücretsiz ve Pro farkı'], tekne: ['tekne', 'Tekne&Bot&Kano', 'Bota çıkılır mı, çukur, kırık ve batıklar'] };
+const PAGES = { atis: ['atis', 'Atış simülatörü', 'Ağırlık, açı ve rüzgarla atışını dene'], hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Sahte, takım ve düğüm', 'Hangi balığa hangi sahte, renk ve takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Menü', 'Tüm ekranlar ve tercihler'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'], pro: ['rozet', 'KILÇIK Pro', 'Ücretsiz ve Pro farkı'], tekne: ['tekne', 'Tekne&Bot&Kano', 'Bota çıkılır mı, çukur, kırık ve batıklar'] };
 // Telefonda menu altinda duran ekranlar
-const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet', 'tekne', 'pro'];
+const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet', 'tekne', 'atis', 'pro'];
 // Alt cubukta Meralar secili gorunen ekranlar
 const IN_SPOTS = ['kesif', 'harita', 'noktalar'];
 const PHONE = matchMedia('(max-width:899px),(max-height:500px)');

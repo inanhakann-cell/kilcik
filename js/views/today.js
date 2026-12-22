@@ -27,10 +27,10 @@ import * as push from '../push.js';
 import * as ortak from '../ortak.js';
 import { FACTOR_NAMES } from '../core.js';
 import { dipLine } from '../dip.js';
-import { greeting, seascape, nowLook } from '../maskot.js';
+import { greeting } from '../maskot.js';
+import { canliKutu, kararYazi } from '../canli-mera.js';
 import { simge, daire, satir, grup } from '../simge.js';
 import * as mera from '../mera.js';
-import * as sicaklik from '../sicaklik.js';
 import * as firtina from '../firtina.js';
 import * as gidis from '../gidis.js';
 import { fishRow, strip, bucket, conditions, tip, factorBars, span, verdictOf } from './bugun-parca.js';
@@ -52,6 +52,7 @@ let choosing = false;   // bolge secme kutusu acik mi
 const ARAMA_KM = 90, ARAMA_SAYI = 20;
 // Dip turu (kiyi gozlemi, tortu haritasi, habitat servisi); yavas servis 4 sn'den fazla beklenmez, yer basina bir kez sorulur.
 const dipler = new Map();
+const dipAd = new Map();
 const dipAl = p => {
     const k = `${p.lat},${p.lon}`;
     if (!dipler.has(k)) dipler.set(k, Promise.race([habitat(p.lat, p.lon, true), new Promise(ok => setTimeout(() => ok(null), 4000))]).catch(() => null));
@@ -236,6 +237,7 @@ async function compute() {
                 // Yerin dibi: karoya gomulu derinlik (200 m atis mesafesi) ve dip turu; olcum yoksa tur puani degismez.
                 const yerF = gomuluOzellik(p) || gomuluDerinlik(p.lat, p.lon);
                 const bottom = await dipAl(p);
+                if (bottom?.name) dipAd.set(`${p.lat},${p.lon}`, bottom.name);
                 const ort = (d, pl) => ({ ay: Number(d.slice(5, 7)), su: pl.hours.find(h => Number.isFinite(h.row.sea))?.row.sea, yagis: Math.max(0, ...pl.hours.map(h => h.row.rain || 0)), lat: p.lat, lon: p.lon, tur: p.kind });
                 // Haftanin her gunu: hava penceresi ile o gun o yerde en hareketli turun (saat + dip uyumu) ortalamasi.
                 dates.slice(0, 7).forEach(d => {
@@ -320,13 +322,9 @@ function hero(item, open) {
     const reason = [...factors.slice(0, 3).map(f => ['ok', '✓', f.text]), ...factors.slice(-2).filter(f => f.points / f.max < 0.6).map(f => ['warn', '△', f.text])];
     const floor = extras.floorText(p.lat, p.lon);
     const serit = w?.peak.safety.level !== 'nogo' ? '' : seritHtml('nogo', [now ? `${C.windName(now.dir)} ${C.kmh(now.wind)}` : '', now && now.wave != null ? `dalga ${now.wave} m ${denizHali(now.wave)}` : '', best ? `${saatEtiketi(best.from)} ${span(best.from, best.to)}` : '']);
-    return `${serit}<section class="card hero"><div class="bas"><div><p class="etiket ${cls}">${day ? 'Yarın' : 'Bugün'}: ${word.toLocaleLowerCase('tr-TR')}</p><h1><button type="button" class="ad-dugme" ${mera.attr(p, item.date)}>${esc(p.name)} <span aria-hidden="true">›</span></button></h1>
-        <p class="mute">${p.km.toFixed(1)} km uzakta · şans <b class="${grade(plan.score)[1]}">${grade(plan.score)[0]}</b></p></div><button type="button" class="puan-dugme" aria-label="Mera sayfasını aç" ${mera.attr(p, item.date)}>${bucket(plan.score)}</button></div>
-        ${best ? `<p class="best"><span class="mute">${target ? `${esc(target.name)} için en iyi saat` : 'En iyi saat'}</span><span class="when">${span(best.from, best.to)}</span></p>` : `<p class="bad">${plan.allUnsafe ? 'Güvenli saat yok.' : 'Bugün için saat kalmadı; Yarın’a bakın.'}</p>`}
-        ${wanted() && !target ? `<p class="warn">${esc(wanted())} bu gün için uygun görünmüyor.</p>` : ''}
+    return `${serit}<section class="karar">
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button>${session.active() ? '' : '<button type="button" class="btn" data-act="sesstart">Ava başladım</button>'}</div>
-        ${cetvel(plan, best)}
-        ${top.length ? `<p class="ozet"><small>Balık</small><span>${top.map(f => esc(f.name)).join(' · ')}</span></p>` : ''}
+        ${wanted() && !target ? `<p class="warn">${esc(wanted())} bu gün için uygun görünmüyor.</p>` : ''}
         ${day ? yarinSatir(item) : now ? `<p class="ozet"><small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : ` · ${now.wave} m dalga`}</span></p>` : ''}
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))} <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar</a></p>` : `<p class="mute"><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar ›</a></p>`}
         ${fold('why', 'Ayrıntı', `${nearLine(p.lat, p.lon)}${floor ? `<p class="mute">Dip: ${esc(floor)}</p>` : ''}${top.length ? `<p><b>Yem:</b> ${esc(top[0].bait)}</p>` : ''}${yontemListe(item)}${dipLine(p.lat, p.lon)}${now ? `<h3>Şu an</h3>${conditions(now, item.ctx?.bearing ?? null)}` : ''}<p>Puan <b>${plan.score ?? '--'}/100</b>${plan.windows[1] ? ` · ikinci saat ${span(plan.windows[1].from, plan.windows[1].to)}` : ''}${item.shoreWind ? ` · rüzgar ${item.shoreWind}` : ''}${item.shoreWave ? ` · dalga ${item.shoreWave}` : ''}</p><p class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p>${factorBars(w)}${tip(p)}
@@ -334,17 +332,6 @@ function hero(item, open) {
             <div class="row wrap">${actionsFor(p)}</div>${extras.floorChips(p.lat, p.lon)}
             <p class="mute">Puan, koşulların balığa ne kadar uyduğuna dair kural tabanlı tahmindir; balık garantisi değildir. Avın serbest ve ulaşımın güvenli olduğunu yerinde kontrol edin.</p>`, open, 'sub')}
         ${session.active() ? '' : session.returnBox()}</section>`;
-}
-
-/** Gunun saat cetveli: en iyi pencere sari yanar; cubuga dokununca o saatin havasi yazar. */
-function cetvel(plan, best) {
-    if (!plan.hours.length) return '';
-    const ic = h => best && C.hhmm(h.row.time) >= C.hhmm(best.from) && C.hhmm(h.row.time) < C.hhmm(best.to);
-    let i = 0;
-    return strip(plan).replace(/<button type="button" style="--i:(\d+)"( class="simdi")?/g, (m, n, simdi) => {
-        const cls = [simdi && 'simdi', ic(plan.hours[i++]) && 'icinde'].filter(Boolean).join(' ');
-        return `<button type="button" style="--i:${n}"${cls ? ` class="${cls}"` : ''}`;
-    });
 }
 
 const KARAR_RENK = { evet: 'ok', dikkat: 'warn', hayir: 'bad', bilinmiyor: 'mute' };
@@ -412,21 +399,9 @@ const bestThree = () => {
     const best = [...(result?.week || [])].sort((a, b) => b.w.score - a.w.score).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date));
     return best.length ? `<section class="card"><p class="etiket vurgu">Haftanın en iyi ${best.length} zamanı</p>${best.map(x => `<button type="button" class="zaman" ${mera.attr(x.p, x.date)}><b>${esc(shortDay(x.date))}</b><span>${span(x.w.from, x.w.to)}<small>${esc(x.p.name)}</small></span><b class="${grade(x.w.score)[1]}">${x.w.score}<small>${x.w.peak.safety.level === 'go' ? '/100' : 'dikkat'}</small></b></button>`).join('')}</section>` : '';
 };
-const SMALL = [['data-nav="plan"', 'plan', 'b', 'Av planla', 'Yer, gün ve teknik'], ['data-nav="noktalar"', 'nokta', 'b', 'Noktalarım', 'Kayıtlı meralar'], ['data-nav="turler"', 'balik', 'c', 'Balık rehberi', 'Yem ve yasal boy'], ['data-nav="rozet"', 'rozet', 'd', 'Rozetlerim', 'Rütbe ve albüm'], ['data-ust="tani"', 'kamera', 'a', 'Balığı tanı', 'Fotoğraftan tür']];
+const SMALL = [['data-nav="atis"', 'atis', 'c', 'Atış simülatörü', 'Rüzgarda kaç metre'], ['data-nav="plan"', 'plan', 'b', 'Av planla', 'Yer, gün ve teknik'], ['data-nav="noktalar"', 'nokta', 'b', 'Noktalarım', 'Kayıtlı meralar'], ['data-nav="turler"', 'balik', 'c', 'Balık rehberi', 'Yem ve yasal boy'], ['data-nav="rozet"', 'rozet', 'd', 'Rozetlerim', 'Rütbe ve albüm'], ['data-ust="tani"', 'kamera', 'a', 'Balığı tanı', 'Fotoğraftan tür']];
 const tiles = () => `<div class="kutular">${SMALL.map(([attr, icon, tone, title, text]) => `<button type="button" class="kutu yatik" ${attr}>${daire(icon, tone)}<span><b>${title}</b><small>${text}</small></span></button>`).join('')}</div>`;
 const moreList = () => grup('Daha fazlası', satir('data-nav="tekne"', 'tekne', 'Tekne ekranı') + satir('data-nav="arsiv"', 'arsiv', 'Av arşivi') + satir('data-nav="planlar"', 'takvim', 'Kayıtlı planlar') + satir('data-nav="takim"', 'canta', 'Takım çantam') + satir('data-nav="rehber"', 'dugum', 'Takım ve düğüm rehberi') + packRow() + satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek'));
-
-/** Yeni bir sonuc gelince puan sifirdan sayar (yalniz bir kez). */
-let sayilan = '';
-function say(root) {
-    const el = $('.hero .suluk b', root), son = Number(el?.textContent);
-    const key = `${result?.at}|${day}`;
-    if (!el || !Number.isFinite(son) || key === sayilan || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    sayilan = key;
-    const t0 = performance.now();
-    const adim = t => { const k = Math.min(1, (t - t0) / 700); el.textContent = Math.round(son * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(adim); };
-    requestAnimationFrame(adim);
-}
 
 /** Kilcik'in yanitlari icin son hesap. */
 export const snapshot = () => (result ? { ...result, label: label() } : null);
@@ -442,43 +417,26 @@ document.addEventListener('click', e => {
     if (line?.classList.contains('saat-bilgi')) line.textContent = `${time} · puan ${score}${text ? ` · ${text}` : ''}${level === 'nogo' ? ' · güvenli değil' : level === 'caution' ? ' · dikkat' : ''}`;
 });
 
-let shown = '';
-let watcher = null;
-/** Canli deniz ust bolumu; yalniz gorunumu degisince yenilenir. Icerik kutusunu dondurur. */
+/** Ust bolum: canli 3B mera. Bir kez kurulur; yeniden cizimde yalniz verisi degisir. Icerik kutusunu dondurur. */
+let kutu = null;
 function stage(root, first) {
-    if (!$('#canli', root)) {
+    if (!$('#ana-sahne', root)) {
         // Ust dugmeler yeniden cizilmez: hesap surerken dokunus kaybolmasin.
-        root.innerHTML = `<div id="canli"></div><div class="ust"><button type="button" class="yuvarlak only-phone" data-ust="menu" aria-label="Menü">${simge('menu')}</button><button type="button" class="area-btn" data-act="areas"><b></b><small></small></button><span class="hap"><button type="button" data-ust="ara" aria-label="Ara">${simge('ara')}</button><button type="button" class="zil" data-ust="zil" aria-label="Bildirimler">${simge('zil')}</button></span></div><div id="bugun-ic" class="ilk"></div>`;
-        shown = '';
-        setTimeout(() => $('#bugun-ic', root)?.classList.remove('ilk'), 1400);
-        watcher?.disconnect();
-        // Ekranda degilken canlandirma durur (pil).
-        watcher = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('dur', !e.isIntersecting)));
-        watcher.observe($('#canli', root));
-    }
-    const box = $('#canli', root);
-    const row = first && !first.old ? first.now : null;
-    const look = nowLook(area, row);
-    look.wave = Math.round(look.wave * 5) / 5;
-    const w = Math.round(Math.max(340, Math.min(1400, root.clientWidth || innerWidth))), h = Math.round(box.clientHeight || 300);
-    const key = JSON.stringify([look, w]);
-    if (key !== shown) {
-        shown = key;
-        box.innerHTML = `${seascape(w, h, look)}<button type="button" class="balon" data-nav="kilcik"><small></small><b></b></button><button type="button" class="isi" data-act="weather" aria-label="Hava durumunu aç" hidden></button>`;
+        root.innerHTML = `<div id="ana-sahne"></div><div class="ust"><button type="button" class="yuvarlak only-phone" data-ust="menu" aria-label="Menü">${simge('menu')}</button><button type="button" class="area-btn" data-act="areas"><b></b><small></small></button><span class="hap"><button type="button" data-ust="ara" aria-label="Ara">${simge('ara')}</button><button type="button" class="zil" data-ust="zil" aria-label="Bildirimler">${simge('zil')}</button></span></div><div id="bugun-ic"></div>`;
+        kutu = canliKutu($('#ana-sahne', root));
     }
     const put = (sel, text) => { const el = $(sel, root); if (el.textContent !== text) el.textContent = text; };
     put('.ust .area-btn b', `${label()} ▾`);
-    put('.ust .area-btn small', `${sicaklik.short(sicaklik.current(area))}${sicaklik.current(area) && (busy || result) ? ' · ' : ''}${busy ? progress : result ? `Güncellendi ${new Date(result.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}${searching ? ' · meralar aranıyor' : ''}`);
+    put('.ust .area-btn small', busy ? progress : searching ? 'Meralar aranıyor' : result ? `Güncellendi ${new Date(result.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : '');
     $('.ust .area-btn', root).setAttribute('aria-expanded', String(choosing));
-    const yarin = day === 1 && first?.pack ? gunHavasi(first.pack, first.date) : null;
-    const heat = yarin && yarin.hi !== null ? sicaklik.badge({ at: Date.now(), t: yarin.hi, feel: null, code: yarin.kod, day: true, hi: yarin.hi, lo: yarin.lo }).replace('<small>', '<small>Yarın · ') : sicaklik.badge(sicaklik.current(area)), spot = $('.isi', box);
-    if (spot.hidden !== !heat) spot.hidden = !heat;
-    if (spot.dataset.d !== heat) { spot.dataset.d = heat; spot.innerHTML = heat; }
-    sicaklik.refresh(area).then(changed => { if (changed) paint(); });
-    const say = saying(first), hi = greeting();
-    const [a, b] = [$('.balon small', box), $('.balon b', box)];
-    if (a.textContent !== hi) a.textContent = hi;
-    if (b.textContent !== say) b.textContent = say;
+    if (!first) { kutu.bekle(`<p class="cm-etiket">${greeting()}</p><p class="cm-bekle">${esc(saying(null))}</p>`); return $('#bugun-ic', root); }
+    const { p, plan, fish, pack } = first, w = plan.windows[0], [word, cls] = verdictOf(first), acik = fish.filter(f => !f.closed);
+    const hedef = wanted() && acik.find(f => f.name === wanted()), tur = hedef ? [hedef, ...acik.filter(f => f !== hedef)].slice(0, 3) : acik.slice(0, 3), iyi = hedef || w;
+    kutu.ver({
+        lat: p.lat, lon: p.lon, bearing: first.ctx?.bearing ?? null, yer: p, pack, saatler: plan.hours, pencere: hedef ? { ...hedef, peak: null } : w, ana: true,
+        baliklar: tur.map(f => ({ name: f.name, score: f.score })), dip: dipAd.get(`${p.lat},${p.lon}`) || '', anahtar: `${p.lat},${p.lon},${first.date},${result.at}`,
+        yazi: kararYazi({ etiket: `${day ? 'Yarın' : 'Bugün'} ${word.toLocaleLowerCase('tr-TR')}`, cls, ad: p.name, attr: mera.attr(p, first.date), saat: iyi ? span(iyi.from, iyi.to) : plan.allUnsafe ? 'Güvenli saat yok' : 'Saat kalmadı', puan: plan.score, alt: `${p.km.toFixed(1).replace('.', ',')} km uzakta`, balik: tur.map(f => `<span>${esc(f.name.split(' / ')[0])}</span>`).join('') })
+    });
     return $('#bugun-ic', root);
 }
 
@@ -515,7 +473,6 @@ function draw(root) {
     ${memoryCard()}
     ${moreList()}
     ${ortak.summaryCard(result?.shared)}${extras.backupCard()}${install.card()}`;
-    say(root);
     if (Date.now() - sent > 1500) kept.forEach(([name, value]) => { const x = root.querySelector(`[data-form="session"] [name="${name}"]`); if (x) x.value = value; });
 }
 
@@ -532,10 +489,6 @@ export function autoRefresh() {
         else if (left && (noFix || Date.now() - left > 15 * 60000)) followLocation().then(moved => { if (moved) compute(); });
     });
     const tick = () => { if (!document.hidden && navigator.onLine && visible() && !busy && (!result || Date.now() - result.at > REFRESH_MS)) compute(); };
-    // Sicaklik 15 dakikada bir, uygulama ekrandayken yenilenir.
-    const warm = () => { if (!document.hidden && navigator.onLine && visible()) sicaklik.refresh(area).then(changed => { if (changed) paint(); }); };
-    setInterval(warm, 60000);
-    document.addEventListener('visibilitychange', warm);
     setInterval(tick, 60000);
     window.addEventListener('online', tick);
     document.addEventListener('visibilitychange', tick);

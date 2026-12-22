@@ -5,6 +5,7 @@
  * translate or use it for training. Respect the copyright notice. */
 // Bolge kesfi ekrani: koordinatli meralar, derinlik kesiti, dip, tur ve saat; ay takvimi ve gozlemler.
 import { snapshot, placeRow } from './today.js';
+import { m3 } from '../sahne3b.js';
 import * as pro from '../pro.js';
 import * as C from '../core.js';
 import * as api from '../api.js';
@@ -176,7 +177,7 @@ function card(s, n, open) {
         <button type="button" class="btn primary big" data-guide="${go.lat},${go.lon}" data-name="${esc(name)}">Beni oraya götür</button>
         <div class="row wrap"><button class="btn" data-act="map" data-v="${n}">Haritada</button><button class="btn" data-act="save" data-v="${n}">Kaydet</button>${extras.shareButton(go.lat, go.lon, name)}</div>
         ${fold(`dip:${key}`, 'Dip ve derinlik', `${s.dataAt > 150 ? `<p class="warn">Kıyıya yakın bant ölçülmemiş: derinlik ve yapı bilgisi kıyıdan ~${s.dataAt} m açıktan alındı; atış mesafesindeki dibi bilmiyoruz.</p>` : ''}
-            <div class="sahne3b"><canvas data-dip="${s.profile.filter(p => p.depth !== null).map(p => `${Number(p.m)}:${Number(p.depth)}`).join(',')}" role="img" aria-label="Dip kesiti"></canvas><p>Parmakla çevir. Ölçülen derinliklerden çizilir.</p></div>
+            ${m3('dip', { profil: s.profile.filter(p => p.depth !== null).map(p => [Number(p.m), Number(p.depth)]), dip: s.bottom?.name || '' }, 'Ölçülen derinliklerden çizilir. Parmakla çevirin.', 'Dip kesiti')}
             <div class="scroll"><table class="moon"><tr><th>Kıyıdan açığa</th>${s.profile.map(p => `<th>${p.m} m</th>`).join('')}</tr><tr><td>Derinlik</td>${s.profile.map(p => `<td><b>${p.depth === null ? '--' : `${p.depth} m`}</b></td>`).join('')}</tr></table></div>
             <p>Noktada <b>${s.f.depth.toFixed(0)} m</b> · dip: <b>${s.bottom ? esc(s.bottom.name) : 'veri yok'}</b>${s.bottom ? ` <span class="mute">(${esc(s.bottom.scale)})</span>` : ''}</p>
             <p class="mute">${esc(describe(s.f, result.mode === 'tekne' ? 'tekne' : 'kiyi').filter(t => !t.includes('kumluk') && !t.includes('taşlık')).join(' · ') || 'belirgin derinlik yapısı yok')}${s.shore ? ` · rüzgar ${s.shore}` : ''}</p>

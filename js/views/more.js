@@ -19,7 +19,7 @@ import { app, chips, WARNINGS_URL } from '../ui.js';
 // [baslik, [ekran, simge, ad, aciklama]]
 export const GROUPS = [
     ['Av', [['plan', 'plan', 'Av planla', 'Nokta, gün ve tekniğe göre saatler'], ['noktalar', 'nokta', 'Noktalarım', 'Kayıtlı meralar ve fırsat taraması'], ['planlar', 'takvim', 'Kayıtlı planlar', 'Planlar ve takvime ekleme'], ['arsiv', 'arsiv', 'Av arşivi', 'Avlarım ve paylaşılan avlar'], ['tekne', 'tekne', 'Tekne&Bot&Kano', 'Bota çıkılır mı, çukur, kırık, batık'], ['rozet', 'rozet', 'Rozetlerim', 'Rütbe, rozetler ve balık albümü'], ['takim', 'canta', 'Takım çantam', 'Kamış, makine, yem']]],
-    ['Bilgi', [['kilcik', 'soru', 'Kılçık’a sor', 'Yer, saat, yem; “bu balık alınır mı?”'], ['turler', 'balik', 'Tür rehberi', 'Mevsim, yem ve yasal sınırlar'], ['rehber', 'dugum', 'Sahte, takım ve düğüm', 'Renk, gece-gündüz ihtimali, canlandırmalı düğümler']]]
+    ['Bilgi', [['kilcik', 'soru', 'Kılçık’a sor', 'Yer, saat, yem; “bu balık alınır mı?”'], ['turler', 'balik', 'Tür rehberi', 'Mevsim, yem ve yasal sınırlar'], ['atis', 'atis', 'Atış simülatörü', 'Rüzgarda sahten kaç metre gider'], ['rehber', 'dugum', 'Sahte, takım ve düğüm', 'Renk, gece-gündüz ihtimali, canlandırmalı düğümler']]]
 ];
 const link = (href, icon, title, note, extra = '') => satir('', icon, title, note).replace('<button type="button"', `<a href="${href}" ${extra}`).replace('</button>', '</a>');
 

@@ -7,7 +7,7 @@
 import * as C from './core.js';
 import { gunHavasi } from './ozet.js';
 import { esc, windColor, WARNINGS_URL } from './ui.js';
-import { denizEtiketi } from './sahne3b.js';
+import { m3 } from './sahne3b.js';
 
 const day = t => new Date(`${t.slice(0, 10)}T12:00`).toLocaleDateString('tr-TR', { weekday: 'long' });
 const limit = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -52,7 +52,7 @@ export function alert(pack, date, offset = 10800) {
 
 /** Secilen gune ait kart: o gun firtinaliysa firtina karti; degilse o gunun sakin hava ozeti.
  *  Baska bir yakin gun (48 sa) firtinaliysa altina kucuk bir uyari satiri eklenir. */
-export function panel(pack, date, offset = 10800, yarin = false) {
+export function panel(pack, date, offset = 10800, yarin = false, bearing = null) {
     if (!pack?.rows?.length || !date) return '';
     const s = C.stormOn(pack, date, Date.now());
     if (s) return card(s, offset);
@@ -64,7 +64,7 @@ export function panel(pack, date, offset = 10800, yarin = false) {
     const kmh = kt => Math.round((kt || 0) * 1.852);
     return `<section class="firtina sakin" style="--f:#2ea3ef" aria-label="${yarin ? 'Yarının havası' : 'Günün havası'}">${drawing(mild)}<div class="fbas">${icon(mild)}<div><h2>${yarin ? 'Yarının havası' : 'Günün havası'}</h2><p>En sert değerler</p></div></div>
         <div class="olcu">${cell('Rüzgar', kmh(g.ruzgar), 'km/sa', windColor(g.ruzgar || 0))}${cell('Hamle', kmh(g.hamle), 'km/sa', windColor(g.hamle || 0))}${g.dalga ? cell('Dalga', g.dalga.toFixed(1).replace('.', ','), 'metre', '#5fd6cf') : ''}</div>
-        ${denizEtiketi(g.dalga, mild.wind * 1.852, pack.rows.find(x => x.time.startsWith(`${date}T12`))?.dir, false)}
+        ${m3('ruzgar', { yon: pack.rows.find(x => x.time.startsWith(`${date}T12`))?.dir ?? 0, ruzgar: kmh(g.ruzgar), dalga: g.dalga || 0, bearing }, 'Öğlen rüzgar yönü, günün en sert değerleriyle. Parmakla çevirin.', 'Rüzgar maketi')}
         ${heads}
         <p class="alt"><span>KILÇIK’ın tahminidir</span><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmî uyarılar ›</a></p></section>`;
 }

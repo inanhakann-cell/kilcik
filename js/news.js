@@ -10,15 +10,14 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
-        v: 110, date: '22.12.2026', title: 'Yeni görünüm',
+        v: 110, date: '22.12.2026', title: 'Canlı kıyı',
         items: [
-            'Ana ekranda en iyi saat büyük yazılır; altındaki saat cetvelinde sarı çubuklar en iyi aralığı gösterir, dokununca o saatin havası çıkar.',
-            'Yeni renkler ve okunaklı yazı tipi; gece ve gündüz görünümü.',
-            '"Av kaydet" düğmesi alt menüyle çakışmıyor.',
-            'Hava, mera listesi ve günlük ekranları yeniden düzenlendi.',
-            '3B deniz: dalga ve rüzgarı parmakla çevirerek görün; mera taramasında dip kesiti.',
-            '"Hızlı işlem" düğmesi açılır menü oldu.',
-            'Noktalarım ekranındaki çift düğmeler kaldırıldı; balık rehberindeki bozuk ay şeridi düzeltildi.'
+            'Ana ekranda seçilen meranın 3B sahnesi var: güneş, ay, bulut, dalga ve rüzgar o saatin tahmininden gelir. Saat eğrisini kaydırın ya da “Günü oynat”a dokunun.',
+            '“Suya dal” ile o gün öne çıkan balıkları görün. Balıklar temsilidir.',
+            'Hava ekranında rüzgar maketi ve 30 günlük 3B ay; mera taramasında 3B dip kesiti.',
+            'Atış simülatörü: ağırlık, güç, açı ve rüzgarla sahteniz kaç metre gider.',
+            'Balık rehberinde her türün 3B modeli.',
+            'Bütün ekranların görünümü yenilendi; “Hızlı işlem” düğmesi açılır menü oldu.'
         ]
     },
     {

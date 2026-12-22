@@ -20,8 +20,10 @@ import { dipLine } from './dip.js';
 import { meraKarti, meraTakimlari } from './eslesme.js';
 import { bugunUyum, kartHtml as pusulaKart } from './pusula.js';
 import { derinlikSatiri, derinlikDoldur } from './seabed.js';
-import { bucket, strip, conditions, factorBars, tip, fishRow } from './views/today.js';
+import { bucket, conditions, factorBars, tip, fishRow } from './views/today.js';
 import { satir, simge } from './simge.js';
+import { koru } from './sahne3b.js';
+import { canliKutu, bakis } from './canli-mera.js';
 import { app, esc, uid, persist, grade, mapsUrl, fold, opened, toast } from './ui.js';
 
 const span = w => `${C.hhmm(w.from)}–${C.hhmm(w.to)}`;
@@ -49,13 +51,12 @@ function body() {
     const followed = takip.on(p.lat, p.lon);
     const saved = mine();
     return `<div class="gunler" role="group" aria-label="Gün">${dates.map(chip).join('')}</div>
-        ${firtina.panel(pack, date, pack.offset, date === dates[1])}
-        <section class="card"><div class="bas"><div><p class="etiket ${cls}">${word}</p><h2>${w ? `${span(w)}` : plan.allUnsafe ? 'Güvenli saat yok' : 'Uygun saat kalmadı'}</h2><p class="mute">${w ? `En iyi saat · şans <b class="${grade(plan.score)[1]}">${grade(plan.score)[0]}</b>` : 'Başka bir gün seçin.'}${plan.windows[1] ? `<br>İkinci saat ${span(plan.windows[1])}` : ''}</p></div>${bucket(plan.score)}</div>
+        <section class="card mera-karar"><div class="bas"><div><p class="etiket ${cls}">${word}</p><h2>${w ? `${span(w)}` : plan.allUnsafe ? 'Güvenli saat yok' : 'Uygun saat kalmadı'}</h2><p class="mute">${w ? `En iyi saat · şans <b class="${grade(plan.score)[1]}">${grade(plan.score)[0]}</b>` : 'Başka bir gün seçin.'}${plan.windows[1] ? `<br>İkinci saat ${span(plan.windows[1])}` : ''}</p></div>${bucket(plan.score)}</div>
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))}</p>` : ''}</section>
-        ${plan.hours.length ? `<section class="card"><h2>Saat saat</h2>${strip(plan)}</section>` : ''}
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button><button type="button" class="btn" data-m="git" ${w || going ? '' : 'disabled'}>${going ? '✓ Gidiyorum' : 'Buraya gidiyorum'}</button></div>
         ${meraKarti(meraTakimlari(app.state.catches, app.state.tackle, p))}
         ${pusulaKart(bugunUyum(app.state.catches, pack, w?.peak.row, p.name))}
+        ${firtina.panel(pack, date, pack.offset, date === dates[1], ctx.bearing)}
         ${row ? `<section class="card"><h2>${first ? 'Şu an burada' : `O gün ${C.hhmm(row.time)}`}</h2>${conditions(row, ctx.bearing)}</section>` : ''}
         ${fish.length ? `<section class="card"><h2>Balık ve yem</h2>${fish.slice(0, 3).map(fishRow).join('')}${fish.length > 3 ? fold('mera-balik', 'Diğer balıklar', fish.slice(3, 9).map(fishRow).join(''), open, 'sub') : ''}</section>` : ''}
         ${w ? `<section class="card">${fold('mera-neden', `Neden ${w.peak.score} puan?`, factorBars(w), open, 'sub ilk')}</section>` : ''}
@@ -65,11 +66,21 @@ function body() {
         <div class="row wrap"><a class="btn" href="${mapsUrl(p.lat, p.lon)}" target="_blank" rel="noopener">Yol tarifi</a>${extras.shareButton(p.lat, p.lon, p.name)}</div>
         <section class="card">${nearLine(p.lat, p.lon)}${islandWarning(p.lat, p.lon)}${ulasimSatiri(p.lat, p.lon, p.id)}${dipLine(p.lat, p.lon)}${derinlikSatiri(p.lat, p.lon)}${tip(p)}<p class="mono">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</p><p class="mute">Puan kural tabanlı tahmindir; balık garantisi değildir. Avın serbest ve ulaşımın güvenli olduğunu yerinde kontrol edin.</p></section>`;
 }
+let kutu = null;
+/** Ustteki 3B sahne: secilen gunun saatleri. */
+function sahneVer() {
+    const fish = speciesActivity(pack, plan.hours, { salt: p.water !== 'tatli' }).filter(f => !f.closed).slice(0, 3), w = plan.windows[0];
+    kutu ||= canliKutu(box.querySelector('#mera-sahne'));
+    kutu.ver({ lat: p.lat, lon: p.lon, bearing: shore?.bearing ?? null, yer: p, pack, saatler: plan.hours, pencere: w, baliklar: fish.map(f => ({ name: f.name, score: f.score })), dip: '', anahtar: `${date},${pack.updatedAt}`, yazi: `<p class="cm-etiket">${bakis(shore?.bearing)}</p>` });
+}
 function paint() {
     if (!katman.isOpen('mera')) return;
     const el = box.querySelector('.mera-govde');
     const y = box.querySelector('.yaprak').scrollTop;
+    const kalan = koru(el);
     el.innerHTML = body();
+    kalan();
+    sahneVer();
     derinlikDoldur(el);
     box.querySelector('.yaprak').scrollTop = y;
 }
@@ -110,7 +121,8 @@ export async function open(place, day = '') {
     pack = null;
     date = day;
     asking = false;
-    box = katman.open('mera', 'alt', 'Mera sayfası', `${katman.bar(esc(p.name))}<div class="mera-govde"><section class="card"><p>Hava ve deniz verisi alınıyor…</p></section></div>`);
+    kutu = null;
+    box = katman.open('mera', 'alt', 'Mera sayfası', `${katman.bar(esc(p.name))}<div id="mera-sahne"></div><div class="mera-govde"><section class="card"><p>Hava ve deniz verisi alınıyor…</p></section></div>`);
     box.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) act(b.dataset.m, b.dataset.v); });
     try {
         const got = await Promise.all([api.loadPack(p.lat, p.lon, p.water !== 'tatli'), api.shoreInfo(p.lat, p.lon).catch(() => null)]);
