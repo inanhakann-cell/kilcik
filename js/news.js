@@ -10,6 +10,15 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 110, date: '22.12.2026', title: 'Yeni görünüm',
+        items: [
+            'Ana ekranda en iyi saat büyük yazılır; altındaki saat cetvelinde sarı çubuklar en iyi aralığı gösterir, dokununca o saatin havası çıkar.',
+            'Yeni renkler ve okunaklı yazı tipi; gece ve gündüz görünümü.',
+            '"Av kaydet" düğmesi alt menüyle çakışmıyor.',
+            'Noktalarım ekranındaki çift düğmeler kaldırıldı; balık rehberindeki bozuk ay şeridi düzeltildi.'
+        ]
+    },
+    {
         v: 109, date: '22.12.2026', title: 'Daha sade ana ekran',
         items: [
             'Nereye, saat kaçta ve hangi balık cevabı artık en üstte.',

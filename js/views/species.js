@@ -19,7 +19,7 @@ export function render(root) {
     const list = SPECIES.filter(s => s.ortam === water).sort((a, b) => b.aylar.includes(month) - a.aylar.includes(month));
     root.innerHTML = `<section class="card">${chips('water', [['tuzlu', 'Deniz'], ['tatli', 'Tatlı su']], water)}
         <p class="mute">Yasal sınırlar: 6/2 tebliğ metni, ${LEGAL_DATE} tarihinde okundu. <a href="${LEGAL_URL}" target="_blank" rel="noopener">Resmi metin</a>. Mevsim ve yöntem bilgisi genel balıkçılık bilgisidir.</p></section>
-    <section class="card ay-lejant"><b>Ay şeridi</b><div class="months"><span class="on">O</span><span class="on now">N</span><span>M</span></div><p class="mute"><span class="lj on"></span> verimli dönem · <span class="lj now"></span> içinde bulunduğumuz ay · <span class="lj"></span> düşük / geçiş. Kırmızı “Av yasağı” etiketi tebliğdeki koruma dönemidir.</p></section>
+    <section class="card ay-lejant"><b>Ay şeridi renkleri</b><p class="mute"><span class="lj on"></span> verimli dönem · <span class="lj now"></span> içinde bulunduğumuz ay · <span class="lj"></span> düşük / geçiş. Kırmızı “Av yasağı” etiketi tebliğdeki koruma dönemidir.</p></section>
     <div class="cols">${list.map(s => {
         const r = ruleFor(s.ad);
         return `<section class="card"><div class="row between"><h2>${esc(s.ad)}</h2><span class="pill ${inClosedSeason(r, today) ? 'bad' : s.aylar.includes(month) ? 'ok' : 'mute'}">${inClosedSeason(r, today) ? 'Av yasağı' : s.aylar.includes(month) ? 'Mevsiminde' : 'Mevsim dışı'}</span></div>

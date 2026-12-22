@@ -37,7 +37,7 @@ export const spots = {
         root.innerHTML = `${mapTabs('noktalar')}<div class="row wrap top"><button class="btn primary" data-act="add">Haritadan ekle</button>
         <button class="btn" data-act="paste">Bağlantıdan ekle</button>
         <button class="btn" data-act="score">Fırsat taraması (7 gün)</button>
-        <button class="btn ${app.state.spots.length ? 'primary' : ''}" data-act="gpx" ${app.state.spots.length ? '' : 'disabled'}>GPX indir</button>
+        ${app.state.spots.length ? '<button class="btn" data-act="gpx">GPX indir</button>' : ''}
         <label class="btn">GPX içe aktar<input type="file" accept=".gpx,application/gpx+xml,text/xml" data-field="gpx" hidden></label>
         <button class="btn" data-act="samples">Örnek kıyı noktaları</button></div>
         <div id="scan">${scanHtml()}</div>
@@ -45,7 +45,7 @@ export const spots = {
             <p class="mono">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</p>${s.note ? `<p>${esc(s.note)}</p>` : ''}${nearLine(s.lat, s.lon)}${islandWarning(s.lat, s.lon)}${ulasimSatiri(s.lat, s.lon)}${dipLine(s.lat, s.lon)}${derinlikSatiri(s.lat, s.lon)}${meraKarti(meraTakimlari(app.state.catches, app.state.tackle, { name: s.name, lat: s.lat, lon: s.lon }, 3))}
             <div class="row wrap"><button class="btn primary" data-act="plan" data-v="${s.id}">Planla</button><button class="btn" data-act="show" data-v="${s.id}">Haritada</button>
             <a class="btn" href="${mapsUrl(s.lat, s.lon)}" target="_blank" rel="noopener">Yol tarifi</a>${guide.button(s.lat, s.lon, s.name)}<button class="btn" data-act="edit" data-v="${s.id}">Düzenle</button><button class="btn danger" data-act="del" data-v="${s.id}">Sil</button>${extras.shareButton(s.lat, s.lon, s.name)}</div>${extras.floorChips(s.lat, s.lon)}</section>`).join('')
-        || `${empty('Henüz kayıtlı noktanız yok.')}<div class="row wrap"><button class="btn primary" data-act="add">Haritadan nokta ekle</button><button class="btn" data-act="samples">Örnek kıyı noktalarını yükle</button></div>`}`;
+        || `${empty('Henüz kayıtlı noktanız yok.')}`}`;
         derinlikDoldur(root);
     },
     async change(field, input, root) {
