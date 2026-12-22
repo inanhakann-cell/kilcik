@@ -10,6 +10,17 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 113, date: '22.12.2026', title: 'Av provası ve yeni Kılçık',
+        items: [
+            'Av provası: gideceğin avı evden çıkıştan dönüşe kadar saat saat 3B izle. Işık, rüzgar, dalga ve balıklar o saatin tahminiyle çizilir; Kılçık anlatır, istersen sesli okur.',
+            'Çantan: o avın karanlığına, yağmuruna ve balığına göre hazırlanan liste. Hazır olanı işaretle.',
+            'Kılçık artık 3B ve teknesinde. Alt çubuktaki halkası denizi söyler: yeşil sakin, sarı dikkat, kırmızı gitme.',
+            'Alınır mı: balığı 3B ölçü tahtasında ölç, yasal sınırı hemen gör. İnternetsiz çalışır.',
+            'Menü tek ekranda ve resimli; iki ayrı menüdeki aynı satırlar kalktı.',
+            'Kılçık’a sor sadeleşti: sorunun yanıtı balonda, önceki sorular altta.'
+        ]
+    },
+    {
         v: 112, date: '22.12.2026', title: 'Denizin üstü canlandı',
         items: [
             'Haritada derinlik kabartması, akıntı, su sıcaklığı ve berraklık yalnız denizin üstüne, ölçülen değere göre çiziliyor; karaya taşmıyor.',

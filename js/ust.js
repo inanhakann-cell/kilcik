@@ -8,28 +8,30 @@ import * as katman from './katman.js';
 import * as mera from './mera.js';
 import * as api from './api.js';
 import { SPECIES } from './species.js';
-import { GROUPS } from './views/more.js';
+import { GROUPS, karolar, hedef } from './views/more.js';
 import { progress } from './views/rozet.js';
 import { snapshot } from './views/today.js';
 import { showSpecies } from './views/species.js';
 import { shrink } from './views/log.js';
 import { ask, getAi } from './ai.js';
-import { face } from './maskot.js';
+import { reisTuval } from './reis-tuval.js';
 import { simge, satir, grup } from './simge.js';
 import { app, esc } from './ui.js';
 
 const fold = t => t.toLocaleLowerCase('tr-TR').replace(/[çğıöşüâîû]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }[c]));
 
+/** Kilcik'in teknesi: menunun ve sohbet ekraninin ustunde ayni 3B sahne, bolgenin o saatki havasiyla. */
 export function drawer() {
-    const rank = progress(app.state.catches);
-    katman.open('yan-menu', 'yan', 'Menü', `<button type="button" class="x-kapat" aria-label="Kapat" data-kapat>✕</button><button type="button" class="kimlik" data-nav="rozet">${face(56)}<span><b>${rank.rank}</b><small>${rank.days} av günü</small></span></button>
-        ${GROUPS.map(([title, rows]) => grup(title, rows.filter(([v]) => v !== 'rozet').map(([v, icon, name]) => satir(`data-nav="${v}"`, icon, name)).join(''))).join('')}
-        ${grup('Uygulama', satir('data-nav="daha"', 'zil', 'Bildirim, görünüm, paylaşım') + satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek') + '<a class="satir" href="kilavuz.html">' + simge('kitap') + '<span><b>Kullanım kılavuzu</b></span><i class="ok-isareti" aria-hidden="true">›</i></a><a class="satir" href="gizlilik.html">' + simge('kalkan') + '<span><b>Gizlilik politikası</b></span><i class="ok-isareti" aria-hidden="true">›</i></a>')}`);
+    const g = progress(app.state.catches), kalan = g.next ? `${g.next[1]} rütbesine ${g.next[0] - g.days} av günü` : 'En üst rütbedesin';
+    katman.open('guverte', 'alt', 'Menü', `<button type="button" class="x-kapat" aria-label="Kapat" data-kapat>✕</button>
+        <button type="button" class="gv-ust" data-nav="rozet">${reisTuval(1.62)}<span><small>${g.days} av günü</small><b>${g.rank}</b><small>${kalan}</small></span></button>
+        ${karolar()}
+        ${grup('Uygulama', satir('data-nav="daha"', 'zil', 'Tercihler', 'Bildirim, görünüm, paylaşım, yenilikler') + satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek') + '<a class="satir" href="kilavuz.html">' + simge('kitap') + '<span><b>Kullanım kılavuzu</b></span><i class="ok-isareti" aria-hidden="true">›</i></a>')}`);
 }
 
 // ---- Arama: ekran, balik, mera; istenirse yer adi ----
 export function search() {
-    const screens = [...GROUPS.flatMap(g => g[1]), ['hava', 'hava', 'Hava ve deniz', 'rüzgar dalga basınç gelgit su'], ['harita', 'mera', 'Harita', 'meralar katman radar'], ['gunluk', 'kayit', 'Günlük', 'av kaydet balık tuttum'], ['ayarlar', 'ayar', 'Ayarlar ve yedek', 'güvenlik sınır yedek'], ['daha', 'menu', 'Bildirim, görünüm, paylaşım', 'gündüz büyük yazı izin']];
+    const screens = [...GROUPS.flatMap(g => g[1]), ['kilcik', 'soru', 'Kılçık’a sor', 'soru yer saat yem güvenlik yasak'], ['harita', 'mera', 'Harita', 'meralar katman radar'], ['ayarlar', 'ayar', 'Ayarlar ve yedek', 'güvenlik sınır yedek'], ['daha', 'menu', 'Tercihler', 'bildirim görünüm yenilikler gündüz büyük yazı izin paylaşım']];
     const box = katman.open('arama', 'tam', 'Arama', `${katman.bar('Ara')}<form class="row sor" data-ara><input type="search" placeholder="Mera, balık, ekran veya yer adı" aria-label="Ara" autocomplete="off" maxlength="60"><button class="btn primary" aria-label="Yer ara">${simge('ara')}</button></form><div class="sonuc"></div>`);
     const input = box.querySelector('input'), out = box.querySelector('.sonuc');
     const spots = () => {
@@ -45,7 +47,7 @@ export function search() {
         const pages = q ? screens.filter(([, , a, b]) => hit(`${a} ${b}`)).slice(0, 6) : [];
         out.innerHTML = `${places.length ? grup('Meralar', places.map(x => satir(mera.attr(x), x.mine ? 'nokta' : 'mera', esc(x.name), x.score == null ? '' : `bugünkü hesap ${x.score}/100`)).join('')) : ''}
             ${fish.length ? grup('Balıklar', fish.map(s => satir(`data-balik="${esc(s.ad)}"`, 'balik', esc(s.ad), esc(s.yem))).join('')) : ''}
-            ${pages.length ? grup('Ekranlar', pages.map(([v, icon, a]) => satir(`data-nav="${v}"`, icon, a)).join('')) : ''}
+            ${pages.length ? grup('Ekranlar', pages.map(([v, icon, a]) => satir(hedef(v), icon, a)).join('')) : ''}
             ${q.length > 1 ? `<div class="grup">${satir('data-yerara', 'ara', `“${esc(input.value.trim())}” adlı yeri haritada ara`, 'Yer adı arama servisine gönderilir')}</div><div class="yerler-sonuc"></div>` : ''}
             ${q && !places.length && !fish.length && !pages.length ? '<p class="mute">Uygulama içinde bulunamadı; yer adıysa haritada arayın.</p>' : ''}`;
     };

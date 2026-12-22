@@ -67,7 +67,7 @@ export function ask() {
         <p class="mute">Uygulama kapalıyken bildirimin geldiği anda telefonun kendi sesi duyulur.</p>`}</section>
         <button type="button" class="btn primary big" data-answer="yes">Evet, sesli olsun</button>
         <button type="button" class="btn big" data-answer="no">Hayır</button>
-        <p class="mute">Sonradan ☰ Menü → Av bildirimi’nden değiştirebilirsiniz.</p></div>`;
+        <p class="mute">Sonradan ☰ Menü → Tercihler → Av bildirimi’nden değiştirebilirsiniz.</p></div>`;
     box.addEventListener('click', e => {
         const answer = e.target.closest('[data-answer]')?.dataset.answer;
         if (!answer) return;

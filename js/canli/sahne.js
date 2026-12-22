@@ -98,7 +98,7 @@ export function canliMera(cv, o) {
     baliklar(o.baliklar); let sonB = JSON.stringify(o.baliklar);
 
     // Gorus (Secchi, m), su rengi ve akinti (sahnede x: saga, z: kiyiya) olcumden gelir; olcum yoksa varsayilan
-    let gorus = null, suRenk = null; const ak = { x: { value: 0 }, z: { value: 0 } }, gec = { x: 0, z: 0 };
+    let gorus = null, suRenk = null, kisi = true; const ak = { x: { value: 0 }, z: { value: 0 } }, gec = { x: 0, z: 0 };
     let hedef = o.pack ? anlik(o.pack, o.ms, o.lat, o.lon) : null, simdi = hedef, dalis = 0, dalHedef = 0, yaw = 0, pitch = 0, simsek = 0, sonT = 0;
     const kar = (a, b, k) => a + (b - a) * k, renkSu = new T.Color(), oteki = new T.Vector3();
     const yumusak = k => k * k * (3 - 2 * k);
@@ -128,14 +128,14 @@ export function canliMera(cv, o) {
             const gun = Math.max(U.uGun.value, 0.12);
             renkSu.setRGB(0.01 + 0.03 * gun, 0.055 + 0.30 * gun, 0.085 + 0.34 * gun); scene.background = suAlti ? renkSu : null; scene.fog.color.copy(renkSu); if (suRenk) { renkSu.lerp(suRenk, 0.45 * gun); scene.fog.color.copy(renkSu); } scene.fog.density = suAlti ? (gorus ? Math.max(0.055, Math.min(0.42, 1.15 / gorus)) : 0.13) : 0.00001;
             kubbe.position.copy(cam.position);
-            for (const x of [adam, kayik, yagmur, ...kuslar]) x.visible = !suAlti;
+            for (const x of [kayik, yagmur, ...kuslar]) x.visible = !suAlti; adam.visible = !suAlti && kisi; samandira.visible = kisi;
             samandira.position.set(sx, dalgaY(U, sx, sz) + 0.03, sz); samandira.rotation.set(Math.sin(t * 1.3) * 0.15, 0, Math.cos(t * 1.7) * 0.16);
             adam.userData.kam.rotation.x = Math.sin(t * 0.8) * 0.012 - Math.max(0, Math.sin(t * 0.33) - 0.985) * 6;
             if (bot) { const q = bot.position, y = dalgaY(U, q.x, q.z); bot.position.y = y * 0.85 + 0.06; bot.rotation.z = Math.max(-0.3, Math.min(0.3, (dalgaY(U, q.x + 1, q.z) - dalgaY(U, q.x - 1, q.z)) * 0.32)); bot.rotation.x = Math.max(-0.3, Math.min(0.3, (dalgaY(U, q.x, q.z - 0.7) - dalgaY(U, q.x, q.z + 0.7)) * 0.4)); bot.visible = !suAlti; }
             // Misina: kamis ucundan samandiraya, hafif sarkik
             adam.updateWorldMatrix(true, true); adam.userData.uc.getWorldPosition(oteki);
             const P = misinaG.attributes.position; for (let i = 0; i < 24; i++) { const k = i / 23; P.setXYZ(i, kar(oteki.x, sx, k), kar(oteki.y, samandira.position.y + 0.3, k) - Math.sin(k * Math.PI) * 0.35, kar(oteki.z, sz, k)); } P.needsUpdate = true;
-            misina.visible = !suAlti;
+            misina.visible = !suAlti && kisi;
             kayik.position.y = dalgaY(U, kayik.position.x, kayik.position.z) * 0.7; kayik.rotation.z = Math.sin(t * 0.9) * 0.05 * (1 + (a.dalga || 0)); kayik.visible = !suAlti && a.ruzgar < 32 && (a.dalga || 0) < 1.3 && !a.firtina;
             kuslar.forEach(m => { const f = t * 0.22 + m.userData.f; m.position.set(Math.cos(f) * 4 + 2, 4.6 + Math.sin(f * 2) * 0.5, -11 + Math.sin(f) * 4); m.rotation.y = -f + Math.PI; const kn = Math.sin(t * 5 + m.userData.f) * 0.4; m.userData.kanat[0].rotation.z = kn; m.userData.kanat[1].rotation.z = -kn; m.visible = !suAlti && U.uGun.value > 0.25 && a.yagis < 0.4; });
             yagmur.visible = !suAlti && a.yagis > 0.05; if (yagmur.visible) { yagmur.position.y = -((t * 9) % 4); yagmur.rotation.z = Math.min(0.5, a.ruzgar / 90); yagmur.material.opacity = Math.min(0.6, 0.2 + a.yagis * 0.2); }
@@ -160,6 +160,8 @@ export function canliMera(cv, o) {
         saat(ms) { hedef = anlik(o.pack, ms, o.lat, o.lon); if (DURGUN()) simdi = hedef; s.yenile(); return hedef; },
         dal(v) { dalHedef = v ? 1 : 0; pitch = 0; if (DURGUN()) dalis = dalHedef; s.yenile(); },
         veri(p) { o.pack = p; },
+        /** Balikci ve takimi gorunsun mu (provada varistan once yer bostur). */
+        kisi(v) { kisi = v; s.yenile(); },
         su({ gorus: g, renk: r, akinti: a }) { if (g !== undefined) gorus = g; if (r !== undefined) suRenk = r ? new T.Color(...r.map(q => q / 330)) : null; if (a !== undefined) { const k = a ? (a.yon - (o.bearing ?? 0)) * Math.PI / 180 : 0, h = a ? Math.min(1, a.hiz * 0.4) : 0; ak.x.value = Math.sin(k) * h; ak.z.value = -Math.cos(k) * h; } s.yenile(); },
         baliklar(l) { const k = JSON.stringify(l); if (k === sonB) return; sonB = k; baliklar(l); s.yenile(); },
         dip: dipTip, tip, _t: () => sonT

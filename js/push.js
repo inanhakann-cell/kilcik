@@ -204,7 +204,7 @@ export function prompt() {
         <p class="mute">Sunucuya yalnızca bildirim adresi, bölgenin yaklaşık konumu, hedef balık ve ayar gider.</p></section>
         <button type="button" class="btn primary big" data-answer="yes">İzin ver</button>
         <button type="button" class="btn big" data-answer="no">İzin verme</button>
-        <p class="mute">Sonradan ☰ Menü → Av bildirimi’nden değiştirebilirsiniz.</p></div>`;
+        <p class="mute">Sonradan ☰ Menü → Tercihler → Av bildirimi’nden değiştirebilirsiniz.</p></div>`;
     box.addEventListener('click', e => {
         const answer = e.target.closest('[data-answer]')?.dataset.answer;
         if (!answer) return;

@@ -25,7 +25,9 @@ import * as rozet from './views/rozet.js';
 import * as tekne from './views/tekne.js';
 import * as proView from './views/pro.js';
 import * as atis from './views/atis.js';
-import { face } from './maskot.js';
+import * as prova from './views/prova.js';
+import * as olcu from './views/olcu.js';
+import { face, setDurum } from './maskot.js';
 import { acilis } from './acilis.js';
 import './sahne3b.js';
 import './hareket-ui.js';
@@ -53,18 +55,27 @@ if (window.top !== window.self) {
     throw new Error('cerceve icinde');
 }
 
-const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet, tekne, atis, pro: proView };
-const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Menü', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim', tekne: 'Tekne&Bot&Kano', atis: 'Atış simülatörü' };
+const VIEWS = { bugun: today, hava: weather, kesif: explore, plan, harita: map, noktalar: spots, planlar: plans, takim: tackle, gunluk: log, turler: species, rehber, ayarlar: settings, daha: more, arsiv: archive, kilcik: kaptan, rozet, tekne, atis, prova, olcu, pro: proView };
+const TITLES = { hava: 'Hava ve deniz', kesif: 'Meralar', plan: 'Av planla', harita: 'Meralar', noktalar: 'Meralar', planlar: 'Kayıtlı planlar', takim: 'Takım çantam', gunluk: 'Günlük', turler: 'Tür rehberi', rehber: 'Rehber', ayarlar: 'Ayarlar', daha: 'Tercihler', arsiv: 'Av arşivi', kilcik: 'Kılçık', rozet: 'Rozetlerim', tekne: 'Tekne&Bot&Kano', atis: 'Atış simülatörü', prova: 'Av provası', olcu: 'Alınır mı?' };
 // Her ekranin basligi: simge, ad, tek cumle
-const PAGES = { atis: ['atis', 'Atış simülatörü', 'Ağırlık, açı ve rüzgarla atışını dene'], hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Sahte, takım ve düğüm', 'Hangi balığa hangi sahte, renk ve takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Menü', 'Tüm ekranlar ve tercihler'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'], pro: ['rozet', 'KILÇIK Pro', 'Ücretsiz ve Pro farkı'], tekne: ['tekne', 'Tekne&Bot&Kano', 'Bota çıkılır mı, çukur, kırık ve batıklar'] };
+const PAGES = { olcu: ['cetvel', 'Alınır mı?', 'Balığı ölç, yasal sınırı gör'], atis: ['atis', 'Atış simülatörü', 'Ağırlık, açı ve rüzgarla atışını dene'], hava: ['hava', 'Hava ve deniz', 'Rüzgar, dalga, basınç ve gelgit'], kesif: ['mera', 'Mera listesi', 'Kıyıyı tara, uygun yerleri karşılaştır'], plan: ['plan', 'Av planla', 'Yerini, gününü ve tekniğini seç'], noktalar: ['nokta', 'Noktalarım', 'Kayıtlı meraların ve fırsatları'], planlar: ['takvim', 'Kayıtlı planlar', 'Hazırladığın av planları'], takim: ['canta', 'Takım çantam', 'Kamış, makine, misina ve yemler'], gunluk: ['kayit', 'Av günlüğü', 'Balığını da boş dönüşünü de yaz'], turler: ['balik', 'Balık rehberi', 'Mevsim, yem ve yasal boylar'], rehber: ['dugum', 'Sahte, takım ve düğüm', 'Hangi balığa hangi sahte, renk ve takım'], ayarlar: ['ayar', 'Ayarlar', 'Güvenlik sınırları ve yedek'], daha: ['menu', 'Tercihler', 'Görünüm, bildirim ve uygulama'], arsiv: ['arsiv', 'Av arşivi', 'Geçmiş avların ve paylaşılanlar'], rozet: ['rozet', 'Rozetlerim', 'Rütben ve balık albümün'], pro: ['rozet', 'KILÇIK Pro', 'Ücretsiz ve Pro farkı'], tekne: ['tekne', 'Tekne&Bot&Kano', 'Bota çıkılır mı, çukur, kırık ve batıklar'] };
 // Telefonda menu altinda duran ekranlar
-const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet', 'tekne', 'atis', 'pro'];
+const IN_MORE = ['plan', 'planlar', 'takim', 'turler', 'rehber', 'ayarlar', 'rozet', 'tekne', 'atis', 'pro', 'prova', 'olcu'];
 // Alt cubukta Meralar secili gorunen ekranlar
 const IN_SPOTS = ['kesif', 'harita', 'noktalar'];
 const PHONE = matchMedia('(max-width:899px),(max-height:500px)');
 let current = 'bugun';
 const root = () => $(`#view-${current}`);
-$('#reis').innerHTML = face(46);
+// Alt cubuktaki Kilcik: kiyafeti havaya, halkasi bolgenin su anki deniz durumuna gore degisir.
+const reisYaz = () => {
+    const s = today.snapshot(), i = s?.items.find(x => !x.old && x.now), h = i?.plan.hours.find(x => x.row.time === i.now.time);
+    if (i) setDurum({ lat: i.p.lat, lon: i.p.lon, yagis: i.now.precip || 0, level: h?.safety.level });
+    const kutu = $('#reis'), html = face(56); if (kutu.dataset.h !== html) { kutu.dataset.h = html; kutu.innerHTML = html; }
+    kutu.dataset.deniz = h?.safety.level || '';
+};
+reisYaz();
+window.addEventListener('kilcik:meralar', reisYaz);
+setInterval(() => { if (!document.hidden) reisYaz(); }, 600000);
 acilis();
 
 // iPhone ana ekran uygulamasinda kisa sayfalarda gorunen alan, ust cubuk kadar kisa hesaplaniyor ve altta bos bant kaliyor.
@@ -103,6 +114,7 @@ app.go = (name, params = {}, fromHistory = false) => {
     $('#baslik').textContent = TITLES[current] || '';
     $('#bar').hidden = current === 'bugun';
     document.body.classList.toggle('harita-acik', current === 'harita');
+    document.body.classList.toggle('sahneli', ['kilcik', 'prova'].includes(current));
     const page = current === 'tekne' ? null : PAGES[current];
     document.body.classList.toggle('tekne-acik', current === 'tekne');
     $('#sayfa').hidden = !page;

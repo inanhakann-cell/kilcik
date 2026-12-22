@@ -5,18 +5,20 @@
  * translate or use it for training. Respect the copyright notice. */
 // Kilcik'a sor: yanitlar telefondaki gercek sonuctan kurulur (ucretsiz, sinirsiz). Bilinmeyen soru,
 // kullanici kendi anahtarini girdiyse yapay zekaya sorulabilir.
-import { daire } from '../simge.js';
 import * as C from '../core.js';
 import * as today from './today.js';
 import { SPECIES, TECHNIQUES, LEGAL_URL } from '../species.js';
 import { PEAK } from '../activity.js';
-import { ruleFor, inClosedSeason, ruleText, catchWarnings } from '../legal.js';
+import { ruleFor, inClosedSeason, ruleText } from '../legal.js';
 import { ask, getAi } from '../ai.js';
 import * as push from '../push.js';
-import { app, esc, options, WARNINGS_URL } from '../ui.js';
-import { face, scene, greeting } from '../maskot.js';
+import { app, esc, WARNINGS_URL } from '../ui.js';
+import { greeting } from '../maskot.js';
+import { reisTuval } from '../reis-tuval.js';
+import { koru, sahneOf } from '../sahne3b.js';
 
-const QUICK = [['nereye', 'Nereye gideyim?'], ['saat', 'En iyi saat kaç?'], ['yem', 'Hangi yemi takayım?'], ['guvenli', 'Deniz güvenli mi?'], ['haftasonu', 'Hafta sonu planı'], ['sezon', 'Bu ay ne tutulur?'], ['yasak', 'Yasak olan var mı?'], ['baslangic', 'LRF’ye nasıl başlarım?']];
+// [yanit, soru, dugmedeki kisa ad, resim]
+const QUICK = [['nereye', 'Nereye gideyim?', 'Nereye?', 'nokta'], ['saat', 'En iyi saat kaç?', 'Saat kaçta?', 'prova'], ['yem', 'Hangi yemi takayım?', 'Hangi yem?', 'sahte'], ['guvenli', 'Deniz güvenli mi?', 'Deniz nasıl?', 'tekne'], ['sezon', 'Bu ay ne tutulur?', 'Ne tutulur?', 'balik'], ['haftasonu', 'Hafta sonu planı', 'Hafta sonu', 'planlar'], ['yasak', 'Yasak olan var mı?', 'Yasaklar', 'olcu'], ['baslangic', 'LRF’ye nasıl başlarım?', 'LRF’ye başla', 'kitap']];
 let talk = [];       // [{ me, text, html }]
 let busy = false;
 let hasKey = false;
@@ -24,12 +26,14 @@ let waiting = '';    // izin bekleyen soru
 const CONSENT = 'zeka-izin';
 const allowed = () => localStorage.getItem(CONSENT) === '1';
 
+const ad = q => q.name.replace(/ · [\d.,]+ km$/, '');   // uzaklik cumlede ayrica soylenir
 const span = x => `${C.hhmm(x.from)}–${C.hhmm(x.to)}`;
 const lower = s => s.toLocaleLowerCase('tr-TR');
 const date = d => new Date(`${d}T12:00`).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
 const p = (...lines) => lines.filter(Boolean).map(l => `<p>${l}</p>`).join('');
 const guide = x => `<button type="button" class="btn primary" data-guide="${x.lat},${x.lon}" data-name="${esc(x.name)}">Beni götür</button>`;
-const NODATA = p('Deniz verim henüz hazır değil. Bugün ekranını bir kez açıp hesabın bitmesini bekle, sonra yine sor.');
+const PROVA = '<button type="button" class="btn" data-nav="prova">Avı prova et</button>';
+const NODATA = p('Denize daha bakamadım. Bugün ekranını açıp hesabın bitmesini bekle, sonra yine sor.');
 
 function top() {
     const s = today.snapshot();
@@ -43,21 +47,21 @@ const ANSWERS = {
         if (!s) return NODATA;
         if (!x) return p(`${when} için güncel ve güvenli bir saat bulamadım. Bugün dinlen, yarına bakalım.`);
         const f = x.fish.find(i => !i.closed);
-        return p(`${when} en yüksek puan <b>${esc(x.p.name)}</b> (${x.p.km.toFixed(1)} km, ${x.plan.score}/100).`,
+        return p(`${when} en yüksek puan <b>${esc(ad(x.p))}</b> (${x.p.km.toFixed(1)} km, ${x.plan.score}/100).`,
             `Saat <b>${span(x.plan.windows[0])}</b>${f ? `, öne çıkan tür ${esc(f.name)}` : ''}.`,
-            x.plan.windows[0].peak.safety.level === 'caution' ? `Dikkat: ${esc(x.plan.windows[0].peak.safety.reasons.join(' '))}` : '', s.storm ? '⚠ Önümüzdeki 48 saatte fırtına riski var; önce Bugün ekranındaki uyarıyı oku.' : '') + guide(x.p);
+            x.plan.windows[0].peak.safety.level === 'caution' ? `Dikkat: ${esc(x.plan.windows[0].peak.safety.reasons.join(' '))}` : '', s.storm ? '⚠ Önümüzdeki 48 saatte fırtına riski var; önce Bugün ekranındaki uyarıyı oku.' : '') + `<div class="row wrap">${guide(x.p)}${PROVA}</div>`;
     },
     saat() {
         const { s, x, when } = top();
         if (!s) return NODATA;
         if (!x) return p(`${when} için güvenli saat kalmadı.`);
-        return p(`${when} ${esc(x.p.name)} için:`, ...x.plan.windows.slice(0, 3).map(w => `<b>${span(w)}</b> · ${w.score}/100`), 'Bu bir tahmindir; balık sözü veremem.');
+        return p(`${when} ${esc(ad(x.p))} için:`, ...x.plan.windows.slice(0, 3).map(w => `<b>${span(w)}</b> · ${w.score}/100`), 'Tahmin bu, balık sözü veremem.') + PROVA;
     },
     yem() {
         const { s, x } = top();
         if (!s) return NODATA;
         const list = x?.fish.filter(f => !f.closed).slice(0, 3) || [];
-        return list.length ? p(`${esc(x.p.name)} için:`, ...list.map(f => `<b>${esc(f.name)}</b>: ${esc(f.bait)}`)) : p('Şu an öne çıkan bir tür yok.');
+        return list.length ? p(`${esc(ad(x.p))} için:`, ...list.map(f => `<b>${esc(f.name)}</b>: ${esc(f.bait)}`)) : p('Şu an öne çıkan bir tür yok.');
     },
     guvenli() {
         const { s, when } = top();
@@ -66,14 +70,14 @@ const ANSWERS = {
         const bad = s.storm ? `⚠ Önümüzdeki 48 saatte fırtına riski görüyorum: ${esc(C.stormParts(s.storm).join(', '))}.` : '';
         if (!i || i.old) return p(bad, 'Elimdeki veri güncel değil; güvenlik için karar veremem.') + official();
         const w = i.plan.windows[0];
-        const now = i.now ? `Şu an ${esc(i.p.name)}: rüzgar ${C.kmh(i.now.wind)} ${esc(C.windName(i.now.dir))}, hamle ${C.kmh(i.now.gust)}${i.now.wave == null ? '' : `, dalga ${i.now.wave} m`}.` : '';
-        return p(bad, now, !w ? `${when} bu yerde ayarladığın sınırlara göre güvenli av saati yok. Gitme.` : w.peak.safety.level === 'go' ? `${span(w)} arasında sınırlarını aşan bir değer görmüyorum.` : `Dikkat: ${esc(w.peak.safety.reasons.join(' '))}`, 'Son sözü deniz söyler. Kayalıkta tek başına olma.') + official();
+        const now = i.now ? `Şu an ${esc(ad(i.p))}: rüzgar ${C.kmh(i.now.wind)} ${esc(C.windName(i.now.dir))}, hamle ${C.kmh(i.now.gust)}${i.now.wave == null ? '' : `, dalga ${i.now.wave} m`}.` : '';
+        return p(bad, now, !w ? `${when} bu yerde senin sınırlarına göre güvenli saat yok. Gitme.` : w.peak.safety.level === 'go' ? `${span(w)} arasında sınırlarını aşan bir değer görmüyorum.` : `Dikkat: ${esc(w.peak.safety.reasons.join(' '))}`, 'Son sözü deniz söyler. Kayalıkta tek başına olma.') + official();
     },
     haftasonu() {
         const { s } = top();
         if (!s) return NODATA;
         const days = s.week.filter(w => [0, 6].includes(new Date(`${w.date}T12:00`).getDay()));
-        return days.length ? p(...days.map(w => `<b>${esc(date(w.date))}</b><br>${esc(w.p.name)} · ${span(w.w)} · ${w.w.score}/100${w.w.peak.safety.level === 'go' ? '' : ' · dikkat'}`), 'İleri günlerin tahmini değişebilir; çıkmadan yine sor.') : p('Hafta sonu için güvenli bir saat görünmüyor.');
+        return days.length ? p(...days.map(w => `<b>${esc(date(w.date))}</b><br>${esc(ad(w.p))} · ${span(w.w)} · ${w.w.score}/100${w.w.peak.safety.level === 'go' ? '' : ' · dikkat'}`), 'İleri günlerin tahmini değişebilir; çıkmadan yine sor.') : p('Hafta sonu için güvenli bir saat görünmüyor.');
     },
     sezon() {
         const m = new Date().getMonth() + 1;
@@ -96,7 +100,7 @@ function aboutFish(s) {
     const f = x?.fish.find(i => i.name === s.ad);
     const mine = app.state.catches.filter(c => !c.blank && ruleFor(c.species)?.name === s.ad).length;
     return p(`<b>${esc(s.ad)}</b>: ${esc(s.saat)}.`, `Yem: ${esc(s.yem)}.`, `Takım: ${esc(s.t.map(t => TECHNIQUES.find(i => i.id === t)?.ad).filter(Boolean).join(', '))}.`,
-        rule ? esc(ruleText(rule)) : '', inClosedSeason(rule, new Date().toLocaleDateString('sv-SE')) ? '<b class="bad">Bugün av yasağında.</b>' : f ? `${when} ${esc(x.p.name)}: ${span(f)}, uygunluk ${f.score}/100.` : '', mine ? `Günlüğünde ${mine} kaydı var.` : '');
+        rule ? esc(ruleText(rule)) : '', inClosedSeason(rule, new Date().toLocaleDateString('sv-SE')) ? '<b class="bad">Bugün av yasağında.</b>' : f ? `${when} ${esc(ad(x.p))}: ${span(f)}, uygunluk ${f.score}/100.` : '', mine ? `Günlüğünde ${mine} kaydı var.` : '');
 }
 
 /** Yazilan soruyu hazir yanitlardan birine baglar; bulamazsa null. */
@@ -128,7 +132,7 @@ export function facts() {
         `Günlerin en iyisi: ${s.week.filter(w => !w.p.mine).map(w => `${date(w.date)} ${w.p.name} ${span(w.w)} ${w.w.score}/100`).join('; ') || 'yok'}.`].filter(Boolean).join('\n').slice(0, 3400);
 }
 
-const askCard = () => `<p>Buna Kılçık Zekâ (yapay zekâ) ile yanıt verebilirim, ücretsiz. Yazdığın soru, son iki yapay zekâ yanıtım, mera adları ve hava tahmini Cloudflare’deki yapay zekâya gider. Konum koordinatın, günlüğün ve kayıtlı noktaların gitmez; biz soruları saklamayız. Soruya kişisel bilgi yazma.</p><div class="row wrap"><button type="button" class="btn primary" data-act="izin" data-v="1">Kabul</button><button type="button" class="btn" data-act="izin" data-v="0">Hayır</button></div>`;
+const askCard = () => `<p>Bunu yapay zekâya sorabilirim, ücretsiz.</p><p><b>Gider:</b> sorun, son iki yapay zekâ yanıtı, mera adları ve hava tahmini (Cloudflare).<br><b>Gitmez:</b> konumun, günlüğün, kayıtlı noktaların. Soruları saklamayız; yine de kişisel bilgi yazma.</p><div class="row wrap"><button type="button" class="btn primary" data-act="izin" data-v="1">Kabul</button><button type="button" class="btn" data-act="izin" data-v="0">Hayır</button></div>`;
 
 /** Serbest soru: once Kilcik Zeka, sonra varsa kullanicinin anahtari, en son hazir yanit. */
 async function think(text, root, fallback) {
@@ -138,21 +142,21 @@ async function think(text, root, fallback) {
     let note = '';
     try {
         const past = talk.filter(t => t.ai).slice(-2).map(t => ({ q: t.q, a: t.a }));
-        const { answer: a } = await Promise.race([push.post('/sor', { q: text, facts: facts(), past }), new Promise((done, fail) => setTimeout(() => fail(new Error('Kılçık Zekâ geç kaldı.')), 25000))]);
+        const { answer: a } = await Promise.race([push.post('/sor', { q: text, facts: facts(), past }), new Promise((done, fail) => setTimeout(() => fail(new Error('Yapay zekâ geç kaldı.')), 25000))]);
         out = a;
     } catch (err) {
-        note = /^(Kılçık|Bugünlük)/.test(err.message) ? err.message : 'Kılçık Zekâ’ya ulaşılamadı.';
+        note = /^(Yapay|Kılçık|Bugünlük)/.test(err.message) ? err.message : 'Yapay zekâya ulaşılamadı.';
         if (hasKey) try { out = await ask(text); } catch { /* anahtar da yanit vermedi */ }
     }
     busy = false;
-    talk.push(out ? { ai: true, q: text, a: out, html: `<p class="answer">${esc(out)}</p><small class="mute">Yapay zekâ yanıtı; yanlış olabilir. Güvenlik ve yasak için resmî kaynağa bakın.</small>` }
-        : { html: `${fallback || p('Bunu tek başıma bilmiyorum. Yer, saat, yem, güvenlik, yasak veya bir balık adı sorabilirsin.')}<small class="mute">${esc(note)} Hazır yanıtlar çalışmaya devam eder.</small>` });
+    talk.push(out ? { ai: true, q: text, a: out, html: `<p class="answer">${esc(out)}</p><small class="mute">Yapay zekâ yanıtı, yanlış olabilir.</small>` }
+        : { html: `${fallback || p('Bunu bilmiyorum. Yer, saat, yem, güvenlik, yasak ya da bir balık adı sorabilirsin.')}<small class="mute">${esc(note)} </small>` });
     show(root);
 }
 function show(root) {
     talk = talk.slice(-20);
     draw(root);
-    root.querySelector('.konusma')?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    anlat(root);
 }
 // Guvenlik ve yasa sorulari yapay zekaya birakilmaz; hesap ve tablodan yanitlanir.
 const STRICT = /yasak|yasal|limit|kaç cm|boyu|güvenli|fırtına|tehlike/;
@@ -167,7 +171,7 @@ async function answer(text, root) {
     else if (push.offered() && navigator.onLine) {
         if (allowed()) return think(text, root, ready);
         if (localStorage.getItem(CONSENT) !== '0') { waiting = text; talk.push({ html: askCard() }); return show(root); }
-        talk.push({ html: ready || `${p('Bunu hazır yanıtlarımda bulamadım.')}<button type="button" class="btn" data-act="izin" data-v="sor">Kılçık Zekâ’yı aç</button>` });
+        talk.push({ html: ready || `${p('Bunu kendi bilgimle yanıtlayamıyorum.')}<button type="button" class="btn" data-act="izin" data-v="sor">Yapay zekâya sor</button>` });
         waiting = text;
     } else if (ready) talk.push({ html: ready });
     else if (hasKey) {
@@ -176,33 +180,51 @@ async function answer(text, root) {
         try { talk.push({ html: `<small class="mute">Yapay zekâ yanıtı, yanlış olabilir</small><p class="answer">${esc(await ask(text))}</p>` }); }
         catch (err) { talk.push({ html: p(esc(err.message)) }); }
         busy = false;
-    } else talk.push({ html: p('Bunu bilmiyorum, uydurmak da istemem. Yer, saat, yem, güvenlik, yasak veya bir balık adı sorabilirsin.', 'İstersen Ayarlar’a kendi ücretsiz Gemini anahtarını ekle; o zaman serbest sorulara da yanıt ararım.') });
+    } else talk.push({ html: p('Bunu bilmiyorum, uydurmam da. Yer, saat, yem, güvenlik, yasak veya bir balık adı sorabilirsin.', 'Ayarlar’a kendi ücretsiz Gemini anahtarını eklersen serbest sorulara da bakarım.') });
     talk = talk.slice(-20);
     draw(root);
-    root.querySelector('.konusma')?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    anlat(root);
+}
+
+/** Ilk soz: gunun karari, tek cumle. */
+function acilis() {
+    const { s, x, when } = top();
+    if (!s) return p(`<b>${esc(greeting())}</b>`, 'Bölgendeki denize bakıyorum. Bu arada balık adı ya da yasak sorabilirsin.');
+    if (s.storm && C.toMs(s.storm.from, 10800) - Date.now() < 12 * 3600000) return p(`<b>${esc(greeting())}</b>`, `Hava bozuyor: ${esc(C.stormParts(s.storm).join(', '))}. Bugün kıyıda kal.`) + official();
+    if (!x) return p(`<b>${esc(greeting())}</b>`, `${when} için güvenli saat kalmadı. Hafta sonuna bakalım mı?`);
+    const w = x.plan.windows[0];
+    return p(`<b>${esc(greeting())}</b>`, `${when} en iyisi ${esc(ad(x.p))}, <b>${span(w)}</b>.${w.peak.safety.level === 'caution' ? ` Dikkat: ${esc(w.peak.safety.reasons.join(' '))}` : ''}`) + PROVA;
+}
+/** Kilcik son yaniti anlatir: agzi ve eli oynar, yasak ve tehlikede kasi catilir. */
+function anlat(root) {
+    const s = sahneOf.get(root.querySelector('.kp-sahne canvas')), b = root.querySelector('.kp-balon');
+    if (talk.length) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!s || !b) return;
+    const kotu = /⚠|Gitme|yasağında|Dikkat|kıyıda kal/.test(b.textContent);
+    s.sus(); s.duygu(kotu ? 'kotu' : 'iyi'); s.el(!talk.length ? 'selam' : kotu ? 'dur!' : 'goster'); s.konus(busy ? 0.4 : Math.min(9, 1.2 + b.textContent.length * 0.045));
+    clearTimeout(anlat.z); anlat.z = setTimeout(() => s.el('dur'), 4200);
 }
 
 function draw(root) {
     if (root.hidden) return;
-    const typed = root.querySelector('[data-form="soru"] input')?.value || '';
-    const size = root.querySelector('[data-form="olcu"]');
-    const old = size ? [size.elements.species.value, size.elements.boy.value, root.querySelector('#olcu').innerHTML] : ['', '', ''];
-    root.innerHTML = `${talk.length ? '' : `<div class="kaptan">${scene()}<h1>${esc(greeting())}</h1><p class="mute">Ben Kılçık. Meranı, denizi ve günlüğünü biliyorum; sor söyleyeyim.</p></div>`}
-        <div class="konusma" aria-live="polite">${talk.map(t => (t.me ? `<div class="ben">${t.html}</div>` : `<div class="o">${face(36)}<div>${t.html}</div></div>`)).join('')}${busy ? `<div class="o">${face(36)}<div>Düşünüyorum…</div></div>` : ''}</div>
-        <form class="row sor" data-form="soru"><input name="q" maxlength="300" placeholder="Kılçık’a sor…" aria-label="Soru" autocomplete="off"><button class="btn primary" ${busy ? 'disabled' : ''}>Sor</button></form>
-        <div class="chips hazir">${QUICK.map(([v, t]) => `<button type="button" class="chip" data-act="hazir" data-v="${v}">${t}</button>`).join('')}</div>
-        <p class="mute zeka-not"><span class="rozet-yerel">Çevrimdışı</span> hazır sorular ve “Bu balık alınır mı?” yerel kurallarla, internetsiz çalışır. <span class="rozet-ai">AI</span> Serbest yazdığınız soru ancak Kılçık Zekâ <b>${allowed() ? 'açık' : 'kapalıyken kapalıdır; açınca'}</b> ${allowed() ? 'olduğu için bulutta yapay zekâya gider (günlük kota var).' : 'yapay zekâya gider, internet ister.'} Kapalıyken yalnız hazır yanıtlar verilir.</p>
-        ${push.offered() ? `<button type="button" class="chip zeka${allowed() ? ' on' : ''}" data-act="zeka" aria-pressed="${allowed()}">✨ Kılçık Zekâ: ${allowed() ? 'açık' : 'kapalı'}</button>` : ''}
-        <form class="card" data-form="olcu"><h2>Bu balık alınır mı?</h2><p class="mute">Türü seç, boyunu ölç; yasal sınıra bakayım. İnternetsiz çalışır.</p>
-            <div class="grid2"><label>Tür<select name="species">${options(SPECIES.map(s => [s.ad, s.ad]), old[0])}</select></label><label>Boy (cm)<input name="boy" type="number" inputmode="decimal" min="1" max="300" step="0.5" required></label></div>
-            <button class="btn big" style="margin:12px 0 0">Bak bakalım</button><div id="olcu" aria-live="polite">${old[2]}</div></form>
-        <div class="kutular"><button type="button" class="kutu" data-nav="rozet">${daire('rozet', 'd')}<b>Rozetlerim</b><small>Rütbe ve balık albümü</small></button><button type="button" class="kutu" data-nav="rehber">${daire('dugum', 'c')}<b>Düğüm rehberi</b><small>Takım ve bağlama</small></button></div>`;
+    const typed = root.querySelector('[data-form="soru"] input')?.value || '', acikti = root.querySelector('.kp-eski')?.open;
+    // Balonda yalniz son soru ve yaniti durur; oncekiler altta katlanir.
+    const i = talk.findLastIndex(t => t.me), son = i < 0 ? talk : talk.slice(i + 1), eski = i < 0 ? [] : talk.slice(0, i);
+    const govde = busy ? '<p class="kp-dusun">Düşünüyorum<i></i><i></i><i></i></p>' : son.map(t => t.html).join('') || acilis();
+    const geri = koru(root);
+    root.innerHTML = `<div class="kp-sahne">${reisTuval(1.62)}</div>
+        <div class="kp-balon" aria-live="polite">${i < 0 ? '' : `<p class="kp-soru">${talk[i].html}</p>`}${govde}</div>
+        <form class="row sor" data-form="soru"><input name="q" maxlength="300" placeholder="Kılçık’a sor" aria-label="Soru" autocomplete="off"><button class="btn primary" ${busy ? 'disabled' : ''}>Sor</button></form>
+        <div class="karolar dort">${QUICK.map(([v, soru, kisa, resim]) => `<button type="button" data-act="hazir" data-v="${v}" aria-label="${soru}"><img src="img/k3/${resim}.webp" width="58" height="58" alt="" draggable="false"><b>${kisa}</b></button>`).join('')}</div>
+        ${eski.length ? `<details class="kp-eski"${acikti ? ' open' : ''}><summary>Önceki sorular</summary><div class="konusma">${eski.map(t => `<div class="${t.me ? 'ben' : 'o'}">${t.me ? t.html : `<div>${t.html}</div>`}</div>`).join('')}</div></details>` : ''}
+        ${push.offered() ? `<button type="button" class="anahtarli" data-act="zeka" aria-pressed="${allowed()}"><span><b>Serbest sorulara yapay zekâ yanıtlasın</b><small>${allowed() ? 'Açık. İnternet ister, günlük sınırı vardır. Güvenlik ve yasak yine buradaki hesaptan yanıtlanır.' : 'Kapalı. Yalnız yukarıdaki hazır sorular ve balık adları yanıtlanır, internetsiz de çalışır.'}</small></span><i class="surgu" aria-hidden="true"></i></button>` : ''}`;
+    geri();
     root.querySelector('[data-form="soru"] input').value = typed;
-    root.querySelector('[data-form="olcu"]').elements.boy.value = old[1];
 }
 
 export function render(root) {
     draw(root);
+    anlat(root);
     getAi().then(a => { hasKey = Boolean(a.key); });
 }
 
@@ -217,7 +239,7 @@ export const actions = { izin: (v, root) => {
     // Soru karti yerini yanita birakir.
     talk = talk.filter(t => !t.html.includes('data-act="izin"'));
     if (v === '1' && q) return think(q, root, ready);
-    talk.push({ html: v === '1' ? p('Kılçık Zekâ açık; sorabilirsin.') : ready || p('Tamam. Hazır sorularla devam edelim.') });
+    talk.push({ html: v === '1' ? p('Tamam, istediğini sor.') : ready || p('Tamam, hazır sorularla devam edelim.') });
     show(root);
 }, zeka: (v, root) => {
     if (allowed()) { localStorage.setItem(CONSENT, '0'); draw(root); } else { talk.push({ html: askCard() }); show(root); }
@@ -225,21 +247,17 @@ export const actions = { izin: (v, root) => {
     talk.push({ me: true, html: esc(QUICK.find(q => q[0] === v)[1]) }, { html: ANSWERS[v]() });
     talk = talk.slice(-20);
     draw(root);
-    root.querySelector('.konusma')?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    anlat(root);
 } };
 
 export function submit(form, root) {
-    if (form.dataset.form === 'soru') {
-        const q = form.elements.q.value.trim();
-        form.elements.q.value = '';
-        return q && !busy ? answer(q, root) : undefined;
-    }
-    const name = form.elements.species.value;
-    const rule = ruleFor(name);
-    const boy = Number(form.elements.boy.value);
-    if (!(boy > 0)) return undefined;
-    const warn = catchWarnings(name, boy, new Date().toLocaleDateString('sv-SE'));
-    root.querySelector('#olcu').innerHTML = warn.length ? warn.map(w => `<p class="banner bad">${esc(w)}</p>`).join('')
-        : `<p class="banner ${rule?.min ? 'ok' : 'warn'}">${rule?.min ? 'Boyu ve tarihi uygun görünüyor.' : 'Bu tür için boy sınırı kaydım yok.'}</p>`;
-    if (rule) root.querySelector('#olcu').innerHTML += `<p class="mute">${esc(ruleText(rule))}${rule.not ? ` · ${esc(rule.not)}` : ''}</p><p class="mute">Bölgesel yasaklar ayrıca geçerlidir.</p>`;
+    const q = form.elements.q.value.trim();
+    form.elements.q.value = '';
+    form.elements.q.blur();
+    return q && !busy ? answer(q, root) : undefined;
 }
+
+// Sahne sonradan yuklenir ya da hesap ekran acikken biterse Kilcik yeni sozunu soyler.
+const ekran = () => { const e = document.getElementById('view-kilcik'); return e && !e.hidden ? e : null; };
+document.addEventListener('hazir3b', e => { const r = ekran(); if (r?.contains(e.target)) anlat(r); });
+window.addEventListener('kilcik:meralar', () => { const r = ekran(); if (r && !talk.length && document.activeElement?.name !== 'q') { draw(r); anlat(r); } });

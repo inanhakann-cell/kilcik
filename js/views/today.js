@@ -29,7 +29,7 @@ import { FACTOR_NAMES } from '../core.js';
 import { dipLine } from '../dip.js';
 import { greeting } from '../maskot.js';
 import { canliKutu, kararYazi } from '../canli-mera.js';
-import { simge, daire, satir, grup } from '../simge.js';
+import { simge, satir } from '../simge.js';
 import * as mera from '../mera.js';
 import * as firtina from '../firtina.js';
 import * as gidis from '../gidis.js';
@@ -327,6 +327,7 @@ function hero(item, open) {
     const serit = w?.peak.safety.level !== 'nogo' ? '' : seritHtml('nogo', [now ? `${C.windName(now.dir)} ${C.kmh(now.wind)}` : '', now && now.wave != null ? `dalga ${now.wave} m ${denizHali(now.wave)}` : '', best ? `${saatEtiketi(best.from)} ${span(best.from, best.to)}` : '']);
     return `${serit}<section class="karar">
         <div class="ikili"><button type="button" class="btn primary" data-guide="${p.lat},${p.lon}" data-name="${esc(p.name)}">Beni oraya götür</button>${session.active() ? '' : '<button type="button" class="btn" data-act="sesstart">Ava başladım</button>'}</div>
+        <button type="button" class="btn big prova-ac" data-nav="prova"><img src="img/k3/prova.webp" width="40" height="40" alt="">Avı prova et</button>
         ${wanted() && !target ? `<p class="warn">${esc(wanted())} bu gün için uygun görünmüyor.</p>` : ''}
         ${day ? yarinSatir(item) : now ? `<p class="ozet"><small>Şu an</small><span>${toned(now.wind)} ${esc(C.windName(now.dir))}${now.wave == null ? '' : ` · ${now.wave} m dalga`}</span></p>` : ''}
         ${w?.peak.safety.reasons.length ? `<p class="dikkat ${cls}">${esc(w.peak.safety.reasons.join(' '))} <a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar</a></p>` : `<p class="mute"><a href="${WARNINGS_URL}" target="_blank" rel="noopener">Resmi uyarılar ›</a></p>`}
@@ -402,12 +403,14 @@ const bestThree = () => {
     const best = [...(result?.week || [])].sort((a, b) => b.w.score - a.w.score).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date));
     return best.length ? `<section class="card"><p class="etiket vurgu">Haftanın en iyi ${best.length} zamanı</p>${best.map(x => `<button type="button" class="zaman" ${mera.attr(x.p, x.date)}><b>${esc(shortDay(x.date))}</b><span>${span(x.w.from, x.w.to)}<small>${esc(x.p.name)}</small></span><b class="${grade(x.w.score)[1]}">${x.w.score}<small>${x.w.peak.safety.level === 'go' ? '/100' : 'dikkat'}</small></b></button>`).join('')}</section>` : '';
 };
-const SMALL = [['data-nav="atis"', 'atis', 'c', 'Atış simülatörü', 'Rüzgarda kaç metre'], ['data-nav="plan"', 'plan', 'b', 'Av planla', 'Yer, gün ve teknik'], ['data-nav="noktalar"', 'nokta', 'b', 'Noktalarım', 'Kayıtlı meralar'], ['data-nav="turler"', 'balik', 'c', 'Balık rehberi', 'Yem ve yasal boy'], ['data-nav="rozet"', 'rozet', 'd', 'Rozetlerim', 'Rütbe ve albüm'], ['data-ust="tani"', 'kamera', 'a', 'Balığı tanı', 'Fotoğraftan tür']];
-const tiles = () => `<div class="kutular">${SMALL.map(([attr, icon, tone, title, text]) => `<button type="button" class="kutu yatik" ${attr}>${daire(icon, tone)}<span><b>${title}</b><small>${text}</small></span></button>`).join('')}</div>`;
-const moreList = () => grup('Daha fazlası', satir('data-nav="tekne"', 'tekne', 'Tekne ekranı') + satir('data-nav="arsiv"', 'arsiv', 'Av arşivi') + satir('data-nav="planlar"', 'takvim', 'Kayıtlı planlar') + satir('data-nav="takim"', 'canta', 'Takım çantam') + satir('data-nav="rehber"', 'dugum', 'Takım ve düğüm rehberi') + packRow() + satir('data-nav="ayarlar"', 'ayar', 'Ayarlar ve yedek'));
+const SMALL = [['data-nav="tekne"', 'tekne', 'Tekne'], ['data-nav="plan"', 'plan', 'Av planla'], ['data-nav="atis"', 'atis', 'Atış dene'], ['data-nav="olcu"', 'olcu', 'Alınır mı?'], ['data-nav="turler"', 'balik', 'Tür rehberi'], ['data-ust="tani"', 'tani', 'Balığı tanı']];
+const tiles = () => `<div class="karolar">${SMALL.map(([attr, resim, ad]) => `<button type="button" ${attr}><img src="img/k3/${resim}.webp" width="76" height="76" alt="" draggable="false"><b>${ad}</b></button>`).join('')}</div>`;
+const moreList = () => `<div class="grup">${packRow()}${satir('data-ust="menu"', 'menu', 'Tüm ekranlar')}</div>`;
 
 /** Kilcik'in yanitlari icin son hesap. */
 export const snapshot = () => (result ? { ...result, label: label() } : null);
+/** Yerin olculen dip turu (adi), yoksa bos. */
+export const dipAdi = p => dipAd.get(`${p.lat},${p.lon}`) || '';
 
 // Saat cubuguna dokununca o saatin degeri altinda yazar.
 document.addEventListener('click', e => {
