@@ -26,6 +26,7 @@ import * as tekne from './views/tekne.js';
 import * as proView from './views/pro.js';
 import { face } from './maskot.js';
 import { acilis } from './acilis.js';
+import './sahne3b.js';
 import './hareket-ui.js';
 import { daire } from './simge.js';
 import * as paylasim from './paylasim.js';

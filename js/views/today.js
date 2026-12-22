@@ -375,7 +375,7 @@ function yontemListe(item) {
     return `<h3>Yönteme göre puan</h3>${list.map(y => `<p>${esc(y.ad)}${y.id === app.draft.technique ? ' <small class="mute">(seçili)</small>' : ''}: ${y.score === null ? '<span class="bad">güvenli saat yok</span>' : `<b class="${grade(y.score)[1]}">${y.score}</b> · ${span(y.from, y.to)}`}${y.turler.length ? ` <small class="mute">${y.turler.map(esc).join(', ')}</small>` : ''}</p>`).join('')}<p class="mute">Yöntem yalnız rüzgar ve dalganın o takıma uygunluğunu değiştirir; saat, ay, basınç ve balık hesabı aynıdır.</p>`;
 }
 
-function placeRow(item) {
+export function placeRow(item) {
     const { p, plan, fish } = item;
     const w = plan.windows[0];
     const [word, cls] = verdictOf(item);

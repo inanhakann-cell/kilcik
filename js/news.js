@@ -15,6 +15,9 @@ export const NOTES = [
             'Ana ekranda en iyi saat büyük yazılır; altındaki saat cetvelinde sarı çubuklar en iyi aralığı gösterir, dokununca o saatin havası çıkar.',
             'Yeni renkler ve okunaklı yazı tipi; gece ve gündüz görünümü.',
             '"Av kaydet" düğmesi alt menüyle çakışmıyor.',
+            'Hava, mera listesi ve günlük ekranları yeniden düzenlendi.',
+            '3B deniz: dalga ve rüzgarı parmakla çevirerek görün; mera taramasında dip kesiti.',
+            '"Hızlı işlem" düğmesi açılır menü oldu.',
             'Noktalarım ekranındaki çift düğmeler kaldırıldı; balık rehberindeki bozuk ay şeridi düzeltildi.'
         ]
     },

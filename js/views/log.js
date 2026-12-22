@@ -110,15 +110,8 @@ export function render(root, params = {}) {
     root.innerHTML = `
     ${donus.tripCard()}
     ${session.active() ? session.card() : ''}
-    ${mode ? '' : `<button type="button" class="btn big" data-nav="arsiv">${simge('arsiv', 20)} Av arşivi ve paylaşılanlar</button>${memoryCard()}`}
-    ${mode ? form : `<button type="button" class="btn primary huge" data-act="new" data-v="fish">${simge('balik', 24)} Balık tuttum</button><button type="button" class="btn huge" data-act="new" data-v="blank">${simge('kayit', 22)} Boş döndüm</button>
+    ${mode ? form : `<div class="ikili kayit"><button type="button" class="btn primary huge" data-act="new" data-v="fish">${simge('balik', 24)} Balık tuttum</button><button type="button" class="btn huge" data-act="new" data-v="blank">${simge('kayit', 22)} Boş döndüm</button></div>
     <p class="mute">Saat, konum ve hava kendiliğinden eklenir.</p>`}
-    <section class="card"><h2>Tahmin sizden öğreniyor</h2><p>Av çıkan: <b>${learn.good}/${learn.min}</b> · çıkmayan: <b>${learn.blank}/${learn.min}</b></p>
-        ${learn.ready ? '<p class="ok">Puan ağırlıkları kayıtlarınıza göre ayarlanıyor.</p>' : '<p class="mute">İki sayı da dolunca tahmin size göre ayarlanır. Boş döndüğünüz günler de en az av kadar önemli.</p>'}</section>
-    ${scoreCard(C.scorecard(all))}
-    ${ortak.shareCard()}
-    ${session.active() ? '' : session.card()}
-    ${extras.backupCard()}
     ${cs.length || learn.ready ? fold('istat', 'İstatistik, rekorlar ve tahmin isabeti', `
     ${cs.length ? `<section class="card"><h2>İstatistik · ${cs.reduce((a, c) => a + c.count, 0)} balık</h2><div class="stats">
         ${bars('Tür', top(cs, c => c.species))}${bars('Nokta', top(cs, c => c.spot))}${bars('Yem', top(cs, c => c.lure))}
@@ -131,7 +124,15 @@ export function render(root, params = {}) {
     ${cs.map(c => `<section class="card">${c.photo ? `<img class="photo" src="${c.photo}" alt="${esc(c.species)}">` : ''}
         <div class="row between"><h2>${esc(c.species)}${c.count > 1 ? ` ×${c.count}` : ''}</h2><span class="row"><button class="btn" data-act="card" data-v="${c.id}">Görsel</button><button class="btn${eksikDetay(c) ? ' primary' : ''}" data-act="edit" data-v="${c.id}">${eksikDetay(c) ? 'Eksik detay ekle' : 'Düzenle'}</button><button class="btn danger" data-act="del" data-v="${c.id}">Sil</button></span></div>
         <p>${esc(c.at.replace('T', ' '))}${c.spot ? ` · ${esc(c.spot)}` : ''}${c.length ? ` · ${c.length} cm` : ''}${c.weight ? ` · ${c.weight} kg` : ''}${c.released ? ' · bırakıldı' : ''}</p>
-        <p class="mute">${esc([c.lure, c.conditions, c.note].filter(Boolean).join(' · '))}</p>${takimAdlari(c, app.state.tackle).length ? `<p class="mute">Takım: ${esc(takimAdlari(c, app.state.tackle).join(' + '))}</p>` : ''}${paylasim.status(c) ? `<p class="ok">${esc(paylasim.status(c))}</p>` : ''}${catchWarnings(c.species, c.released ? null : c.length, c.at).map(w => `<p class="bad">${esc(w)}</p>`).join('')}</section>`).join('')}`;
+        <p class="mute">${esc([c.lure, c.conditions, c.note].filter(Boolean).join(' · '))}</p>${takimAdlari(c, app.state.tackle).length ? `<p class="mute">Takım: ${esc(takimAdlari(c, app.state.tackle).join(' + '))}</p>` : ''}${paylasim.status(c) ? `<p class="ok">${esc(paylasim.status(c))}</p>` : ''}${catchWarnings(c.species, c.released ? null : c.length, c.at).map(w => `<p class="bad">${esc(w)}</p>`).join('')}</section>`).join('')}
+    ${mode || all.length ? '' : '<p class="bos-gunluk">Henüz av yok. İlk kaydın burada görünecek; boş dönüşler de sayılır.</p>'}
+    ${fold('ogren', `Tahmin sizden öğreniyor: ${learn.good}/${learn.min} av`, `<section class="card"><h2>Tahmin sizden öğreniyor</h2><p>Av çıkan: <b>${learn.good}/${learn.min}</b> · çıkmayan: <b>${learn.blank}/${learn.min}</b></p>
+        ${learn.ready ? '<p class="ok">Puan ağırlıkları kayıtlarınıza göre ayarlanıyor.</p>' : '<p class="mute">İki sayı da dolunca tahmin size göre ayarlanır. Boş döndüğünüz günler de en az av kadar önemli.</p>'}</section>
+    ${scoreCard(C.scorecard(all))}`, open)}
+    ${ortak.shareCard()}
+    ${session.active() ? '' : session.card()}
+    ${extras.backupCard()}
+    ${mode ? '' : `<button type="button" class="btn big" data-nav="arsiv">${simge('arsiv', 20)} Av arşivi ve paylaşılanlar</button>${memoryCard()}`}`;
     const old = editing && app.state.catches.find(c => c.id === editing);
     if (old && mode) {
         const f = root.querySelector('[data-form="catch"]').elements;
