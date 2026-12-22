@@ -10,6 +10,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 118, date: '22.12.2026', title: 'Yer bul',
+        items: [
+            'Menüde yeni “Yer bul”: fotoğraf, ekran görüntüsü, video ya da YouTube bağlantısı ver, av yerini tahmin etsin.',
+            'Her aday haritayla denetlenir: adı var mı, kıyıda mı, iskele veya mendirek tutuyor mu, kıyı doğru yöne bakıyor mu.',
+            '“Ufku karşılaştır” o noktadan görünen tepeleri çizer; görüntüyle yan yana bakıp yeri doğrularsın.',
+            'Bulunan yeri mera sayfasında açabilir, haritada görebilir veya noktalarına kaydedebilirsin.',
+            'Tahmin için kendi ücretsiz Gemini anahtarın gerekir. Fotoğrafın içinde konum bilgisi varsa anahtarsız da çalışır.'
+        ]
+    },
+    {
         v: 117, date: '22.12.2026', title: 'Alt çubuk, Bugün ve Hava',
         items: [
             'Alt çubuk deniz oldu: dalga hareket ediyor, simgeler 3B. “+” düğmesi beş kısayolu resimleriyle açar, sayfayı kaydırınca çekilir.',

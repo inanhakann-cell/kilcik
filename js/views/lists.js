@@ -39,6 +39,7 @@ export const spots = {
         <button class="btn" data-act="score">Fırsat taraması (7 gün)</button>
         ${app.state.spots.length ? '<button class="btn" data-act="gpx">GPX indir</button>' : ''}
         <label class="btn">GPX içe aktar<input type="file" accept=".gpx,application/gpx+xml,text/xml" data-field="gpx" hidden></label>
+        <button class="btn" data-ust="yer">Fotoğraftan veya videodan bul</button>
         <button class="btn" data-act="samples">Örnek kıyı noktaları</button></div>
         <div id="scan">${scanHtml()}</div>
         ${app.state.spots.map(s => `<section class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill mute" id="sc-${s.id}">${s.water === 'tatli' ? 'Tatlı su' : 'Deniz'}</span></div>

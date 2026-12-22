@@ -111,5 +111,5 @@ export async function identify() {
         catch (err) { out.textContent = err.message; }
     });
 }
-export const actions = { mod: () => import('./extras.js').then(x => x.flipTheme()), menu: drawer, ara: search, zil: bell, tani: identify };
+export const actions = { mod: () => import('./extras.js').then(x => x.flipTheme()), menu: drawer, ara: search, zil: bell, tani: identify, yer: () => import('./yer-tespit.js').then(m => m.open()) };
 export const start = () => { badge(); navigator.serviceWorker?.addEventListener('message', badge); document.addEventListener('visibilitychange', () => { if (!document.hidden) badge(); }); };
