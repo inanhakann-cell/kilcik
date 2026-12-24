@@ -15,7 +15,8 @@ import { derinlikSatiri, derinlikDoldur } from '../seabed.js';
 import { app, $, esc, uid, options, toast, download, persist, mapsUrl, locate, copy, SAFETY, mapTabs } from '../ui.js';
 import { scanSpots, icsFile } from '../planner.js';
 import * as pro from '../pro.js';
-import { getAi, setAi } from '../ai.js';
+import { getAi, setAi, izinli, izinYaz, GUNLUK_IZNI, DEFAULT_MODEL } from '../ai.js';
+import * as zekaKur from '../zeka-kur.js';
 import { askPermission, check } from '../alerts.js';
 import { cachedPlaces, islandWarning, nearLine, ulasimSatiri } from '../places.js';
 import { cacheGet, cacheSet } from '../store.js';
@@ -213,10 +214,12 @@ export const settings = {
             <label>Bildirim için en düşük puan<input type="number" name="alertScore" min="40" max="100" step="1" value="${s.alertScore}"></label></div>
             <label class="check"><input type="checkbox" name="alerts" ${s.alerts ? 'checked' : ''}> Fırsat ve plan günü bildirimleri (uygulama açıkken)</label>
             <button class="btn primary">Kaydet</button></form>
-            <form class="card" data-form="ai"><h2>Yapay zekâ (isteğe bağlı)</h2><p>Google AI Studio'dan alacağınız kendi ücretsiz anahtarınız. Yalnızca bu cihazda saklanır, yedeğe girmez. Ücretsiz katmanda gönderilen veriler Google tarafından ürün geliştirmede kullanılabilir.</p>
-            <p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Anahtar alma sayfası</a></p>
-            <div class="grid2"><label>API anahtarı<input type="password" name="key" autocomplete="off" placeholder="Kayıtlı değil"></label><label>Model<input name="model" maxlength="60"></label></div>
-            <div class="row"><button class="btn primary">Kaydet</button><button type="button" class="btn danger" data-act="clearai">Anahtarı sil</button></div></form>
+            <form class="card" data-form="ai"><h2>Yapay zekâ (isteğe bağlı)</h2><p id="zeka-durum">Kendi ücretsiz Google anahtarınla Kılçık serbest soruları tahminine göre yanıtlar, avlarını yorumlar, balığı fotoğraftan tanır.</p>
+            <button type="button" class="btn primary big" data-ust="zeka">Ücretsiz anahtar al ve aç</button>
+            <div data-anahtarli hidden><label class="check"><input type="checkbox" name="gunluk"> Av günlüğümün özetini ve takım çantamı da bilsin (yer adı, konum, not ve fotoğraf gitmez)</label>
+            <details><summary>Model</summary><label>Model adı<input name="model" maxlength="60"></label><p class="mute">Boş bırakırsan önerilen model kullanılır.</p></details>
+            <div class="row"><button class="btn">Kaydet</button><button type="button" class="btn danger" data-act="clearai">Anahtarı sil</button></div></div>
+            <p class="mute">Anahtar yalnız bu cihazda saklanır, yedeğe girmez. Ücretsiz kullanımda Google gönderilenleri ürünlerini geliştirmek için kullanabilir.</p></form>
             <section class="card"><h2>Yedek</h2><p>Kayıtlar yalnızca bu cihazda durur. Telefon ile bilgisayar arasında taşımak için yedek alıp diğerinde yükleyin.</p><p class="mute" id="veri-durum"></p>
             <div class="row wrap"><button class="btn" data-act="export">Yedek indir</button><label class="btn">Yedek yükle<input type="file" accept=".json,application/json" data-field="import" hidden></label></div></section>
             <section class="card"><h2>Bilgi</h2><p><a href="${LEGAL_URL}" target="_blank" rel="noopener">Amatör avcılık tebliği (boy limitleri ve yasaklar)</a></p>
@@ -228,11 +231,15 @@ export const settings = {
             const f = root.querySelector('[data-form="ai"]');
             if (!f) return;
             f.elements.model.value = ai.model;
-            if (ai.key) f.elements.key.placeholder = 'Kayıtlı (değiştirmek için yenisini yazın)';
+            f.elements.gunluk.checked = izinli(GUNLUK_IZNI);
+            if (!ai.key) return;
+            f.querySelector('#zeka-durum').textContent = 'Açık. Anahtar bu cihazda kayıtlı.';
+            f.querySelector('[data-ust]').textContent = 'Anahtarı değiştir';
+            f.querySelector('[data-anahtarli]').hidden = false;
         });
     },
     actions: {
-        clearai: async (v, root) => { await setAi({ ...(await getAi()), key: '' }); settings.render(root); toast('Anahtar silindi.'); },
+        clearai: async (v, root) => { await zekaKur.sil(); settings.render(root); },
         sos: async () => {
             try {
                 const p = await locate();
@@ -247,7 +254,9 @@ export const settings = {
         const f = form.elements;
         if (form.dataset.form === 'ai') {
             const old = await getAi();
-            await setAi({ key: f.key.value.trim() || old.key, model: f.model.value.trim() || old.model });
+            await setAi({ key: old.key, model: f.model.value.trim() || DEFAULT_MODEL });
+            izinYaz(GUNLUK_IZNI, f.gunluk.checked);
+            zekaKur.degisti();
             settings.render(root);
             return toast('Yapay zekâ ayarı kaydedildi.', 'ok');
         }
@@ -278,3 +287,4 @@ export const settings = {
         toast('Yedek yüklendi.', 'ok');
     }
 };
+window.addEventListener('kilcik:zeka', () => { const r = document.getElementById('view-ayarlar'); if (r && !r.hidden) settings.render(r); });

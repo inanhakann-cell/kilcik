@@ -191,8 +191,8 @@ function renderResult(root) {
         <p class="mute">Kartlara dokununca açıklaması açılır. Kaynak: Open-Meteo. Resmi meteoroloji uyarılarının yerine geçmez.</p>
         <h3>Puanı ne belirledi?</h3>${(sel?.factors || []).map(f => `<div class="factor"><span>${esc(f.text)}</span><meter min="0" max="${f.max}" value="${f.points}"></meter></div>`).join('') || '<p>--</p>'}`, open)}
     ${fold('liste', 'Hazırlık listesi', [...CHECK.ortak, ...(CHECK[d.technique] || [])].map(t => `<label class="check"><input type="checkbox"> ${esc(t)}</label>`).join(''), open)}
-    ${fold('zeka', 'Yapay zekâya sor (isteğe bağlı)', `<form data-form="mentor"><label>Sorunuz (isteğe bağlı)<input name="q" maxlength="300" placeholder="Hangi sahte, hangi derinlik?"></label><button class="btn primary">Mentora sor</button></form>
-        <p id="answer" class="answer">${esc(result.answer)}</p><p class="mute">Kendi ücretsiz Gemini anahtarınızla çalışır (Ayarlar). Plan verisi ve noktanın koordinatı Google'a gönderilir. Yanıt hatalı olabilir.</p><button class="btn" data-act="ai">Soruyu kopyala</button>`, open)}
+    ${fold('zeka', 'Yapay zekâya sor (isteğe bağlı)', `<button type="button" class="btn" data-ust="zeka">Ücretsiz anahtar al veya değiştir</button><form data-form="mentor"><label>Sorunuz (isteğe bağlı)<input name="q" maxlength="300" placeholder="Hangi sahte, hangi derinlik?"></label><button class="btn primary">Mentora sor</button></form>
+        <p id="answer" class="answer">${esc(result.answer)}</p><p class="mute">Kendi ücretsiz Gemini anahtarınızla çalışır. Plan verisi ve noktanın koordinatı Google'a gönderilir. Yanıt hatalı olabilir.</p><button class="btn" data-act="ai">Soruyu kopyala</button>`, open)}
     ${islandWarning(d.lat, d.lon)}<a class="btn big" href="${mapsUrl(d.lat, d.lon)}" target="_blank" rel="noopener">Yol tarifi al</a>`;
     paintFish();
     paintConfidence();

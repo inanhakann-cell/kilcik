@@ -14,6 +14,7 @@ import { snapshot } from './views/today.js';
 import { showSpecies } from './views/species.js';
 import { shrink } from './views/log.js';
 import { ask, getAi } from './ai.js';
+import * as zekaKur from './zeka-kur.js';
 import { reisTuval } from './reis-tuval.js';
 import { simge, satir, grup } from './simge.js';
 import { app, esc } from './ui.js';
@@ -101,7 +102,7 @@ export async function identify() {
     const { key } = await getAi();
     const box = katman.open('tani', 'alt', 'Balığı tanı', `${katman.bar('Balığı tanı')}<section class="card"><p>Balığın fotoğrafını çekin veya seçin; yapay zekâ türünü tahmin etsin.</p>
         ${key ? '<label class="btn primary big">Fotoğraf çek veya seç<input type="file" accept="image/*" hidden></label><p class="answer" aria-live="polite"></p><p class="mute">Fotoğraf, sizin anahtarınızla Google Gemini’ye gönderilir. Tahmindir; zehirli olabilecek veya emin olmadığınız balığı yemeyin.</p>'
-        : '<p class="mute">Bu özellik kendi ücretsiz Google Gemini anahtarınızla çalışır. Anahtarı Ayarlar ve yedek ekranına yalnız siz girersiniz.</p><button type="button" class="btn primary big" data-nav="ayarlar">Ayarlar’a git</button>'}
+        : '<p class="mute">Bu özellik kendi ücretsiz Google Gemini anahtarınızla çalışır. Almak bir iki dakika sürer.</p><button type="button" class="btn primary big" data-ust="zeka">Ücretsiz anahtar al</button>'}
         <button type="button" class="btn big" data-nav="turler">Tür rehberine bak</button></section>`);
     box.querySelector('input')?.addEventListener('change', async e => {
         const file = e.target.files[0], out = box.querySelector('.answer');
@@ -111,5 +112,5 @@ export async function identify() {
         catch (err) { out.textContent = err.message; }
     });
 }
-export const actions = { mod: () => import('./extras.js').then(x => x.flipTheme()), menu: drawer, ara: search, zil: bell, tani: identify, yer: () => import('./yer-tespit.js').then(m => m.open()) };
+export const actions = { mod: () => import('./extras.js').then(x => x.flipTheme()), menu: drawer, ara: search, zil: bell, tani: identify, zeka: zekaKur.ac, yer: () => import('./yer-tespit.js').then(m => m.open()) };
 export const start = () => { badge(); navigator.serviceWorker?.addEventListener('message', badge); document.addEventListener('visibilitychange', () => { if (!document.hidden) badge(); }); };

@@ -34,6 +34,12 @@ const group = (trips, keyOf) => {
     return [...m.values()];
 };
 
+/** Saat, yem ve yere gore av gunu ve balikli gun sayilari (en cok gidilen once). */
+export function dagilim(catches) {
+    const trips = tripsOf(catches), sirala = l => l.sort((a, b) => b.trips - a.trips);
+    return { trips: trips.length, slots: sirala(group(trips, t => [SLOTS.find(([a, b]) => t.hour >= a && t.hour < b)?.[2]].filter(Boolean))), lures: sirala(group(trips, t => [...t.lures])), spots: sirala(group(trips, t => (t.spot ? [t.spot] : []))) };
+}
+
 /** { trips, ready, slot, lure, spot } ; ready false ise yeterli av yok. */
 export function summarize(catches) {
     const trips = tripsOf(catches);

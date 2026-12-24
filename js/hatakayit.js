@@ -16,7 +16,7 @@ const gorulen = new Set();
 const cihaz = () => (/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Bilgisayar');
 // Konum veya kimlik sizmasin: uzun sayilar, adresler ve e-posta benzerleri silinir.
 export const temiz = t => String(t || '').replace(/https?:\/\/[^\s)]+/g, u => { try { return new URL(u).pathname; } catch { return '-'; } })
-    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '@').replace(/-?\d+[.,]\d{2,}/g, '#').replace(/\d{5,}/g, '#').slice(0, 200);
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '@').replace(/-?\d+[.,]\d{2,}/g, '#').replace(/[\w.-]{30,}/g, '#').replace(/\d{5,}/g, '#').slice(0, 200);
 
 export function kaydet(mesaj, yer = '') {
     if (['127.0.0.1', 'localhost'].includes(location.hostname) || !navigator.onLine) return;

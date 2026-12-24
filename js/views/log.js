@@ -17,7 +17,11 @@ import * as extras from '../extras.js';
 import { PEAK } from '../activity.js';
 import { app, esc, uid, options, toast, persist, locate, opened, fold } from '../ui.js';
 import { catchWarnings } from '../legal.js';
-import { ask } from '../ai.js';
+import { ask, getAi } from '../ai.js';
+import { cacheGet, cacheSet } from '../store.js';
+import { KOC_SORUSU } from '../zeka-bilgi.js';
+import { anahtarlaSor, gunluk } from './kaptan.js';
+import { summarize } from '../kisisel.js';
 import { shareCard } from '../share.js';
 import { contextFor, solunarFor } from '../planner.js';
 import * as session from '../session.js';
@@ -64,6 +68,20 @@ const top = (list, key) => {
     return [...m].sort((a, b) => b[1] - a[1]).slice(0, 4);
 };
 const bars = (title, rows) => (rows.length ? `<div><h3>${title}</h3>${rows.map(([k, v]) => `<div class="factor"><span>${esc(k)} (${v})</span><meter min="0" max="${rows[0][1]}" value="${v}"></meter></div>`).join('')}</div>` : '');
+
+// ---- Av koçu: gunlugun ozetini kullanicinin kendi anahtariyla yorumlatir. Yanit telefonda saklanir; gunluk degismedikce yeniden sorulmaz.
+const kocImza = () => { const l = gunluk(); return `${l.length}|${l.slice(0, 60).map(c => [c.id, c.at, c.species, c.count, c.length, c.lure, c.blank].join()).join('|')}`; };
+let kocMesgul = false;
+async function kocBoya(root) {
+    const kutu = root.querySelector('#koc');
+    if (!kutu) return;
+    const { trips, need, ready } = summarize(gunluk()), [{ key }, eski] = await Promise.all([getAi(), cacheGet('koc')]);
+    const taze = eski?.imza === kocImza();
+    kutu.innerHTML = !ready ? `<p>${need} av gününden sonra yapay zekâ günlüğünü yorumlayabilir. Şu an: <b>${trips}/${need}</b>. Boş dönüşleri de yaz.</p>`
+        : !key ? '<p>Hangi saat, yem ve yer sende işe yarıyor, sırada ne denemelisin? Kendi ücretsiz anahtarınla günlüğünü yorumlatabilirsin.</p><button type="button" class="btn primary" data-ust="zeka">Ücretsiz anahtar al</button>'
+            : `${eski?.metin ? `<p class="answer">${esc(eski.metin)}</p><p class="mute">Yapay zekâ yorumu, yanlış olabilir · ${esc(eski.gun)}${taze ? '' : ' · sonra yeni kayıt eklendi'}</p>` : ''}
+            ${taze ? '' : `<button type="button" class="btn primary" data-act="koc" ${kocMesgul ? 'disabled' : ''}>${kocMesgul ? 'Günlüğün okunuyor…' : eski?.metin ? 'Yeniden yorumla' : 'Avlarımı yorumla'}</button><p class="mute">Basınca avlarının türü, boyu, yemi, saati, havası, takım çantandaki adlar ve bugünkü mera tahmini Google’a gider; Google ücretsiz kullanımda bunları ürünlerini geliştirmek için kullanabilir. Kendi yer adların, konumun, notların ve fotoğrafların gitmez.</p>`}`;
+}
 
 export function render(root, params = {}) {
     if (params.lat !== undefined) { place = { lat: params.lat, lon: params.lon, spot: params.spot || '' }; if (params.mode) { mode = params.mode; editing = null; tripAt = params.at || ''; } else mode ||= 'fish'; }
@@ -112,6 +130,7 @@ export function render(root, params = {}) {
     ${session.active() ? session.card() : ''}
     ${mode ? form : `<div class="ikili kayit"><button type="button" class="btn primary huge" data-act="new" data-v="fish">${simge('balik', 24)} Balık tuttum</button><button type="button" class="btn huge" data-act="new" data-v="blank">${simge('kayit', 22)} Boş döndüm</button></div>
     <p class="mute">Saat, konum ve hava kendiliğinden eklenir.</p>`}
+    ${mode || !all.length ? '' : '<section class="card"><h2>Av koçu</h2><div id="koc"></div></section>'}
     ${cs.length || learn.ready ? fold('istat', 'İstatistik, rekorlar ve tahmin isabeti', `
     ${cs.length ? `<section class="card"><h2>İstatistik · ${cs.reduce((a, c) => a + c.count, 0)} balık</h2><div class="stats">
         ${bars('Tür', top(cs, c => c.species))}${bars('Nokta', top(cs, c => c.spot))}${bars('Yem', top(cs, c => c.lure))}
@@ -141,7 +160,9 @@ export function render(root, params = {}) {
         const box = f.namedItem('released');
         if (box) box.checked = old.released;
     }
+    kocBoya(root);
 }
+window.addEventListener('kilcik:zeka', () => { const r = document.getElementById('view-gunluk'); if (r && !r.hidden) kocBoya(r); });
 
 export async function shrink(file) {
     if (!/^image\//.test(file.type) || file.size > 30e6) throw new Error('Yalnızca 30 MB’tan küçük fotoğraf seçin.');
@@ -274,6 +295,16 @@ export const actions = {
         const c = app.state.catches.find(x => x.id === v);
         // Konum bilerek karta yazilmaz.
         shareCard({ title: `${c.species}${c.count > 1 ? ` ×${c.count}` : ''}`, photo: c.photo, lines: [c.at.slice(0, 10), [c.length ? `${c.length} cm` : '', c.weight ? `${c.weight} kg` : ''].filter(Boolean).join(' · '), c.lure, c.released ? 'Geri bırakıldı' : ''] });
+    },
+    koc: async (v, root) => {
+        if (kocMesgul) return;
+        kocMesgul = true;
+        kocBoya(root);
+        const imza = kocImza();
+        try { await cacheSet('koc', { imza, metin: await anahtarlaSor(KOC_SORUSU, { gunlukle: true }), gun: new Date().toLocaleDateString('tr-TR') }); }
+        catch (err) { toast(err.message, 'bad'); }
+        kocMesgul = false;
+        kocBoya(root);
     },
     identify: async (v, root) => {
         const file = root.querySelector('[name="photo"]').files[0];

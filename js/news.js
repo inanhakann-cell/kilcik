@@ -10,6 +10,17 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 120, date: '24.12.2026', title: 'Kılçık daha akıllı',
+        items: [
+            'Google’dan ücretsiz yapay zekâ anahtarını al, yapıştır, bitti: uygulama anahtarı dener ve açar. Kılçık’a sor ya da Ayarlar ekranından başla.',
+            'Kendi anahtarınla sorduğunda Kılçık önce bugünkü tahmine, meralara, tür ve yasak tablosuna bakar; önceki sorunu da hatırlar.',
+            'İzin verirsen av günlüğünün özetini ve takım çantanı da bilir. Yer adların, konumun, notların ve fotoğrafların gitmez.',
+            'Günlük’te yeni “Av koçu”: hangi saat ve yem sende işe yarıyor, sırada ne denemelisin? Beş av gününden sonra açılır.',
+            'Güvenlik ve yasak soruları yine hesaptan yanıtlanır. Anahtarın yoksa her şey eskisi gibi çalışır.',
+            'Ücretsiz kullanımda Google gönderilenleri ürünlerini geliştirmek için kullanabilir. Anahtar yalnız telefonunda durur.'
+        ]
+    },
+    {
         v: 119, date: '24.12.2026', title: 'Yer bul düzeltildi',
         items: [
             'Artık kara ortasında nokta çıkmaz. Yalnız il ya da ilçe biliniyorsa nokta yerine o bölge çizilir; denizden uzak tahmin gösterilmez.',
