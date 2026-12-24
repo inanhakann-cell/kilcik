@@ -13,6 +13,7 @@ import { sor, getAi, resimParcasi } from './ai.js';
 import { loadRegion, landPack, structuresIn, nearNames } from './places.js';
 import { noktaPanorama, tara, dilim, ayikla } from './ufuk-tara.js';
 import { yaziYerleri, duz } from './yer-adi-saf.js';
+import * as K from './yer-karar-saf.js';
 import * as su from './su-cizgisi.js';
 import * as isaret from './isaret.js';
 import { nasilHtml } from './yer-nasil.js';
@@ -24,11 +25,11 @@ import { simge } from './simge.js';
 import { app, esc } from './ui.js';
 
 const EN_COK = 12, KARE = 8, EN_COK_YER = 12, KAYIT = 'yer-tespit';
-const SEVIYE = { guclu: ['Güçlü aday', 'ok'], olasi: ['Olası', 'warn'], zayif: ['Zayıf tahmin', 'mute'], bak: ['Bakılacak yer', 'mute'] };
+const SEVIYE = { guclu: ['Güçlü aday', 'ok'], olasi: ['Olası', 'warn'], zayif: ['Zayıf tahmin', 'mute'], bolge: ['Yalnız bölge', 'mute'], bak: ['Bakılacak yer', 'mute'] };
 const YAPI_COGUL = { mendirek: 'mendirekler', iskele: 'iskeleler', burun: 'burunlar', kumsal: 'kumsallar', liman: 'limanlar' };
 // Katman kapansa da eklenenler kalir; uygulama kapaninca silinir.
-// kareler: { url, yt, ...su cizgisi durumu (su-cizgisi.js) }
-let kareler = [], secili = -1, yt = { id: '', baslik: '', kanal: '' }, konum = null, metin = '', bolge = '', sonuc = null, secim = isaret.bos(), is = '', hata = '', bilgi = '', nasil = false, box = null, map = null, sira = 0;
+// kareler: { url, yt, konum (dosyanin kendi konumu), ...su cizgisi durumu (su-cizgisi.js) }
+let kareler = [], secili = -1, yt = { id: '', baslik: '', kanal: '' }, metin = '', bolge = '', sonuc = null, secim = isaret.bos(), is = '', hata = '', bilgi = '', nasil = false, box = null, map = null, sira = 0;
 const bekle = ms => new Promise(r => { setTimeout(r, ms); });
 const $ = s => box?.querySelector(s);
 const acik = () => katman.isOpen('yerbul') && box?.isConnected;
@@ -82,12 +83,11 @@ async function dosyaEkle(files) {
             if (video) {
                 const bas = await f.slice(0, 4e6).arrayBuffer(), son = await f.slice(Math.max(0, f.size - 4e6)).arrayBuffer();
                 const k = H.videoKonum(bas) || H.videoKonum(son);
-                if (k) konum = { ...k, nereden: 'Videonun kendi konum bilgisi' };
-                kareler.push(...(await videoKareleri(f, Math.min(KARE, yer))).map(url => ({ url })));
+                const konum = k && { ...k, nereden: 'Videonun kendi konum bilgisi' };
+                kareler.push(...(await videoKareleri(f, Math.min(KARE, yer))).map(url => ({ url, konum })));
             } else {
                 const k = H.exifKonum(await f.slice(0, 2e6).arrayBuffer());
-                if (k) konum = { ...k, nereden: 'Fotoğrafın kendi konum bilgisi' };
-                kareler.push({ url: await shrink(f) });
+                kareler.push({ url: await shrink(f), konum: k && { ...k, nereden: 'Fotoğrafın kendi konum bilgisi' } });
             }
         } catch { hata = video ? 'Bu video açılamadı. Birkaç ekran görüntüsü ekleyin.' : 'Bu görüntü açılamadı. Ekran görüntüsünü alıp yeniden deneyin.'; }
     }
@@ -134,9 +134,11 @@ async function ytAl(video) {
 
 // ---- Haritayla denetim ----
 async function adBul(a) {
+    // Baska ildeki ayni adli yer alinmaz.
+    const ilKutu = a.il ? K.bolgeBul(await idariAl(), a.il)?.kutu : null;
     const ara = async q => {
         const r = await api.getJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&countrycodes=tr,cy&limit=5&accept-language=tr`);
-        return (Array.isArray(r) ? r : []).map(x => ({ lat: Number(x.lat), lon: Number(x.lon) })).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
+        return (Array.isArray(r) ? r : []).map(x => ({ lat: Number(x.lat), lon: Number(x.lon), kutu: K.genisMi(x) ? K.aramaKutusu(x) : null })).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon) && (!ilKutu || K.kutuda(ilKutu, x.lat, x.lon, 0.1)));
     };
     const adlar = H.adBicimleri(a.ad), sorular = [...adlar.map(x => [x, a.ilce !== x && a.ilce, a.il !== x && a.il]), [adlar[0], a.il !== adlar[0] && a.il]].map(x => x.filter(Boolean).join(', '));
     let l = [];
@@ -146,29 +148,58 @@ async function adBul(a) {
         l = await ara(q);
         if (l.length) break;
     }
-    if (a.lat != null) l.sort((p, q) => H.km(a.lat, a.lon, p.lat, p.lon) - H.km(a.lat, a.lon, q.lat, q.lon));
+    // Dar yer (koy, koyluk, burun) genis alandan once gelir.
+    l.sort((p, q) => Boolean(p.kutu) - Boolean(q.kutu));
+    if (a.lat != null) l.sort((p, q) => Boolean(p.kutu) - Boolean(q.kutu) || H.km(a.lat, a.lon, p.lat, p.lon) - H.km(a.lat, a.lon, q.lat, q.lon));
     return l[0] || null;
 }
 /** iz: isaret taramasi, iyiden kotuye butun kiyi noktalari (isaret yoksa null). */
 async function adayDenetle(a, y, iz) {
     const o = { isaret: null, bulundu: null, adKm: null, kiyiKm: null, yon: null, yonUyar: null, yapi: null };
     let yer = null;
-    if (a.liste) { yer = { lat: a.lat, lon: a.lon }; o.bulundu = true; }
+    // Il, ilce, korfez gibi genis yer nokta olmaz. Uzaklik tarifi varsa ilcenin merkezi baslangic sayilir.
+    const idari = a.kutu ? a : K.bolgeBul(await idariAl(), a.ad, a.ilce, a.il);
+    if (idari) {
+        if (!a.tarif) return bolgeAdayi(a, idari.kutu);
+        yer = ilceMerkezi(idari);
+        if (!yer) return bolgeAdayi(a, idari.kutu);
+        o.bulundu = true;
+    } else if (a.liste) { yer = { lat: a.lat, lon: a.lon }; o.bulundu = true; }
     else try { yer = await adBul(a); o.bulundu = Boolean(yer); } catch { /* arama servisi yanit vermedi: bilinmiyor */ }
+    if (yer?.kutu) return bolgeAdayi(a, yer.kutu);
+    if (!yer && a.soz && a.lat == null) return bulunamadi(a);
     if (yer && a.lat != null) o.adKm = H.km(a.lat, a.lon, yer.lat, yer.lon);
     let p = yer || (a.lat != null ? { lat: a.lat, lon: a.lon } : null);
     // Ad dogrulandiysa ve modelin noktasi 3 km icinde, kiyiya da yakinsa o nokta koy merkezinden daha isabetlidir.
-    if (yer && o.adKm != null && o.adKm <= 3) {
+    if (yer && !a.tarif && o.adKm != null && o.adKm <= 3) {
         try { await loadRegion(a.lat, a.lon); if (H.kiyiBilgi(landPack(a.lat, a.lon)?.ways || [], a.lat, a.lon)?.km <= 1) p = { lat: a.lat, lon: a.lon }; } catch { /* kiyi verisi yok: haritadaki yer kalir */ }
     }
-    let uyan = [];
-    const yaricap = yer ? a.yaricap : Math.max(a.yaricap, 5);
-    if (p && (y.su === 'deniz' || y.su === 'belirsiz')) {
+    let uyan = [], ek = null;
+    let yaricap = yer ? a.yaricap : Math.max(a.yaricap, 5);
+    const denizli = p && !['gol', 'nehir'].includes(y.su);
+    if (denizli) {
         try {
             await loadRegion(p.lat, p.lon);
             const ways = landPack(p.lat, p.lon)?.ways;
             const k = ways && H.kiyiBilgi(ways, p.lat, p.lon);
             if (k) { o.kiyiKm = k.km; o.yon = k.yon; if (y.denizYonu != null && k.km <= yaricap + 2) o.yonUyar = H.yoneBakan(ways, p.lat, p.lon, Math.max(1, yaricap), y.denizYonu); }
+            if (k && a.tarif) {
+                const l = K.tarifYerleri(ways, p.lat, p.lon, a.tarif), taraf = q => `${a.ad}, ${K.mesafeYaz(a.tarif)} ${K.yonAdi(q.yon)}`;
+                if (l.length) {
+                    const pay = Math.max(1, (a.tarif.enCok - a.tarif.enAz) / 2 + 0.25 * a.tarif.enCok);
+                    [p, ek] = l.map(q => ({ lat: q.lat, lon: q.lon, ad: taraf(q) }));
+                    a = { ...a, ad: p.ad };
+                    yaricap = Math.round(pay * 10) / 10;
+                    o.tarif = { yazi: K.mesafeYaz(a.tarif), yonlu: a.tarif.yon != null };
+                } else a = { ...a, karsi: `Söylenen ${K.mesafeYaz(a.tarif)} kıyıda ölçülemedi; işaret ${a.ad} yakınında, asıl yer daha ileride.` };
+            }
+            if (k && !o.tarif) {
+                const q = K.kiyiyaKoy(p, k);
+                // Adi haritada bulunmayan yerin tek dayanagi modelin noktasidir; o da kiyida degilse atilir.
+                if (!q || (!yer && k.km > 1)) return { ...a, atildi: true };
+                p = { lat: q.lat, lon: q.lon };
+                yaricap = Math.max(yaricap, Math.ceil(k.km + 0.5));
+            }
             const turler = H.YAPILAR[y.yapi];
             if (turler && ways) {
                 const m = Math.min(12, Math.max(2, yaricap)), dy = m / 111.2, dx = dy / Math.cos(p.lat * Math.PI / 180);
@@ -176,11 +207,25 @@ async function adayDenetle(a, y, iz) {
                 o.yapi = hepsi.length;
                 uyan = hepsi.slice(0, 25).filter(s => { if (y.denizYonu == null) return true; const b = H.kiyiBilgi(ways, s.lat, s.lon); return b?.yon == null || H.aciFark(b.yon, y.denizYonu) <= 60; }).slice(0, 4);
             }
-        } catch { /* kiyi verisi alinamadi: ilgili satirlar yazilmaz */ }
+        } catch { /* kiyi verisi alinamadi */ }
+        // Kiyiya gore denetlenemeyen yer haritaya konmaz: kara ortasinda olabilir.
+        if (o.kiyiKm == null) return { ...a, lat: null, lon: null, olcum: o, denetsiz: true, yaricap, yon: null, kiyida: false, uyan: [], liste: [], puan: -1, seviye: 'zayif' };
     }
     if (iz?.length && p && (o.kiyiKm == null || o.kiyiKm <= 8)) { const q = yerde(iz, p.lat, p.lon, Math.max(2.5, Math.min(yaricap, 6))); if (q) o.isaret = { oran: q.puan / iz[0].puan, uyan: q.uyan, uymayan: q.uymayan }; }
-    return { ...a, olcum: o, lat: p?.lat ?? null, lon: p?.lon ?? null, yaricap, yon: o.yon, kiyida: o.kiyiKm != null && o.kiyiKm <= 2, uyan, ...H.denet(a, y, o) };
+    const son = { ...a, olcum: o, lat: p?.lat ?? null, lon: p?.lon ?? null, yaricap, yon: o.tarif ? null : o.yon, kiyida: denizli && p != null, uyan, ...H.denet(a, y, o) };
+    if (ek) son.oteki = { ...son, ad: ek.ad, lat: ek.lat, lon: ek.lon, olcum: { ...o } };
+    return son;
 }
+const bos = { olcum: {}, lat: null, lon: null, yon: null, kiyida: false, uyan: [], liste: [] };
+const bolgeAdayi = (a, kutu) => ({ ...a, ...bos, kutu, tarif: null, puan: { yuksek: 0.6, orta: 0.3, dusuk: 0 }[a.guven], seviye: 'bolge' });
+const bulunamadi = a => ({ ...a, ...bos, puan: 0.5, seviye: 'zayif' });
+let idariTablo = null;
+/** Il ve ilce sinir kutulari; inmezse bos tablo (genis yer yine arama servisinin kutusundan anlasilir). */
+async function idariAl() {
+    try { idariTablo ||= await api.getJson('data/ilceler.json', 30000); } catch { return { il: [], ilce: [] }; }
+    return idariTablo;
+}
+const ilceMerkezi = b => { const k = duz(b.ad), x = (adListesi || []).find(([ad, lat, lon, tur]) => tur && duz(ad) === k && K.kutuda(b.kutu, lat, lon)); return x ? { lat: x[1], lon: x[2] } : null; };
 
 /** Onaylanan karelerdeki tepe cizgisini adaylarin ve yazilan yorenin kiyilariyla karsilastirir; adaylari yeniden puanlar. Olmazsa null. */
 async function ufukTara(adaylar, yanit, merkez, surer, iz) {
@@ -192,6 +237,7 @@ async function ufukTara(adaylar, yanit, merkez, surer, iz) {
     // Isaretler az yere iniyorsa taramaya yore yazilmadan da baslanir.
     if (!merkez && iz?.yerler.length && iz.sayi <= 12) for (const p of iz.yerler) merkezler.push({ lat: p.lat, lon: p.lon, km: 6 });
     for (const a of adaylar) if (a.lat != null && a.olcum.kiyiKm <= 8) merkezler.push({ lat: a.lat, lon: a.lon, km: adaylar.length === 1 && !merkezler.length ? 25 : 12 });
+    if (!merkezler.length) for (const a of adaylar) if (a.kutu) { const [s, w, n, e] = a.kutu, m = H.km(s, w, n, e) / 2; if (m <= 38) merkezler.push({ lat: (s + n) / 2, lon: (w + e) / 2, km: m }); }
     if (!merkezler.length) return { kare: siluetler.length, nokta: 0, yerler: [] };
     try {
         const liste = await tara(siluetler, merkezler, { ilerleme: yaz, surer });
@@ -204,9 +250,10 @@ async function ufukTara(adaylar, yanit, merkez, surer, iz) {
 /** Yazidaki yer adlari: { adaylar, yore }. Liste yalniz gerektiginde iner. */
 let adListesi = null;
 async function adlardan(yazi) {
-    if (!yazi.trim()) return { adaylar: [], yore: null };
-    try { adListesi ||= (await api.getJson('data/yer-adlari.json', 30000)).l; } catch { return { adaylar: [], yore: null }; }
-    return yaziYerleri(yazi, adListesi);
+    if (!yazi.trim()) return { adaylar: [], yore: null, bolgeler: [] };
+    try { adListesi ||= (await api.getJson('data/yer-adlari.json', 30000)).l; } catch { return { adaylar: [], yore: null, bolgeler: [] }; }
+    const b = K.yazidakiBolgeler(yazi, await idariAl());
+    return { ...yaziYerleri(yazi, adListesi, b), bolgeler: [...b.ilceler, ...b.iller] };
 }
 /** Noktaya en yakin kiyi adi (6 km icinde): once ad listesi, yoksa kiyi verisi. */
 async function yakinAd(lat, lon) {
@@ -217,7 +264,8 @@ async function yakinAd(lat, lon) {
     await loadRegion(lat, lon).catch(() => null);
     return nearNames(lat, lon, 1)[0]?.name || '';
 }
-const adAdayi = (x, nerede) => ({ ad: x.ad, ilce: '', il: '', lat: x.lat, lon: x.lon, yaricap: x.tur === 2 ? 1 : 3, guven: x.destek || x.es === 1 ? 'yuksek' : 'orta', neden: `${nerede} “${x.ad}” geçiyor.${x.destek ? ' Yazıdaki başka bir yer adı da bu çevrede.' : x.es > 1 ? ' Bu adda birden çok yer var.' : ''}`, karsi: '', liste: true, yazidan: true });
+const adAdayi = (x, nerede) => ({ ad: x.ad, ilce: '', il: '', lat: x.lat, lon: x.lon, yaricap: x.tur === 2 ? 1 : 3, guven: !x.disarida && (x.destek || x.es === 1) ? 'yuksek' : 'orta', neden: `${nerede} “${x.ad}” geçiyor.${x.destek ? ' Yazıdaki başka bir yer adı da bu çevrede.' : x.es > 1 ? ' Bu adda birden çok yer var.' : ''}`, karsi: x.disarida ? `Yazıda ${x.disarida} da geçiyor; bu yer orada değil.` : '', liste: true, yazidan: true });
+const bolgeYazidan = (b, nerede) => ({ ad: b.ad, ilce: '', il: b.il, lat: null, lon: null, yaricap: 5, guven: 'orta', neden: `${nerede} “${b.ad}” geçiyor.`, karsi: '', liste: true, yazidan: true, kutu: b.kutu });
 
 async function bul() {
     const mine = ++sira;
@@ -228,15 +276,25 @@ async function bul() {
     hata = '';
     if (y.video) await ytAl(y.video);
     if (!surer()) return;
-    if (!kareler.length && !y.video && (y.konum || konum)) return konumGoster(y.konum ? { ...y.konum, nereden: 'Yazdığınız konum' } : konum);
+    // Kayitli konum en guclu kanittir: baska ipucuna bakilmadan o nokta acilir.
+    const kayitli = y.konum ? [{ ...y.konum, nereden: 'Yazdığınız konum' }] : kayitliKonumlar();
+    if (kayitli.length) {
+        const oldu = await konumGoster(kayitli);
+        if (!surer()) return;
+        if (oldu) return;
+        if (!kareler.length && !y.video) { is = ''; return ciz(); }
+        bilgi = 'Dosyadaki kayıtlı konum deniz kıyısında değil ya da denetlenemedi; öteki ipuçlarına bakıldı.';
+        hata = '';
+    }
     if (!kareler.length && !y.video && !y.not && !sayi(secim)) { hata = y.kapali ? 'Instagram, TikTok ve Facebook bağlantıları okunamıyor. Videodan birkaç ekran görüntüsü ekleyin.' : 'Görüntü, video ya da YouTube bağlantısı ekleyin ya da gördüğünüz işaretleri seçin.'; return ciz(); }
     const anahtar = Boolean((await getAi()).key), cizgili = kareler.some(k => su.sonHal(k)), baslik = y.video ? yt.baslik : '';
     is = 'Yazıdaki yer adlarına bakılıyor…';
     ciz();
-    const adlar = await adlardan(`${baslik} . ${y.not} . ${bolge}`);
+    const adlar = await adlardan(`${baslik} . ${y.not} . ${bolge}`), yazi = `${baslik} . ${y.not}`, nerede = ad => (baslik && adlardaVar(baslik, ad) ? 'Video başlığında' : 'Yazdıklarınızda');
     // Yore kutusu ipucudur, kanit degildir: yalniz orada gecen ad aday olmaz.
-    adlar.adaylar = adlar.adaylar.filter(x => adlardaVar(`${baslik} . ${y.not}`, x.ad));
-    let yanit = { uygun: true, ozet: '', eksik: '', su: 'deniz', yapi: 'belirsiz', denizYonu: null, ipuclari: [], adaylar: [] }, uyari = '';
+    adlar.adaylar = adlar.adaylar.filter(x => adlardaVar(yazi, x.ad));
+    adlar.bolgeler = adlar.bolgeler.filter(x => adlardaVar(yazi, x.ad));
+    let yanit = { uygun: true, ozet: '', eksik: '', su: 'deniz', yapi: 'belirsiz', denizYonu: null, ipuclari: [], soylenen: [], adaylar: [] }, uyari = '';
     if (anahtar && (kareler.length || y.video)) {
         is = y.video ? 'Video izleniyor… Bir iki dakika sürebilir.' : 'Görüntüler inceleniyor…';
         ciz();
@@ -259,20 +317,32 @@ async function bul() {
             if (!surer()) return;
         }
         // Yazida gecen yer once gelir; yapay zekanin ayni yeri gosteren adayi tekrar yazilmaz.
-        const ham = yanit.uygun ? [...adlar.adaylar.map(x => adAdayi(x, baslik && adlardaVar(baslik, x.ad) ? 'Video başlığında' : 'Yazdıklarınızda')), ...yanit.adaylar] : [], adaylar = [];
+        const yazili = [...adlar.adaylar.map(x => adAdayi(x, nerede(x.ad))), ...adlar.bolgeler.map(b => bolgeYazidan(b, nerede(b.ad)))];
+        // Yazida tek yer ve bir uzaklik varsa tarif sayilir: "Kilitbahir'den guneybatiya 4-5 km".
+        const dar = yazili.filter(a => !a.kutu), kok = dar.length === 1 ? dar[0] : !dar.length && yazili.length === 1 ? yazili[0] : null;
+        const tarif = kok && y.not && adlardaVar(y.not, kok.ad) ? K.yaziTarifi(y.not, kok.kutu ? ilceMerkezi(kok) || { ad: kok.ad, lat: 0, lon: 0 } : kok, [...adlar.adaylar, ...adlar.bolgeler.map(b => ({ ad: b.ad, ...ilceMerkezi(b) })).filter(b => b.lat != null)]) : null;
+        if (tarif?.uzun) kok.karsi = `Yazıdaki ${K.mesafeYaz(tarif)} uzaklık kıyı tarifi için çok uzun; kullanılmadı.`; else if (tarif) kok.tarif = tarif;
+        const ham = yanit.uygun ? [...K.sozAdaylari(yanit.soylenen), ...yazili, ...yanit.adaylar] : [];
+        let adaylar = [], atilan = 0;
         for (const [i, a] of ham.entries()) {
             is = `Aday ${i + 1}/${ham.length} haritayla karşılaştırılıyor…`;
             ciz();
             if (i && !a.liste) await bekle(1100);
             const d = await adayDenetle(a, yanit, iz);
             if (!surer()) return;
+            if (d.atildi) { atilan++; continue; }
+            const ayniAd = d.lat == null && adaylar.find(q => q.lat == null && duz(q.ad) === duz(d.ad));
+            if (ayniAd) continue;
             const ayni = d.lat != null && adaylar.find(q => q.lat != null && H.km(q.lat, q.lon, d.lat, d.lon) < 3);
-            if (ayni) { if (ayni.ad !== d.ad || !a.liste) ayni.neden += ` Yapay zekâ da burayı gösterdi: ${d.neden}`; } else adaylar.push(d);
+            if (ayni) { if (ayni.ad !== d.ad || !a.liste) ayni.neden += ` Yapay zekâ da burayı gösterdi: ${d.neden}`; } else { adaylar.push(d); if (d.oteki) { adaylar.push(d.oteki); delete d.oteki; } }
         }
+        adaylar = K.bolgeAyikla(adaylar);
         let merkez = null;
-        if (cizgili && bolge.trim()) merkez = (await adBul({ ad: bolge.trim(), ilce: '', il: '', lat: null }).catch(() => null)) || adlar.yore;
+        // Il adinin haritadaki yeri ilin ortasidir; arama kiyidaki merkezden baslar.
+        const yoreYeri = async () => (await adlardan(bolge)).yore || (await adBul({ ad: bolge.trim(), ilce: '', il: '', lat: null }).catch(() => null)) || adlar.yore;
+        if (cizgili && bolge.trim()) merkez = await yoreYeri();
         else if (cizgili && !adaylar.length) merkez = adlar.yore;
-        const isMerkez = iz?.length ? merkez || (bolge.trim() ? (await adBul({ ad: bolge.trim(), ilce: '', il: '', lat: null }).catch(() => null)) || adlar.yore : null) : null;
+        const isMerkez = iz?.length ? merkez || (bolge.trim() ? await yoreYeri() : null) : null;
         const izBolge = iz?.length ? (isMerkez ? iz.filter(p => H.km(p.lat, p.lon, isMerkez.lat, isMerkez.lon) <= 45) : iz) : null;
         const izOzet = izBolge?.length ? { ...ozetle(izBolge), secili: isaretSay, bolge: isMerkez ? bolge.trim() || isMerkez.ad : '' } : null;
         const tarama = yanit.uygun ? await ufukTara(adaylar, yanit, merkez, surer, izOzet) : null;
@@ -302,25 +372,36 @@ async function bul() {
         if (!adaylar.length && izOzet) { /* sonuc ekrani isaret eklemeyi anlatir */ } else if (!adaylar.length && !anahtar) { is = ''; hata = 'anahtar'; return ciz(); }
         if (!adaylar.length && uyari) throw new Error(uyari);
         adaylar.sort((p, q) => q.puan - p.puan);
-        sonuc = { at: Date.now(), ...yanit, adaylar: adaylar.map(({ olcum, ...a }) => a), tarama, uyari, baslik, celiski, isaretler: izOzet };
+        sonuc = { at: Date.now(), ...yanit, adaylar: adaylar.map(({ olcum, ...a }) => a), tarama, uyari, atilan, video: y.video, baslik, celiski, isaretler: izOzet };
         cacheSet(KAYIT, sonuc);
     } catch (e) { if (!surer()) return; hata = e.message; }
     is = '';
     ciz(true);
 }
 const adlardaVar = (yazi, ad) => duz(yazi).includes(duz(ad));
-async function konumGoster(k) {
+/** Eklenen dosyalarin kendi konumlari; 300 m icindekiler bir sayilir. */
+const kayitliKonumlar = () => kareler.reduce((l, k) => (k.konum && !l.some(q => H.km(q.lat, q.lon, k.konum.lat, k.konum.lon) < 0.3) ? [...l, k.konum] : l), []);
+/** Kayitli konumlardan kiyida olanlari kesin sonuc olarak gosterir. Kiyida konum yoksa hata yazar, false doner. */
+async function konumGoster(l) {
     is = 'Konum haritayla karşılaştırılıyor…';
     ciz();
-    let kiyi = null;
-    try { await loadRegion(k.lat, k.lon); kiyi = H.kiyiBilgi(landPack(k.lat, k.lon)?.ways || [], k.lat, k.lon); } catch { /* cevrimdisi */ }
+    const kiyida = [];
+    let bakildi = false;
+    for (const k of l.slice(0, 4)) {
+        try {
+            await loadRegion(k.lat, k.lon);
+            const kiyi = H.kiyiBilgi(landPack(k.lat, k.lon)?.ways || [], k.lat, k.lon);
+            if (kiyi) bakildi = true;
+            if (kiyi?.km <= 3) kiyida.push([k, kiyi]);
+        } catch { /* cevrimdisi */ }
+    }
     is = '';
     // Arac yalniz av yeri icindir: denizden uzak bir fotografin konumu (ev olabilir) gosterilmez.
-    if (!kiyi || kiyi.km > 3) { hata = navigator.onLine || kiyi ? 'Bu konum deniz kıyısında değil. Burası yalnız kıyıdaki av yerlerini gösterir.' : 'İnternet yok; konumun kıyıda olup olmadığına bakılamadı.'; return ciz(); }
-    const yakin = nearNames(k.lat, k.lon, 1)[0];
-    sonuc = { at: Date.now(), kesin: true, uygun: true, ozet: '', eksik: '', su: 'deniz', yapi: 'belirsiz', denizYonu: null, ipuclari: [], adaylar: [{ ad: yakin ? `${yakin.name} kıyısı` : 'Bulunan konum', ilce: '', il: '', lat: k.lat, lon: k.lon, yaricap: 0.1, neden: `${k.nereden}.`, karsi: '', yon: kiyi.yon, kiyida: true, uyan: [], liste: [], seviye: 'guclu', puan: 9 }] };
+    if (!kiyida.length) { hata = navigator.onLine || bakildi ? 'Bu konum deniz kıyısında değil. Burası yalnız kıyıdaki av yerlerini gösterir.' : 'İnternet yok; konumun kıyıda olup olmadığına bakılamadı.'; return false; }
+    sonuc = { at: Date.now(), kesin: true, uygun: true, ozet: '', eksik: '', su: 'deniz', yapi: 'belirsiz', denizYonu: null, ipuclari: [], adaylar: kiyida.map(([k, kiyi]) => { const yakin = nearNames(k.lat, k.lon, 1)[0]; return { ad: yakin ? `${yakin.name} kıyısı` : 'Bulunan konum', ilce: '', il: '', lat: k.lat, lon: k.lon, yaricap: 0.1, neden: `${k.nereden}.`, karsi: '', yon: kiyi.yon, kiyida: true, uyan: [], liste: [], seviye: 'guclu', puan: 9 }; }) };
     cacheSet(KAYIT, sonuc);
     ciz(true);
+    return true;
 }
 
 // ---- Ufuk cizgisi ----
@@ -379,23 +460,28 @@ function girisHtml() {
         ${kareler.length ? `<div class="yb-serit">${kareler.map((k, i) => `<div class="yb-kare${i === secili ? ' secili' : ''}${k.onay ? ' onayli' : ''}"><button type="button" data-y="sec" data-v="${i}" aria-label="${i + 1}. karede su çizgisini göster"><img src="${k.url}" alt=""></button><button type="button" class="yb-sil" data-y="sil" data-v="${i}" aria-label="${i + 1}. kareyi kaldır">✕</button></div>`).join('')}${kareler.length < EN_COK ? secici('yb-arti', simge('arti', 26)) : ''}</div><p class="mute">${onayli ? `${onayli} karenin tepe çizgisi kullanılacak.` : 'Karşı kıyı ya da tepe görünen kareye dokun.'}</p>`
         : secici('yb-ekle', '<img src="img/k3/yerbul.webp" width="92" height="92" alt=""><span><b>Fotoğraf veya video seç</b><small>Karşı kıyının ve tepelerin göründüğü kareler en iyisi</small></span>')}
         <label class="yb-yazi">Tahmini yöre (isteğe bağlı)<input name="yb-bolge" maxlength="60" autocomplete="off" placeholder="Örnek: Biga kıyıları" value="${esc(bolge)}"></label>
-        ${hata === 'anahtar' ? `<div class="yb-anahtar"><h2>Yer adı bulunamadı</h2><p>Şunlardan biri yeter:</p><ul><li>${onayli ? 'Tepe çizgisi hazır. Yukarıya il ya da ilçe yaz, o çevrenin kıyıları taransın.' : 'Karşı kıyı görünen bir karede su çizgisini göster ve yukarıya il ya da ilçe yaz.'}</li><li>Tepe yoksa, gece ya da açık denizse aşağıdaki “Gördüğün işaretler” bölümünden seç.</li><li>Kendi ücretsiz Google Gemini anahtarını bir kez Ayarlar’a gir; görüntüyü yapay zekâ incelesin.</li></ul><button type="button" class="btn big" data-nav="ayarlar">Ayarlar’a git</button></div>` : hata ? `<p class="bad" role="alert">${esc(hata)}</p>` : ''}
-        ${konum && kareler.length ? `<button type="button" class="btn big" data-y="konum">${esc(konum.nereden)} var: haritada göster</button>` : ''}
+        ${hata === 'anahtar' ? `<div class="yb-anahtar"><h2>Yer adı bulunamadı</h2><p>Şunlardan biri yeter:</p><ul>${yt.id ? '<li>Bu yolla videodaki konuşma dinlenemez. Balıkçının söylediği yeri yukarıya yaz; örnek: “Kilitbahir’den güneybatıya 4-5 km”.</li>' : ''}<li>${onayli ? 'Tepe çizgisi hazır. Yukarıya il ya da ilçe yaz, o çevrenin kıyıları taransın.' : 'Karşı kıyı görünen bir karede su çizgisini göster ve yukarıya il ya da ilçe yaz.'}</li><li>Tepe yoksa, gece ya da açık denizse aşağıdaki “Gördüğün işaretler” bölümünden seç.</li><li>Kendi ücretsiz Google Gemini anahtarını bir kez Ayarlar’a gir; görüntüyü yapay zekâ incelesin, videodaki konuşmayı dinlesin.</li></ul><button type="button" class="btn big" data-nav="ayarlar">Ayarlar’a git</button></div>` : hata ? `<p class="bad" role="alert">${esc(hata)}</p>` : ''}
+        ${kareler.some(k => k.konum) ? '<p class="ok" role="status">Eklediğin dosyada kayıtlı konum var; “Yeri bul” doğrudan onu açar.</p>' : ''}
         ${bilgi ? `<p class="ok" role="status">${esc(bilgi)}</p>` : ''}
         <button type="button" class="btn primary big" data-y="bul" ${is ? 'disabled' : ''}>${is ? esc(is) : 'Yeri bul'}</button></section>
         <div class="yb-cizgi-kutu"></div><div class="yb-isaret-kutu"></div>`;
 }
 const okunan = y => (y.video ? (yt.id === y.video.slice(-11) && yt.baslik ? `Başlık: ${esc(yt.baslik)}` : 'YouTube videosu eklendi.') : y.kapali ? 'Bu bağlantı okunamıyor. Videodan ekran görüntüsü ekleyin.' : y.konum ? 'Yazıda koordinat bulundu.' : '');
+const dakika = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function sozHtml(z) {
+    const an = z.ekran ? 'Ekranda yazan' : 'Söylenen';
+    return `<blockquote class="yb-soz"><p>“${esc(z.alinti)}”</p>${sonuc.video ? `<a href="${esc(sonuc.video)}&amp;t=${z.saniye}s" target="_blank" rel="noopener">${an}, ${dakika(z.saniye)}. Videoda aç</a>` : `<small>${an}</small>`}</blockquote>`;
+}
 function adayHtml(a, i) {
     const [soz, renk] = SEVIYE[a.seviye], yerli = a.lat != null, ad = [a.ilce, a.il].filter(x => x && x !== a.ad).join(', ');
     const m = { lat: a.lat, lon: a.lon, name: a.ad, water: sonuc.su === 'gol' || sonuc.su === 'nehir' ? 'tatli' : 'tuzlu' };
     return `<section class="card yb-aday"><div class="yb-bas"><i class="yb-no ${renk}">${i + 1}</i><div><h2>${esc(a.ad)}</h2>${ad ? `<p class="mute">${esc(ad)}</p>` : ''}</div><span class="pill ${renk}">${sonuc.kesin ? 'Kesin konum' : soz}</span></div>
-        <p>${esc(a.neden)}</p>${a.karsi ? `<p class="mute"><b>Uymayan:</b> ${esc(a.karsi)}</p>` : ''}
+        ${a.soz ? sozHtml(a.soz) : ''}<p>${esc(a.neden)}</p>${a.kutu ? '<p>Yalnız bölge biliniyor, kesin nokta yok. Duyduğun köy, koy ya da burun adını yazarsan arama daralır.</p>' : ''}${a.karsi ? `<p class="mute"><b>Uymayan:</b> ${esc(a.karsi)}</p>` : ''}
         ${a.liste.length ? `<ul class="yb-denet">${a.liste.map(x => `<li class="${x.ok ? 'ok' : x.ok === null ? 'mute' : 'warn'}"><span aria-hidden="true">${x.ok ? '✓' : x.ok === null ? '?' : '!'}</span>${esc(x.text)}</li>`).join('')}</ul>` : ''}
         ${yerli ? `${sonuc.kesin ? '' : `<p class="mute">Tahmin alanı: yaklaşık ${a.yaricap < 1 ? `${Math.round(a.yaricap * 1000)} m` : `${Math.round(a.yaricap)} km`} çevresi.</p>`}
         ${a.uyan.length ? `<h3>Çevredeki ${YAPI_COGUL[sonuc.yapi]}</h3><div class="yb-uyan">${a.uyan.map((u, n) => `<button type="button" class="chip" ${attr({ lat: u.lat, lon: u.lon, name: u.ad || `${a.ad} ${sonuc.yapi} ${n + 1}`, water: 'tuzlu' })}>${esc(u.ad || `${n + 1}. ${sonuc.yapi}`)}, ${u.km.toFixed(1).replace('.', ',')} km</button>`).join('')}</div>` : ''}
         <div class="row wrap"><button type="button" class="btn primary" ${attr(m)}>Mera sayfası</button><button type="button" class="btn" data-y="harita" data-v="${i}">Haritada aç</button><button type="button" class="btn" data-y="kaydet" data-v="${i}">Kaydet</button>${a.kiyida ? `<button type="button" class="btn" data-y="ufuk" data-v="${i}">Ufku karşılaştır</button>` : ''}<button type="button" class="btn" data-y="foto" data-v="${i}">Fotoğraflarla karşılaştır</button></div><div class="yb-ufuk-kutu" hidden></div><div class="yb-foto-kutu" hidden></div>`
-        : '<p class="warn">Bu yer haritaya konulamadı; adını Harita ekranında arayın.</p>'}</section>`;
+        : a.kutu ? '' : `<p class="warn">${a.denetsiz ? 'Kıyı haritası alınamadı; yer kıyıya göre denetlenemediği için işaret konmadı. İnternetle yeniden dene.' : 'Bu ad haritada bulunamadı; yanlış yere işaret konmadı.'}</p>`}</section>`;
 }
 function taramaHtml() {
     const t = sonuc.tarama, uyari = sonuc.uyari ? `<section class="card"><p class="warn">${esc(sonuc.uyari)} Sonuç yalnız yazıdan ve tepe çizgisinden çıktı.</p></section>` : '';
@@ -415,9 +501,10 @@ function sonucHtml() {
     if (!sonuc.uygun) return `<section class="card"><h2>Av yeri bulunamadı</h2><p>${esc(sonuc.ozet || 'Görüntüde kıyı ya da av yeri görünmüyor.')}</p><p class="mute">Bu araç yalnız kıyı ve av yeri arar.</p></section>`;
     const a = sonuc.adaylar;
     return `<h3 class="grup-ad">Sonuç, ${new Date(sonuc.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</h3>
-        ${a.some(x => x.lat != null) ? '<div class="yb-harita" aria-label="Adayların haritası"></div>' : ''}
+        ${a.some(x => x.lat != null || x.kutu) ? '<div class="yb-harita" aria-label="Adayların haritası"></div>' : ''}
         ${sonuc.celiski ? '<section class="card yb-celiski"><h2>Yazıdaki yer görüntüyle uyuşmuyor olabilir</h2><p>Başlıkta ya da notta geçen yer, karelerde görülenlere uymuyor. Balıkçı yeri bilerek yanlış yazmış ya da yalnız çıkış yerini yazmış olabilir.</p></section>' : ''}
         ${a.length || sonuc.isaretler ? '' : '<section class="card"><h2>Yer adı verecek kadar ipucu yok</h2><p class="mute">Yanlış yer göstermektense boş bırakıldı.</p></section>'}
+        ${sonuc.atilan ? `<p class="mute">Denizden uzak çıkan ${sonuc.atilan} tahmin gösterilmedi.</p>` : ''}
         ${sonuc.ozet ? `<p class="yb-ozet">${esc(sonuc.ozet)}</p>` : ''}${a.map(adayHtml).join('')}
         ${a.length && a.every(x => x.guven === 'dusuk') && !bolge.trim() ? '<section class="card"><h2>Yöreyi yazıp yeniden deneyin</h2><p>Görüntü birçok yere benziyor. Yukarıdaki “Tahmini yöre” kutusuna il ya da ilçe yazarsanız adaylar o çevreden seçilir.</p></section>' : ''}
         ${sonuc.ipuclari.length ? `<section class="card"><h2>Görülen ipuçları</h2><ul class="yb-ipucu">${sonuc.ipuclari.map(x => `<li class="${x.guc}"><b>${esc(x.gozlem)}</b><span>${esc(x.anlam)}</span></li>`).join('')}</ul></section>` : ''}
@@ -447,10 +534,11 @@ function haritaKur() {
     map = L.map(el, { scrollWheelZoom: false, zoomControl: false, maxZoom: 17, zoomAnimation: false, markerZoomAnimation: false, trackResize: false });
     L.tileLayer(esri('World_Imagery'), { maxNativeZoom: 17, attribution: 'Uydu © Esri' }).addTo(map);
     L.tileLayer(esri('Reference/World_Boundaries_and_Places'), { opacity: 0.9 }).addTo(map);
-    const ilk = sonuc.adaylar.find(a => a.lat != null);
-    map.setView([ilk.lat, ilk.lon], 10);
+    const ilk = sonuc.adaylar.find(a => a.lat != null), alan = sonuc.adaylar.find(a => a.kutu)?.kutu;
+    map.setView(ilk ? [ilk.lat, ilk.lon] : [(alan[0] + alan[2]) / 2, (alan[1] + alan[3]) / 2], 10);
     const hepsi = L.featureGroup().addTo(map);
     sonuc.adaylar.forEach((a, i) => {
+        if (a.kutu) L.rectangle([[a.kutu[0], a.kutu[1]], [a.kutu[2], a.kutu[3]]], { color: '#ffc83d', weight: 2, dashArray: '6 6', fillOpacity: 0.06 }).addTo(hepsi);
         if (a.lat == null) return;
         L.circle([a.lat, a.lon], { radius: a.yaricap * 1000, color: '#ffc83d', weight: 2, fillOpacity: 0.12 }).addTo(hepsi);
         L.marker([a.lat, a.lon], { icon: L.divIcon({ className: '', html: `<i class="yb-no ${SEVIYE[a.seviye][1]}">${i + 1}</i>`, iconSize: [32, 32] }), title: a.ad }).on('click', () => box.querySelectorAll('.yb-aday')[i]?.scrollIntoView({ block: 'start', behavior: 'smooth' })).addTo(hepsi);
@@ -473,10 +561,9 @@ export async function open() {
         if (!b) return;
         const a = sonuc?.adaylar[b.dataset.v];
         if (b.dataset.y === 'bul') return bul();
-        if (b.dataset.y === 'konum') return konumGoster(konum);
         metin = $('textarea').value;
         bolge = $('[name=yb-bolge]').value;
-        if (b.dataset.y === 'sil') { const i = Number(b.dataset.v); kareler.splice(i, 1); secili = secili === i ? -1 : secili > i ? secili - 1 : secili; if (!kareler.length) konum = null; return ciz(); }
+        if (b.dataset.y === 'sil') { const i = Number(b.dataset.v); kareler.splice(i, 1); secili = secili === i ? -1 : secili > i ? secili - 1 : secili; return ciz(); }
         if (b.dataset.y === 'sec') { const i = Number(b.dataset.v); secili = secili === i ? -1 : i; await su.hazirla(kareler[i]).catch(() => null); ciz(); return $('.yb-cizgi')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
         if (b.dataset.y === 'foto') return fotolar(Number(b.dataset.v), b);
         if (b.dataset.y === 'ufuk') return ufuk(Number(b.dataset.v), b);

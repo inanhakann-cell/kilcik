@@ -81,9 +81,11 @@ const YAPI_AD = { mendirek: 'mendirek', iskele: 'iskele', burun: 'burun', kumsal
 const GORULEN = ['turbin', 'ada', 'kule', 'kale', 'baca', 'vinc', 'ciftlik', 'kopru', 'kumsal', 'kaya', 'iskele', 'mendirek', 'dere'];
 const S = { type: 'STRING' }, N = { type: 'NUMBER', nullable: true };
 export const SEMA = {
-    type: 'OBJECT', required: ['uygun', 'ozet', 'ipuclari', 'su', 'yapi', 'adaylar', 'eksik'],
+    type: 'OBJECT', required: ['uygun', 'soylenen', 'ozet', 'ipuclari', 'su', 'yapi', 'adaylar', 'eksik'],
     properties: {
-        uygun: { type: 'BOOLEAN' }, kara: { type: 'STRING', enum: ['yok', 'uzak', 'yakin', 'dip', 'belirsiz'] }, gunes: { type: 'STRING', enum: ['dogus', 'batis', 'yok'] }, gorulen: { type: 'ARRAY', items: { type: 'STRING', enum: GORULEN } }, ozet: S, su: { type: 'STRING', enum: ['deniz', 'gol', 'nehir', 'belirsiz'] }, denizYonu: N,
+        uygun: { type: 'BOOLEAN' },
+        soylenen: { type: 'ARRAY', items: { type: 'OBJECT', required: ['ad', 'alinti', 'saniye', 'durum', 'kaynak'], properties: { ad: S, ilce: S, il: S, alinti: S, saniye: { type: 'NUMBER' }, durum: { type: 'STRING', enum: ['burada', 'baska'] }, kaynak: { type: 'STRING', enum: ['konusma', 'ekran'] }, uzaklikEnAzKm: N, uzaklikEnCokKm: N, uzaklikYonu: N } } },
+        kara: { type: 'STRING', enum: ['yok', 'uzak', 'yakin', 'dip', 'belirsiz'] }, gunes: { type: 'STRING', enum: ['dogus', 'batis', 'yok'] }, gorulen: { type: 'ARRAY', items: { type: 'STRING', enum: GORULEN } }, ozet: S, su: { type: 'STRING', enum: ['deniz', 'gol', 'nehir', 'belirsiz'] }, denizYonu: N,
         yapi: { type: 'STRING', enum: [...Object.keys(YAPILAR), 'kayalik', 'tekne', 'belirsiz'] }, eksik: S,
         ipuclari: { type: 'ARRAY', items: { type: 'OBJECT', required: ['gozlem', 'anlam', 'guc'], properties: { gozlem: S, anlam: S, guc: { type: 'STRING', enum: ['guclu', 'orta', 'zayif'] } } } },
         adaylar: { type: 'ARRAY', items: { type: 'OBJECT', required: ['ad', 'ilce', 'il', 'guven', 'neden', 'karsi', 'yaricapKm'], properties: { ad: S, ilce: S, il: S, lat: N, lon: N, yaricapKm: { type: 'NUMBER' }, guven: { type: 'STRING', enum: ['yuksek', 'orta', 'dusuk'] }, neden: S, karsi: S } } }
@@ -94,7 +96,9 @@ export const istem = ({ not, video, adet, bolge }) => `Balık avı ${video ? 'vi
 Bak: tabela ve tekne üstündeki yer adları, liman kaydı, ${video ? 'konuşmada geçen yer adları, ' : ''}karşı kıyı, ada, dağ silueti, fener, köprü, türbin, baca, iskele ve mendirek biçimi, kaya türü ve rengi, bitki örtüsü, su rengi, dalga, güneş ve gölge yönü.
 Kurallar:
 - uygun=false yaz ve aday verme: görüntü açık havada su kenarı ya da teknede çekilmemişse, ya da asıl konu birinin evi, bahçesi, plakası veya kişinin kendisiyse. Kişileri tanımaya çalışma, plaka yazma.
-- En çok 4 aday ver, en olasıdan başla. ad: yalnız tek yer adı; parantez, eğik çizgi ve açıklama ekleme. Koyun, burnun, limanın ya da köyün haritadaki gerçek adını yaz. Emin değilsen daha geniş yer adı ve büyük yaricapKm ver. Hiç ipucu yoksa adaylar boş kalsın.
+- soylenen: ${video ? 'Önce konuşmanın tamamını dinle, özellikle ilk iki dakikayı. Konuşmada' : 'Görüntüdeki yazılarda'} geçen her il, ilçe, köy, koy, burun ve mevki adını ayrı yaz; hiç geçmiyorsa boş bırak. alinti: sözün kendisi, en çok 20 sözcük, değiştirmeden. saniye: videoda geçtiği saniye. durum=burada yalnız kişi bu avı o yerde ya da oraya göre tarif ettiği yerde yaptığını söylüyorsa; önceki ve sonraki gezi, memleket, dükkân adresi, reklam ve tarih anlatımı baska.
+- "Köyden boğazın girişine doğru 4-5 kilometre ilerideyim" gibi tarifte ad köydür; uzaklikEnAzKm 4, uzaklikEnCokKm 5 yaz. uzaklikYonu: o köyden av yerine bakış yönü (0 kuzey, 90 doğu, 180 güney, 270 batı); tariften çıkmıyorsa null. Uzaklık söylenmiyorsa ikisi de null. Uzaklığı kendin tahmin etme.
+- adaylar: soylenen dışında, görüntüden çıkardığın yerler. En çok 4 aday ver, en olasıdan başla. ad: yalnız tek yer adı; parantez, eğik çizgi ve açıklama ekleme. Koyun, burnun, limanın ya da köyün haritadaki gerçek adını yaz. Emin değilsen daha geniş yer adı ve büyük yaricapKm ver. Hiç ipucu yoksa adaylar boş kalsın.
 - guven=yuksek yalnız okunan veya söylenen yer adı ya da başka yere benzemeyen bir yapı varsa. Genel benzerlik "dusuk" olur.
 - neden: hangi ipucu bu yeri gösteriyor. karsi: bu adayla uyuşmayan ya da eksik olan ne.
 - denizYonu: kıyıdan denize bakış yönü (0 kuzey, 90 doğu). Yalnız güneş, gölge ya da bilinen bir yapıdan çıkarabiliyorsan yaz, yoksa null.
@@ -113,6 +117,10 @@ export function yanitCoz(raw) {
     return {
         uygun: j.uygun !== false, ozet: yazi(j.ozet, 400), eksik: yazi(j.eksik, 240), su: sec(j.su, ['deniz', 'gol', 'nehir'], 'belirsiz'),
         yapi: sec(j.yapi, [...Object.keys(YAPILAR), 'kayalik', 'tekne'], 'belirsiz'), denizYonu: sayi(j.denizYonu) === null ? null : ((j.denizYonu % 360) + 360) % 360,
+        soylenen: j.uygun === false ? [] : (Array.isArray(j.soylenen) ? j.soylenen : []).slice(0, 12).map(x => {
+            const enAz = sayi(x?.uzaklikEnAzKm) ?? sayi(x?.uzaklikEnCokKm), enCok = sayi(x?.uzaklikEnCokKm) ?? enAz, yon = sayi(x?.uzaklikYonu);
+            return { ad: yazi(x?.ad, 80), ilce: yazi(x?.ilce, 40), il: yazi(x?.il, 40), alinti: yazi(x?.alinti, 220), saniye: Math.max(0, Math.round(sayi(x?.saniye) || 0)), durum: sec(x?.durum, ['burada'], 'baska'), kaynak: sec(x?.kaynak, ['ekran'], 'konusma'), enAz, enCok, yon: yon === null ? null : ((yon % 360) + 360) % 360 };
+        }).filter(x => x.ad),
         kara: sec(j.kara, ['yok', 'uzak', 'yakin', 'dip'], ''), gunes: sec(j.gunes, ['dogus', 'batis'], ''), gorulen: [...new Set((Array.isArray(j.gorulen) ? j.gorulen : []).filter(x => GORULEN.includes(x)))],
         ipuclari: (Array.isArray(j.ipuclari) ? j.ipuclari : []).slice(0, 8).map(x => ({ gozlem: yazi(x?.gozlem, 160), anlam: yazi(x?.anlam, 200), guc: sec(x?.guc, ['guclu', 'orta'], 'zayif') })).filter(x => x.gozlem),
         adaylar: j.uygun === false ? [] : (Array.isArray(j.adaylar) ? j.adaylar : []).slice(0, 4).map(a => {
@@ -159,7 +167,8 @@ export function denet(aday, yanit, o) {
     const l = [], ekle = (ok, text) => l.push({ ok, text });
     if (o.bulundu === false) ekle(false, 'Bu ad haritada bulunamadı; yer yapay zekânın tahmini.');
     if (o.bulundu) { if (o.adKm != null && o.adKm > 20) ekle(false, `Yapay zekânın verdiği konum, haritadaki yerden ${Math.round(o.adKm)} km uzak. Haritadaki yer alındı.`); else ekle(true, 'Bu ad haritada var.'); }
-    if (yanit.su === 'deniz' && o.kiyiKm != null) ekle(o.kiyiKm <= 2, o.kiyiKm <= 2 ? 'Deniz kıyısında.' : `Denize ${Math.round(o.kiyiKm)} km uzak.`);
+    if (o.tarif) ekle(o.tarif.yonlu ? true : null, o.tarif.yonlu ? `Tarif edilen ${o.tarif.yazi}, haritada kıyı boyunca ölçüldü.` : `Tarif edilen ${o.tarif.yazi} kıyı boyunca ölçüldü ama hangi yöne olduğu belli değil; iki yan da gösteriliyor.`);
+    else if (!['gol', 'nehir'].includes(yanit.su) && o.kiyiKm != null) ekle(o.kiyiKm <= 1 ? true : null, o.kiyiKm <= 0.3 ? 'Deniz kıyısında.' : `Haritadaki yer denize ${o.kiyiKm.toFixed(1).replace('.', ',')} km uzak. İşaret, ona en yakın kıyıya kondu; av yeri bu çevrede bir yer.`);
     if (o.yapi != null && YAPI_AD[yanit.yapi]) ekle(o.yapi > 0 ? true : null, o.yapi > 0 ? `Çevresinde haritada ${o.yapi} ${YAPI_AD[yanit.yapi]} var.` : `Haritada ${YAPI_AD[yanit.yapi]} kaydı yok; harita eksik olabilir, uydudan bakın.`);
     if (o.yonUyar != null) ekle(o.yonUyar, o.yonUyar ? 'Çevresinde görüntüdeki yöne bakan kıyı var.' : 'Çevresindeki kıyılar görüntüdekinden başka yöne bakıyor.');
     // Tepe cizgisi: dilim, cevredeki butun kiyilar arasindaki sirasi (0 en iyi).
@@ -172,7 +181,7 @@ export function denet(aday, yanit, o) {
     // Haritada dogrulanmayan ad "guclu", yalniz benzerlige dayanan aday "olasi" olmaz.
     // Tepe cizgisi tek basina celiski saymaz: dogru yerde de zayif cikabilir.
     const celiski = Boolean(izKotu || (iz && iz.oran < 0.6 && o.ufuk >= 0.5));
-    const seviye = izKotu ? 'zayif' : puan >= 2.5 && aday.guven === 'yuksek' && o.bulundu && !(o.ufuk >= 0.5) ? 'guclu' : puan >= 1 && (aday.guven !== 'dusuk' || ufukEk) ? 'olasi' : 'zayif';
+    const seviye = izKotu ? 'zayif' : puan >= 2.5 && aday.guven === 'yuksek' && o.bulundu && !(o.kiyiKm > 2) && !(o.tarif && !o.tarif.yonlu) && !(o.ufuk >= 0.5) ? 'guclu' : puan >= 1 && (aday.guven !== 'dusuk' || ufukEk) ? 'olasi' : 'zayif';
     return { liste: l, puan, seviye, celiski };
 }
 

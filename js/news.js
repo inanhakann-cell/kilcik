@@ -10,6 +10,16 @@ import { esc } from './ui.js';
 
 export const NOTES = [
     {
+        v: 119, date: '24.12.2026', title: 'Yer bul düzeltildi',
+        items: [
+            'Artık kara ortasında nokta çıkmaz. Yalnız il ya da ilçe biliniyorsa nokta yerine o bölge çizilir; denizden uzak tahmin gösterilmez.',
+            'Gemini anahtarı girdiysen videodaki konuşma da dinlenir: söylenen yer, sözün kendisi ve dakikasıyla gösterilir; dokununca video o andan açılır.',
+            '“Köyden 4-5 km ileride” gibi tarifler kıyı boyunca ölçülür. Anahtarın yoksa duyduğunu yazman yeter; örnek: “Kilitbahir’den güneybatıya 4-5 km”.',
+            'Fotoğrafta ya da videoda kayıtlı konum varsa “Yeri bul” doğrudan o noktayı açar.',
+            'Aynı adlı yerler daha iyi ayrılır: “Foça” yazınca İzmir’in Foça ilçesi gelir.'
+        ]
+    },
+    {
         v: 118, date: '22.12.2026', title: 'Yer bul',
         items: [
             'Menüde yeni “Yer bul”: YouTube bağlantısını yapıştır; başlığı ve üç karesi kendiliğinden gelsin, yazıdaki yer adı haritada bulunsun. Anahtar gerekmez.',
